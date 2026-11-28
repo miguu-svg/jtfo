@@ -1,3 +1,5 @@
+// Zuerst die Grundstile: Ansichten bringen eigene CSS-Dateien mit, die darauf aufbauen.
+import './styles.css';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -7,7 +9,6 @@ import { HelperApp } from './live/HelperView';
 import { VoteApp } from './live/VoteView';
 import { Landing } from './ui/Landing';
 import { routeFromLocation } from './live/sync';
-import './styles.css';
 
 document.documentElement.lang = 'de';
 

@@ -46,18 +46,18 @@ function SceneHall() {
   const b = basket();
   const v = b.state.venue;
   return (
-    <div className="sc sc-hall">
-      <div className="sc-floor">
+    <div className="lps lps-hall">
+      <div className="lps-floor">
         {[0, 1].map((c) => (
-          <div key={c} className="fk fk-pop sc-court" style={at(0.04 + c * 0.14, 0.16)}>
+          <div key={c} className="lpk lpk-pop lps-court" style={at(0.04 + c * 0.14, 0.16)}>
             <Court sport="basketball" classId="U14" stroke={1.2} />
             <span>{v.courtNames[c]}</span>
           </div>
         ))}
       </div>
-      <ul className="sc-teams">
+      <ul className="lps-teams">
         {b.plans.map((tp, i) => (
-          <li key={tp.cfg.id} className="fk fk-drop" style={at(0.4 + i * 0.14, 0.14)}>
+          <li key={tp.cfg.id} className="lpk lpk-drop" style={at(0.4 + i * 0.14, 0.14)}>
             <Bib index={tp.index} size={26} label={tp.label} />
             <span>
               <b>{tp.label}</b>
@@ -66,11 +66,11 @@ function SceneHall() {
           </li>
         ))}
       </ul>
-      <div className="sc-day fk" style={at(0.72, 0.14)}>
+      <div className="lps-day lpk" style={at(0.72, 0.14)}>
         <span>
           <b>{v.start}</b> Aufbau
         </span>
-        <span className="sc-day-play fk" style={at(0.8, 0.12)}>
+        <span className="lps-day-play lpk" style={at(0.8, 0.12)}>
           <b>{fmtTime(b.schedule.firstStart)}</b> erstes Spiel
         </span>
         <span>
@@ -84,12 +84,12 @@ function SceneHall() {
 function ScenePlan() {
   const b = basket();
   return (
-    <div className="sc sc-plan">
-      <p className="sc-kicker fk" style={at(0.02)}>
+    <div className="lps lps-plan">
+      <p className="lps-kicker lpk" style={at(0.02)}>
         {b.rows.length} Spiele, {b.state.venue.courts} Felder
       </p>
       <MiniTimeline sample={b} stagger={[0.08, 0.66]} label="Zeitplan: Die Spiele beider Turniere wechseln sich auf zwei Feldern ab." />
-      <div className="sc-verdict is-ok fk fk-pop" style={at(0.8, 0.12)}>
+      <div className="lps-verdict is-ok lpk lpk-pop" style={at(0.8, 0.12)}>
         <Icon name="check" size={18} strokeWidth={3} />
         Letzter Abpfiff {fmtTime(b.schedule.endOfPlay)}
       </div>
@@ -101,29 +101,29 @@ function SceneCheck() {
   const c = conflict();
   const to = c.before.schedule.endOfPlay;
   return (
-    <div className="sc sc-check">
-      <div className="sc-swap">
-        <div className="fk fk-out" style={at(0.52, 0.12)}>
+    <div className="lps lps-check">
+      <div className="lps-swap">
+        <div className="lpk lpk-out" style={at(0.52, 0.12)}>
           <MiniTimeline sample={c.before} to={to} label="Zeitplan mit Konflikt: Die letzten Spiele liegen hinter dem zulässigen Ende." />
         </div>
-        <div className="fk fk-fade" style={at(0.56, 0.14)}>
+        <div className="lpk lpk-fade" style={at(0.56, 0.14)}>
           <MiniTimeline sample={c.after} to={to} label="Zeitplan nach dem Vorschlag: Alle Spiele liegen im Zeitfenster." />
         </div>
       </div>
-      <div className="sc-swap sc-verdicts">
-        <div className="fk fk-out" style={at(0.5, 0.1)}>
-          <div className="sc-verdict is-bad fk fk-pop" style={at(0.1, 0.1)}>
+      <div className="lps-swap lps-verdicts">
+        <div className="lpk lpk-out" style={at(0.5, 0.1)}>
+          <div className="lps-verdict is-bad lpk lpk-pop" style={at(0.1, 0.1)}>
             <Icon name="alert" size={18} />
             {c.before.schedule.overrun} min zu lang
           </div>
         </div>
-        <div className="sc-verdict is-ok fk fk-pop" style={at(0.66, 0.1)}>
+        <div className="lps-verdict is-ok lpk lpk-pop" style={at(0.66, 0.1)}>
           <Icon name="check" size={18} strokeWidth={3} />
           Der Plan passt
         </div>
       </div>
       {c.suggestion && (
-        <div className="sc-tip fk fk-drop" style={at(0.26, 0.14)}>
+        <div className="lps-tip lpk lpk-drop" style={at(0.26, 0.14)}>
           <Icon name="spark" size={18} />
           <span>
             <b>Vorschlag</b>
@@ -172,27 +172,27 @@ function SceneTable({ register }: { register: (p: Painter) => void }) {
   const was = before.resolved[ti].tables[g];
   const now = after.resolved[ti].tables[g];
   return (
-    <div className="sc sc-table">
-      <div className="sc-match fk fk-pop" style={at(0.02, 0.1)}>
-        <span className="sc-match-meta">
+    <div className="lps lps-table">
+      <div className="lps-match lpk lpk-pop" style={at(0.02, 0.1)}>
+        <span className="lps-match-meta">
           Spiel {row.nr}, {fmtTime(row.item.start)}, {row.courtLabel}
         </span>
-        <span className="sc-match-team">{shortTeam(row.pair.a)}</span>
-        <span className="sc-score display num">
+        <span className="lps-match-team">{shortTeam(row.pair.a)}</span>
+        <span className="lps-score display num">
           <span ref={a}>{fa}</span>
           <i>:</i>
           <span ref={b}>{fb}</span>
         </span>
-        <span className="sc-match-team">{shortTeam(row.pair.b)}</span>
+        <span className="lps-match-team">{shortTeam(row.pair.b)}</span>
       </div>
-      <div className="sc-rank">
-        <div className="sc-rank-head">
+      <div className="lps-rank">
+        <div className="lps-rank-head">
           <b>{tp.structure.groups.length > 1 ? tp.structure.groupNames[g] : 'Tabelle'}</b>
           <span>Punkte</span>
         </div>
-        <div className="sc-rank-rows fk" style={{ ...at(0.58, 0.2), '--rows': now.length } as CSSProperties}>
+        <div className="lps-rank-rows lpk" style={{ ...at(0.58, 0.2), '--rows': now.length } as CSSProperties}>
           {now.map((_, pos) => (
-            <span key={`n${pos}`} className="sc-rank-num display" style={{ '--y1': pos } as CSSProperties}>
+            <span key={`n${pos}`} className="lps-rank-num display" style={{ '--y1': pos } as CSSProperties}>
               {pos + 1}
             </span>
           ))}
@@ -200,9 +200,9 @@ function SceneTable({ register }: { register: (p: Painter) => void }) {
             const old = was.findIndex((x) => x.t === r.t);
             const prev = was[old];
             return (
-              <div key={r.t} className="sc-rank-row" style={{ '--y0': old, '--y1': pos } as CSSProperties}>
-                <span className="sc-rank-name">{shortTeam(teamName(tp, r.t))}</span>
-                <span className="sc-rank-pts display num">
+              <div key={r.t} className="lps-rank-row" style={{ '--y0': old, '--y1': pos } as CSSProperties}>
+                <span className="lps-rank-name">{shortTeam(teamName(tp, r.t))}</span>
+                <span className="lps-rank-pts display num">
                   <i className="was">{prev ? prev.pts : 0}</i>
                   <i className="now">{r.pts}</i>
                 </span>
@@ -219,15 +219,15 @@ function SceneLive() {
   const steps = basketSteps();
   const s = steps[Math.min(4, steps.length - 1)];
   return (
-    <div className="sc sc-live">
-      <div className="sc-qr fk fk-pop" style={at(0.04, 0.14)}>
+    <div className="lps lps-live">
+      <div className="lps-qr lpk lpk-pop" style={at(0.04, 0.14)}>
         <Qr value="https://example.org/?live=BE1SP1" size="100%" label="Beispiel für einen QR-Code" />
         <span>Scannen, fertig</span>
       </div>
-      <div className="fk fk-slide" style={at(0.3, 0.18)}>
+      <div className="lpk lpk-slide" style={at(0.3, 0.18)}>
         <Phone sample={s} count={4} />
       </div>
-      <div className="sc-screen fk fk-drop" style={at(0.62, 0.16)}>
+      <div className="lps-screen lpk lpk-drop" style={at(0.62, 0.16)}>
         <Icon name="monitor" size={18} />
         <span>
           <b>Vollbild</b>
@@ -240,8 +240,8 @@ function SceneLive() {
 
 function ScenePrint() {
   return (
-    <div className="sc sc-print">
-      <div className="fk fk-fan" style={at(0.06, 0.6)}>
+    <div className="lps lps-print">
+      <div className="lpk lpk-fan" style={at(0.06, 0.6)}>
         <PaperFan sample={basket()} />
       </div>
     </div>
@@ -379,16 +379,16 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, handle) {
   const scene = SCENES[chapter];
 
   return (
-    <div className="film" role="group" aria-roledescription="Erklärfilm" aria-label="Erklärfilm: der Turnierplaner in sechs Szenen">
-      <div className="film-frame">
-        <div ref={stage} className="film-stage">
+    <div className="lp-film" role="group" aria-roledescription="Erklärfilm" aria-label="Erklärfilm: der Turnierplaner in sechs Szenen">
+      <div className="lp-film-frame">
+        <div ref={stage} className="lp-film-stage">
           {body.map((node, i) => (
             <div
               key={SCENES[i].id}
               ref={(el) => {
                 scenes.current[i] = el;
               }}
-              className={`scene ${i === chapter ? 'on' : ''}`}
+              className={`lp-scene ${i === chapter ? 'is-on' : ''}`}
               aria-hidden={i !== chapter}
             >
               {node}
@@ -397,43 +397,43 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, handle) {
         </div>
       </div>
 
-      <div className="film-caption">
-        <p className="film-count num" aria-hidden="true">
+      <div className="lp-film-caption">
+        <p className="lp-film-count num" aria-hidden="true">
           {chapter + 1}/{SCENES.length}
         </p>
         <p className="min-w-0">
-          <b className="display film-title">{scene.title}</b>
-          <span className="film-text">{scene.caption}</span>
+          <b className="display lp-film-title">{scene.title}</b>
+          <span className="lp-film-text">{scene.caption}</span>
         </p>
       </div>
 
-      <div className="film-ctl">
+      <div className="lp-film-ctl">
         {still ? (
           <>
-            <button type="button" className="icon-btn film-btn" onClick={() => seek(chapter - 1)} aria-disabled={chapter === 0} aria-label="Vorheriges Kapitel">
+            <button type="button" className="icon-btn lp-film-btn" onClick={() => seek(chapter - 1)} aria-disabled={chapter === 0} aria-label="Vorheriges Kapitel">
               <Icon name="left" size={20} />
             </button>
-            <button type="button" className="icon-btn film-btn" onClick={() => seek(chapter + 1)} aria-disabled={chapter === SCENES.length - 1} aria-label="Nächstes Kapitel">
+            <button type="button" className="icon-btn lp-film-btn" onClick={() => seek(chapter + 1)} aria-disabled={chapter === SCENES.length - 1} aria-label="Nächstes Kapitel">
               <Icon name="right" size={20} />
             </button>
           </>
         ) : (
-          <button type="button" className="icon-btn film-btn" onClick={toggle} aria-label={ended ? 'Film noch einmal abspielen' : playing ? 'Film anhalten' : 'Film abspielen'}>
+          <button type="button" className="icon-btn lp-film-btn" onClick={toggle} aria-label={ended ? 'Film noch einmal abspielen' : playing ? 'Film anhalten' : 'Film abspielen'}>
             <Icon name={ended ? 'reset' : playing ? 'pause' : 'play'} size={20} />
           </button>
         )}
-        <ol className="film-bars" aria-label="Kapitel">
+        <ol className="lp-film-bars" aria-label="Kapitel">
           {SCENES.map((s, i) => (
             <li key={s.id} style={{ flexGrow: s.dur }}>
               <button type="button" onClick={() => seek(i)} aria-current={i === chapter ? 'step' : undefined} aria-label={`Kapitel ${i + 1}: ${s.title}`}>
-                <span className="film-bar">
+                <span className="lp-film-bar">
                   <span
                     ref={(el) => {
                       bars.current[i] = el;
                     }}
                   />
                 </span>
-                <span className="film-bar-label" aria-hidden="true">
+                <span className="lp-film-bar-label" aria-hidden="true">
                   {s.title}
                 </span>
               </button>
@@ -441,7 +441,7 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, handle) {
           ))}
         </ol>
         {ended && !still && (
-          <button type="button" className="btn btn-ghost btn-sm film-again" onClick={replay}>
+          <button type="button" className="btn btn-ghost btn-sm lp-film-again" onClick={replay}>
             Noch einmal
           </button>
         )}

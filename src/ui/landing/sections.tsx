@@ -35,12 +35,14 @@ export function HallSection() {
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
           <Copy kicker="Schritt 1" id="lp-hall-title" title={'Eine Halle.\nBis zu vier Turniere.'}>
-            <p>Lege Felder, Hallenzeit und Puffer fest und stelle bis zu vier Turniere dazu. Die Spielfelder der sechs Sportarten sind maßstäblich hinterlegt.</p>
+            <p>
+              Lege Felder, Hallenzeit und Puffer fest und stelle bis zu vier Turniere dazu. <span className="lp-more">Die Spielfelder der sechs Sportarten sind maßstäblich hinterlegt.</span>
+            </p>
           </Copy>
           <div className="panel lp-card lp-hall-card">
             <div className="lp-hall-floor" aria-hidden="true">
               {Array.from({ length: venue.courts }, (_, c) => (
-                <div key={c} className="fk fk-pop" style={at(0.04 + c * 0.05, 0.1)}>
+                <div key={c}>
                   <Court sport="volleyball" classId="U16" stroke={1.2} />
                   <span>{venue.courtNames[c]}</span>
                 </div>
@@ -50,16 +52,21 @@ export function HallSection() {
               {v.plans.map((tp, i) => {
                 const w = v.schedule.windows[tp.cfg.id];
                 return (
-                  <li key={tp.cfg.id} className="fk fk-drop" style={at(0.2 + i * 0.14, 0.1)}>
+                  <li key={tp.cfg.id} className="lpk lp-slot" style={at(0.08 + i * 0.17, 0.1)}>
                     <Bib index={tp.index} size={30} label={`Turnier ${i + 1}`} />
                     <span className="min-w-0 flex-1">
                       <b className="block truncate">{tp.label}</b>
-                      <span className="block text-sm text-ink-2">
+                      <span className="block truncate text-sm text-ink-2">
                         {tp.cfg.teams.length} Mannschaften, {tp.structure.matches.length} Spiele
+                        {w && (
+                          <span className="num sm:hidden">
+                            , {fmtTime(w.start)} bis {fmtTime(w.end)}
+                          </span>
+                        )}
                       </span>
                     </span>
                     {w && (
-                      <span className="num shrink-0 text-sm font-semibold text-ink-2">
+                      <span className="num hidden shrink-0 text-sm font-semibold text-ink-2 sm:block">
                         {fmtTime(w.start)} bis {fmtTime(w.end)}
                       </span>
                     )}
@@ -67,7 +74,7 @@ export function HallSection() {
                 );
               })}
             </ul>
-            <p className="lp-hall-day fk" style={at(0.8, 0.1)}>
+            <p className="lp-hall-day lpk" style={at(0.76, 0.1)}>
               <Icon name="clock" size={18} />
               <span>
                 Halle von {venue.start} bis {venue.end} Uhr, erstes Spiel {fmtTime(v.schedule.firstStart)}, letzter Abpfiff {fmtTime(v.schedule.endOfPlay)}.
@@ -105,7 +112,7 @@ export function RulesSection() {
         </Copy>
         <ul className="lp-sports">
           {sports.map((s, i) => (
-            <li key={s.id} className="panel lp-sport fk fk-drop" style={at(0.16 + i * 0.03, 0.1)}>
+            <li key={s.id} className="panel lp-sport lpk lpk-drop" style={at(0.16 + i * 0.03, 0.1)}>
               <span className="lp-sport-icon" aria-hidden="true">
                 <CourtGlyph sport={s.id} size={30} />
               </span>
@@ -145,31 +152,41 @@ export function CheckSection() {
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
           <Copy kicker="Schritt 3" id="lp-check-title" title={'Passt der Tag?\nDer Smart-Check rechnet.'}>
-            <p>Der Planer legt alle Spiele auf die Felder, hält Mindestpausen ein und verhindert Doppelbelegungen. Wird der Tag zu lang, rechnet er Auswege durch und zeigt, was jeder bringt.</p>
+            <p>
+              Wird der Tag zu lang, rechnet der Planer Auswege durch und zeigt, was jeder bringt. <span className="lp-more">Er legt alle Spiele auf die Felder, hält Mindestpausen ein und verhindert Doppelbelegungen.</span>
+            </p>
           </Copy>
           <div className="panel lp-card lp-check-card">
-            <div className="sc-swap sc-verdicts">
-              <div className="fk fk-out" style={at(0.56, 0.06)}>
-                <div className="sc-verdict is-bad fk fk-pop" style={at(0.04, 0.06)}>
+            <div className="lps-swap lps-verdicts">
+              <div className="lpk lpk-out" style={at(0.56, 0.06)}>
+                <div className="lps-verdict is-bad lpk lpk-pop" style={at(0.04, 0.06)}>
                   <Icon name="alert" size={20} />
                   {c.before.schedule.overrun} min zu lang
                 </div>
               </div>
-              <div className="sc-verdict is-ok fk fk-pop" style={at(0.64, 0.06)}>
+              <div className="lps-verdict is-ok lpk lpk-pop" style={at(0.59, 0.06)}>
                 <Icon name="check" size={20} strokeWidth={3} />
                 Der Plan passt
               </div>
             </div>
-            <div className="sc-swap lp-check-plan">
-              <div className="fk fk-out" style={at(0.56, 0.08)}>
+            <div className="lps-swap lp-check-facts">
+              <p className="lpk lpk-out" style={at(0.56, 0.06)}>
+                {c.before.rows.length} Spiele auf {c.before.state.venue.courts === 1 ? 'einem Feld' : `${c.before.state.venue.courts} Feldern`}: letzter Abpfiff <b className="num">{fmtTime(c.before.schedule.endOfPlay)}</b>, erlaubt ist <b className="num">{fmtTime(c.before.schedule.latestEnd)}</b>.
+              </p>
+              <p className="lpk" style={at(0.59, 0.06)}>
+                {c.after.rows.length} Spiele, letzter Abpfiff <b className="num">{fmtTime(c.after.schedule.endOfPlay)}</b>. Die Siegerehrung beginnt pünktlich.
+              </p>
+            </div>
+            <div className="lps-swap lp-check-plan">
+              <div className="lpk lpk-out" style={at(0.56, 0.08)}>
                 <MiniTimeline sample={c.before} to={to} label={`Zeitplan mit Konflikt: letzter Abpfiff ${fmtTime(c.before.schedule.endOfPlay)}, zulässig ist ${fmtTime(c.before.schedule.latestEnd)}.`} />
               </div>
-              <div className="fk fk-fade" style={at(0.6, 0.08)}>
+              <div className="lpk lpk-fade" style={at(0.57, 0.08)}>
                 <MiniTimeline sample={c.after} to={to} label={`Zeitplan nach dem Vorschlag: letzter Abpfiff ${fmtTime(c.after.schedule.endOfPlay)}.`} />
               </div>
             </div>
             {c.suggestion && (
-              <div className="lp-tip fk fk-drop" style={at(0.26, 0.1)}>
+              <div className="lp-tip lpk lpk-drop" style={at(0.26, 0.1)}>
                 <span className="lp-tip-icon" aria-hidden="true">
                   <Icon name="spark" size={20} />
                 </span>
@@ -180,7 +197,7 @@ export function CheckSection() {
                 </div>
               </div>
             )}
-            <p className="lp-check-foot fk" style={at(0.72, 0.08)}>
+            <p className="lp-check-foot lpk" style={at(0.72, 0.08)}>
               Längste Wartezeit einer Mannschaft: {fmtDur(wait(c.after))}. Jeder Vorschlag lässt sich mit einem Klick übernehmen und wieder zurücknehmen.
             </p>
           </div>
@@ -210,7 +227,7 @@ export function ResultsSection() {
   });
   const s = steps[k];
   const tp = s.plans[0];
-  const recent = s.rows.slice(Math.max(0, k - 3), k).reverse();
+  const recent = s.rows.slice(Math.max(0, k - 2), k).reverse();
   const places = s.resolved[0].places.filter((p) => p.t >= 0 && p.p <= 3);
   const done = k === last;
   return (
@@ -218,7 +235,9 @@ export function ResultsSection() {
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
           <Copy kicker="Schritt 4" id="lp-results-title" title={'Ergebnis rein.\nTabelle steht.'}>
-            <p>Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Endplatzierung neu, nach den Wertungskriterien der Broschüre in ihrer Reihenfolge. Derselbe Rechenkern steckt im ausfüllbaren PDF.</p>
+            <p>
+              Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Endplatzierung neu, nach den Wertungskriterien der Broschüre in ihrer Reihenfolge. <span className="lp-more">Derselbe Rechenkern steckt im ausfüllbaren PDF.</span>
+            </p>
           </Copy>
           <div className="panel lp-card lp-results-card">
             <div className="lp-results-bar" aria-hidden="true">
@@ -281,7 +300,7 @@ export function LiveSection() {
           <p>Schalte in Schritt 4 den Live-Modus ein. Ein Code verbindet Handys, den großen Bildschirm und die Helferinnen und Helfer an den Feldern mit deinem Plan.</p>
         </Copy>
         <ul className="lp-live">
-          <li className="panel lp-live-card fk fk-drop" style={at(0.14, 0.1)}>
+          <li className="panel lp-live-card lpk lpk-drop" style={at(0.14, 0.1)}>
             <div className="lp-live-art lp-live-qr" aria-hidden="true">
               <Qr value="https://example.org/?live=BE1SP1" size={112} label="" />
               <Phone sample={s} count={3} />
@@ -289,7 +308,7 @@ export function LiveSection() {
             <h3 className="panel-h">QR-Code fürs Handy</h3>
             <p>Zuschauer und Mannschaften scannen den Aushang und sehen laufende Spiele, Ergebnisse und Tabellen. Ohne Anmeldung, ohne App.</p>
           </li>
-          <li className="panel lp-live-card fk fk-drop" style={at(0.18, 0.1)}>
+          <li className="panel lp-live-card lpk lpk-drop" style={at(0.18, 0.1)}>
             <div className="lp-live-art lp-live-screen" aria-hidden="true">
               <span className="lp-screen-top">
                 <i />
@@ -307,7 +326,7 @@ export function LiveSection() {
             <h3 className="panel-h">Vollbild für Beamer und Fernseher</h3>
             <p>Spielstände, Spieltag und Tabellen groß und aus der Entfernung lesbar. Auf dem zweiten Bildschirm am Laptop oder auf einem eigenen Gerät.</p>
           </li>
-          <li className="panel lp-live-card fk fk-drop" style={at(0.22, 0.1)}>
+          <li className="panel lp-live-card lpk lpk-drop" style={at(0.22, 0.1)}>
             <div className="lp-live-art lp-live-helper" aria-hidden="true">
               <span className="lp-pin-dots">
                 <i />
@@ -326,7 +345,7 @@ export function LiveSection() {
             <h3 className="panel-h">Spielstände direkt vom Feld</h3>
             <p>Helferinnen und Helfer öffnen einen Link, geben die PIN ein und melden Zwischenstand und Endstand ihres Feldes. Das Ergebnis landet in deinem Plan.</p>
           </li>
-          <li className="panel lp-live-card fk fk-drop" style={at(0.26, 0.1)}>
+          <li className="panel lp-live-card lpk lpk-drop" style={at(0.26, 0.1)}>
             <div className="lp-live-art lp-live-vote" aria-hidden="true">
               <span className="lp-vote-row">
                 <Icon name="trophy" size={18} />
@@ -368,7 +387,7 @@ export function PrintSection() {
           </Copy>
           <ul className="lp-docs">
             {DOCS.map(([t, d], i) => (
-              <li key={t} className="fk fk-drop" style={at(0.2 + i * 0.03, 0.08)}>
+              <li key={t} className="lpk lpk-drop" style={at(0.2 + i * 0.03, 0.08)}>
                 <Icon name="file" size={20} />
                 <span>
                   <b>{t}</b>
@@ -378,7 +397,7 @@ export function PrintSection() {
             ))}
           </ul>
         </div>
-        <div className="lp-print-art fk fk-fan" style={at(0.18, 0.22)}>
+        <div className="lp-print-art lpk lpk-fan" style={at(0.18, 0.22)}>
           <PaperFan sample={basket()} />
         </div>
       </div>

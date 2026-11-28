@@ -44,7 +44,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
   const replay = () => {
     window.scrollTo({ top: 0, behavior: smooth() });
     film.current?.replay();
-    hero.current?.querySelector<HTMLElement>('.film-btn')?.focus({ preventScroll: true });
+    hero.current?.querySelector<HTMLElement>('.lp-film-btn')?.focus({ preventScroll: true });
   };
 
   return (

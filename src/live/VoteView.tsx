@@ -23,7 +23,8 @@ interface Pick {
 type Picks = Record<Cat, Pick>;
 
 const EMPTY: Picks = { player: { team: null, no: '' }, keeper: { team: null, no: '' } };
-const CAT_TITLE: Record<Cat, string> = { player: 'Beste Spielerin / bester Spieler', keeper: 'Beste Torhüterin / bester Torwart' };
+// geschütztes Leerzeichen vor dem Schrägstrich: Er bleibt beim Umbruch in der ersten Zeile
+const CAT_TITLE: Record<Cat, string> = { player: 'Beste Spielerin\u00a0/ bester Spieler', keeper: 'Beste Torhüterin\u00a0/ bester Torwart' };
 const DEVICE_KEY = 'jtfo-turnierplaner:geraet';
 
 /** Zehn Zeichen, die dieses Gerät wiedererkennbar machen – nur damit eine neue Stimme die alte ersetzt. */
@@ -371,7 +372,7 @@ export function VoteApp({ code, match }: { code: string; match?: number }) {
           />
         ))}
 
-        <div className="sticky bottom-3 z-10">
+        <div>
           <p className="mb-2 flex items-start gap-2 text-sm font-medium empty:hidden" role="status" style={{ color: 'var(--bad)' }}>
             {errors.form && (
               <span className="panel flex items-start gap-2 px-3.5 py-2.5">
@@ -382,7 +383,7 @@ export function VoteApp({ code, match }: { code: string; match?: number }) {
               </span>
             )}
           </p>
-          <button type="submit" className="btn btn-primary w-full" style={{ minHeight: 54, boxShadow: 'var(--e2)' }} aria-disabled={busy || undefined}>
+          <button type="submit" className="btn btn-primary w-full" style={{ minHeight: 54 }} aria-disabled={busy || undefined}>
             {busy ? (
               <>
                 <span className="hp-spin" aria-hidden="true" />

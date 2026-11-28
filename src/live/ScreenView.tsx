@@ -130,7 +130,7 @@ function Lanes() {
 }
 
 /** Leibchen in der Turnierfarbe; die Größe folgt der Schrift der Umgebung (em), damit es mit dem Bildschirm wächst. */
-function Bib({ index, label }: { index: number; size?: number; label?: string }) {
+function Bib({ index, label }: { index: number; label?: string }) {
   return (
     <span className="tv-bib" role="img" aria-label={label ?? `Turnier ${index + 1}`}>
       <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -197,7 +197,7 @@ const roundOf = (r: PlanRow) => (r.m.phase === 'ko' ? r.m.label : r.tp.structure
 /* Links: die Felder                                                   */
 /* ------------------------------------------------------------------ */
 
-function CourtCard({ view, state, court, now, today }: { view: View; state: AppState; court: number; now: number; today: boolean }) {
+function CourtCard({ view, state, court, now, today, roomy }: { view: View; state: AppState; court: number; now: number; today: boolean; roomy: boolean }) {
   const here = view.rows.filter((r) => r.item.court <= court && court < r.item.court + r.item.span);
   const open = here.filter((r) => !isDone(view, r));
   // Ein gemeldeter Zwischenstand schlägt die Uhr: Dieses Spiel läuft.
@@ -205,10 +205,10 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
   // Ist auf dem Feld alles gewertet, bleibt das letzte Ergebnis stehen.
   const closed = !open.length && here.length > 0;
   const current = running ?? open[0] ?? (closed ? here[here.length - 1] : undefined);
-  const next = current && !closed ? open.find((r) => r !== current && r.item.start >= current.item.start) : undefined;
+  const next = current && !closed ? open.find((r) => r !== current) : undefined;
   const name = state.venue.courtNames[court] ?? `Feld ${court + 1}`;
   const score = current ? (view.scores.get(current.m.id) ?? null) : null;
-  const status = running ? 'läuft' : closed || !current ? 'beendet' : 'als Nächstes';
+  const status = running ? 'läuft' : closed ? 'beendet' : !current ? 'frei' : 'als Nächstes';
   const tone = running ? 'run' : closed || !current ? 'done' : 'next';
   return (
     <section className="tv-court" data-state={tone} aria-label={`${name}: ${status}`}>
@@ -216,7 +216,7 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
         <h2 className="tv-court-name display">{name}</h2>
         {current && (
           <span className="tv-court-meta">
-            <Bib index={current.tp.index} size={22} label={current.tp.label} />
+            <Bib index={current.tp.index} label={current.tp.label} />
             <span>
               {current.tp.short}
               {roundOf(current) ? ` · ${roundOf(current)}` : ''}
@@ -225,12 +225,12 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
         )}
         <span className="tv-chip" data-tone={tone}>
           {running && <i aria-hidden="true" />}
-          {tone === 'run' ? 'läuft' : tone === 'next' && current ? <span className="num">{fmtTime(current.item.start)} Uhr</span> : 'beendet'}
+          {tone === 'run' ? 'läuft' : tone === 'next' && current ? <span className="num">{fmtTime(current.item.start)} Uhr</span> : here.length ? 'beendet' : 'frei'}
         </span>
       </header>
       {current ? (
         <>
-          <Duel row={current} score={score} big />
+          <Duel row={current} score={score} big={roomy} />
           <p className="tv-court-foot">
             {score?.detail ? <span className="tv-detail num">{score.detail}</span> : null}
             {next ? (
@@ -325,7 +325,7 @@ function GameRow({ row, view }: { row: PlanRow; view: View }) {
   return (
     <li className="tv-game" data-live={s?.live || undefined}>
       <span className="tv-game-time display num">{fmtTime(row.item.start)}</span>
-      <Bib index={row.tp.index} size={26} label={row.tp.label} />
+      <Bib index={row.tp.index} label={row.tp.label} />
       <span className="tv-game-pair" data-open={open || undefined}>
         <span data-won={s?.out === 1 || undefined} data-lost={s?.out === -1 || undefined}>
           {shortTeam(row.pair.a)}
@@ -360,7 +360,9 @@ function FinalsPage({ tp, res, kos, view }: { tp: TournamentPlan; res: Resolved;
   // Die Platzierung erscheint erst, wenn der Sieger feststeht – nicht als halbe Liste während der Finalrunde.
   const decided = res.places.some((p) => p.p === 1 && p.t >= 0);
   const places = decided ? res.places.filter((p) => p.t >= 0) : [];
-  const lines = kos.length * 2 + (places.length ? Math.ceil(places.length / 2) * 1.5 + 2 : 0);
+  const solo = kos.length === 0;
+  const two = places.length > 6;
+  const lines = solo ? (two ? Math.ceil(places.length / 2) : places.length) * 1.9 : kos.length * 2 + (places.length ? Math.ceil(places.length / 2) * 1.5 + 2 : 0);
   return (
     <div className="tv-finals" style={fit(lines)}>
       {kos.length > 0 && (
@@ -396,7 +398,7 @@ function FinalsPage({ tp, res, kos, view }: { tp: TournamentPlan; res: Resolved;
       {places.length > 0 && (
         <div className="tv-places-wrap">
           {kos.length > 0 && <h3 className="tv-group">Endplatzierung</h3>}
-          <ol className="tv-places" data-solo={kos.length === 0 || undefined}>
+          <ol className="tv-places" data-solo={solo || undefined} data-two={(solo && two) || undefined}>
             {places.map((p, i) => (
               <li key={i} data-podium={p.p <= 3 || undefined}>
                 <span className="tv-place display num" style={p.p === 1 ? { background: 'var(--accent)', color: 'var(--on-accent)' } : p.p <= 3 ? { background: tColor(tp.index), color: 'var(--on-t)' } : undefined}>
@@ -462,7 +464,7 @@ function buildPages(view: View, state: AppState): Page[] {
 
   // Zuletzt gewertet: nur solange noch gespielt wird (sonst zeigt der Spieltag dasselbe)
   if (done.length && firstOpen >= 0) {
-    const recent = done.slice(-5).reverse();
+    const recent = done.slice(-6).reverse();
     pages.push({ key: 'recent', title: 'Zuletzt gewertet', kicker: `${done.length} von ${view.rows.length} Spielen gewertet`, body: <GamesPage rows={recent} view={view} /> });
   }
   return pages;
@@ -583,7 +585,9 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
   const played = view.resolved.reduce((s, r) => s + r.played, 0);
   const total = view.resolved.reduce((s, r) => s + r.total, 0);
   const courts = Math.max(1, Math.min(8, state.venue.courts));
-  const density = courts === 1 ? 'xl' : courts === 2 ? 'l' : courts <= 4 ? 'm' : courts <= 6 ? 's' : 'xs';
+  // 1–3 Felder untereinander, 4 als breite Zeilen, ab 5 in zwei Spalten
+  const density = courts === 1 ? 'xl' : courts === 2 ? 'l' : courts === 3 ? 'm' : courts === 4 ? 'w' : courts <= 6 ? 's' : 'xs';
+  const twoCols = courts > 4;
 
   return (
     <div ref={root} className="tv" data-idle={idle || undefined} data-fs={fs || undefined}>
@@ -608,9 +612,9 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
       </header>
 
       <main className="tv-body">
-        <section className="tv-courts" data-density={density} data-cols={courts > 3 ? 2 : 1} style={{ '--court-rows': courts > 3 ? Math.ceil(courts / 2) : courts } as CSSProperties} aria-label="Auf den Feldern">
+        <section className="tv-courts" data-density={density} data-cols={twoCols ? 2 : 1} style={{ '--court-rows': twoCols ? Math.ceil(courts / 2) : courts } as CSSProperties} aria-label="Auf den Feldern">
           {Array.from({ length: courts }, (_, c) => (
-            <CourtCard key={c} view={view} state={state} court={c} now={now} today={today} />
+            <CourtCard key={c} view={view} state={state} court={c} now={now} today={today} roomy={courts <= 3} />
           ))}
         </section>
 
@@ -618,7 +622,7 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
           {page ? (
             <>
               <header className="tv-stage-head">
-                {page.ti !== undefined && <Bib index={page.ti} size={40} label={page.title} />}
+                {page.ti !== undefined && <Bib index={page.ti} label={page.title} />}
                 <div className="tv-stage-title">
                   <h2 className="display">{page.title}</h2>
                   <p>{page.kicker}</p>

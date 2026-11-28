@@ -355,8 +355,10 @@ function Login({ code, title, sub, note, onDone }: { code: string; title: string
 interface PairDef {
   /** Index des ersten Werts im Rohergebnis */
   i: number;
-  /** Wort für Reiter und Beschriftung, z. B. "Körbe", "1. Satz" */
+  /** Wort für die Beschriftung, z. B. "Körbe", "1. Satz", "Siebenmeterwerfen" */
   what: string;
+  /** Kurzes Wort für den Reiter, falls das lange nicht passt */
+  tab?: string;
 }
 
 /** Welche Zahlenpaare dieses Spiel hat: Tore/Körbe, Sätze, Badminton-Summen, im KO der Entscheid. */
@@ -365,10 +367,11 @@ function pairDefs(row: PlanRow, raw: RawResult, decider: boolean): PairDef[] {
   const type = tp.rules.sport.scoring;
   const ko = row.m.phase === 'ko';
   if (type === 'sets') return Array.from({ length: resultSlots(tp, ko) / 2 }, (_, s) => ({ i: s * 2, what: `${s + 1}. Satz` }));
-  if (type === 'agg') return tp.rules.sport.levels.map((lv, k) => ({ i: k * 2, what: lv.name }));
+  // lange Wörter ("Spielpunkte") passen nicht in drei Reiter: dort steht die Kurzform, das Wort darunter
+  if (type === 'agg') return tp.rules.sport.levels.map((lv, k) => ({ i: k * 2, what: lv.name, ...(lv.name.length > 8 ? { tab: lv.short } : {}) }));
   const out: PairDef[] = [{ i: 0, what: tp.rules.sport.levels[0]?.name ?? 'Stand' }];
   // Der Entscheid kommt erst dazu, wenn ein Gleichstand als Endstand gemeldet werden soll (nicht schon bei 0:0)
-  if (ko && raw[0] != null && raw[0] === raw[1] && (decider || raw[2] != null || raw[3] != null)) out.push({ i: 2, what: tp.rules.sport.manualLabel });
+  if (ko && raw[0] != null && raw[0] === raw[1] && (decider || raw[2] != null || raw[3] != null)) out.push({ i: 2, what: tp.rules.sport.manualLabel, tab: 'Entscheid' });
   return out;
 }
 
@@ -518,7 +521,7 @@ function MatchCard({
           <Bib index={row.tp.index} size={30} label={row.tp.label} />
           <span className="min-w-0 text-sm leading-snug text-ink-2">
             <span className="block truncate font-semibold text-ink">Spiel {row.nr}</span>
-            <span className="block truncate">
+            <span className="block">
               {row.tp.short}, {row.m.label}
             </span>
           </span>
@@ -532,8 +535,9 @@ function MatchCard({
         </p>
       ) : (
         <>
-          {pairs.length > 1 && <Segmented className="mt-4 w-full" label="Welcher Teil des Ergebnisses" value={String(Math.min(tab, pairs.length - 1))} options={pairs.map((p, k) => ({ value: String(k), label: p.what }))} onChange={(v) => setTab(Number(v))} />}
-          <div className="mt-4 flex flex-col gap-4" role="group" aria-label={`${active.what}, ${head}`}>
+          {pairs.length > 1 && <Segmented className="mt-4 w-full" label="Welcher Teil des Ergebnisses" value={String(Math.min(tab, pairs.length - 1))} options={pairs.map((p, k) => ({ value: String(k), label: p.tab ?? p.what, title: p.what }))} onChange={(v) => setTab(Number(v))} />}
+          {active.tab && <p className="mt-3 text-sm font-semibold text-ink-2">{active.what}</p>}
+          <div className={`${active.tab ? 'mt-2' : 'mt-4'} flex flex-col gap-4`} role="group" aria-label={`${active.what}, ${head}`}>
             <Side id={`hp-${row.m.id}-${active.i}`} name={row.pair.a} what={active.what} value={raw[active.i]} onChange={set(active.i)} locked={final} />
             <Side id={`hp-${row.m.id}-${active.i + 1}`} name={row.pair.b} what={active.what} value={raw[active.i + 1]} onChange={set(active.i + 1)} locked={final} />
           </div>
@@ -543,7 +547,7 @@ function MatchCard({
             </p>
           )}
 
-          <p className="mt-3 flex min-h-6 items-start gap-2 text-sm font-medium" role="status" style={{ color: 'var(--bad)' }}>
+          <p className={`flex items-start gap-2 text-sm font-medium ${problem ? 'mt-3' : ''}`} role="status" style={{ color: 'var(--bad)' }}>
             {problem && (
               <>
                 <span className="mt-px shrink-0">
@@ -554,7 +558,7 @@ function MatchCard({
             )}
           </p>
 
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 flex min-h-6 items-center">
             <Status s={send} />
           </div>
 
@@ -877,14 +881,14 @@ export function HelperApp({ code }: { code: string }) {
           )}
 
           {finished.length > 0 && (
-            <details className="panel px-4 py-1">
-              <summary className="flex min-h-12 items-center justify-between gap-3 font-semibold">
+            <details>
+              <summary className="panel flex min-h-12 items-center justify-between gap-3 px-4 font-semibold">
                 <span>
                   Erledigt <span className="num text-ink-3">({finished.length})</span>
                 </span>
                 <Icon name="down" size={18} className="chev shrink-0 text-ink-3" />
               </summary>
-              <ul className="flex flex-col gap-2 pb-3 pt-1">
+              <ul className="flex flex-col gap-2 pt-2">
                 {finished.map((r) => (
                   <li key={r.m.id}>
                     <MatchRowButton row={r} raw={view(r).raw} final send={view(r).send} onOpen={() => setOpenId(r.m.id)} />

@@ -32,36 +32,36 @@ export function MiniTimeline({ sample, to, stagger, className = '', label }: { s
   for (let h = Math.ceil(from / 60) * 60; h < end; h += 60) hours.push(h);
   const over = schedule.endOfPlay > schedule.latestEnd;
   return (
-    <div className={`mt ${className}`} role="img" aria-label={label}>
-      <div className="mt-axis" aria-hidden="true">
+    <div className={`lpt ${className}`} role="img" aria-label={label}>
+      <div className="lpt-axis" aria-hidden="true">
         {hours.map((h) => (
           <span key={h} style={{ left: pct(h) }}>
             {fmtTime(h)}
           </span>
         ))}
       </div>
-      <div className="mt-lanes" aria-hidden="true">
+      <div className="lpt-lanes" aria-hidden="true">
         {Array.from({ length: state.venue.courts }, (_, c) => (
-          <div key={c} className="mt-lane">
-            <span className="mt-court">{state.venue.courtNames[c] ?? `Feld ${c + 1}`}</span>
-            <div className="mt-track">
+          <div key={c} className="lpt-lane">
+            <span className="lpt-court">{state.venue.courtNames[c] ?? `Feld ${c + 1}`}</span>
+            <div className="lpt-track">
               {hours.map((h) => (
-                <i key={h} className="mt-tick" style={{ left: pct(h) }} />
+                <i key={h} className="lpt-tick" style={{ left: pct(h) }} />
               ))}
               {rows
                 .filter((r) => r.item.court === c)
                 .map((r) => {
                   const late = r.item.end > schedule.latestEnd;
                   const style = { left: pct(r.item.start), width: `${((r.item.end - r.item.start) / span) * 100}%`, background: tColor(r.tp.index), ...(stagger ? { '--a': (stagger[0] + ((r.nr - 1) / Math.max(1, rows.length - 1)) * (stagger[1] - stagger[0])).toFixed(3) } : {}) } as CSSProperties;
-                  return <b key={r.m.id} className={`mt-block ${stagger ? 'fk fk-drop' : ''} ${late ? 'is-late' : ''}`} style={style} />;
+                  return <b key={r.m.id} className={`lpt-block ${stagger ? 'lpk lpk-drop' : ''} ${late ? 'is-late' : ''}`} style={style} />;
                 })}
             </div>
           </div>
         ))}
-        <div className="mt-limit" style={{ left: `calc(var(--mt-label) + (100% - var(--mt-label)) * ${(schedule.latestEnd - from) / span})` }}>
+        <div className="lpt-limit" style={{ left: `calc(var(--lpt-label) + (100% - var(--lpt-label)) * ${(schedule.latestEnd - from) / span})` }}>
           <span>Ende {fmtTime(schedule.latestEnd)}</span>
         </div>
-        {over && <div className="mt-over" style={{ left: `calc(var(--mt-label) + (100% - var(--mt-label)) * ${(schedule.latestEnd - from) / span})` }} />}
+        {over && <div className="lpt-over" style={{ left: `calc(var(--lpt-label) + (100% - var(--lpt-label)) * ${(schedule.latestEnd - from) / span})` }} />}
       </div>
     </div>
   );
@@ -70,45 +70,45 @@ export function MiniTimeline({ sample, to, stagger, className = '', label }: { s
 /** Ein Blatt Papier: immer hell mit dunkler Schrift, wie der Ausdruck. */
 export function Paper({ title, kind, style, className = '', children }: { title: string; kind: string; style?: CSSProperties; className?: string; children?: ReactNode }) {
   return (
-    <div className={`paper ${className}`} style={style}>
-      <span className="paper-kind">{kind}</span>
-      <span className="paper-title">{title}</span>
+    <div className={`lp-paper ${className}`} style={style}>
+      <span className="lp-paper-kind">{kind}</span>
+      <span className="lp-paper-title">{title}</span>
       {children}
     </div>
   );
 }
 
-const lines = (n: number, w: number[] = [100, 86, 94, 72]) => Array.from({ length: n }, (_, i) => <i key={i} className="paper-line" style={{ width: `${w[i % w.length]}%` }} />);
+const lines = (n: number, w: number[] = [100, 86, 94, 72]) => Array.from({ length: n }, (_, i) => <i key={i} className="lp-paper-line" style={{ width: `${w[i % w.length]}%` }} />);
 
 /** Die vier Druckstücke als Fächer; --e (0 bis 1) öffnet ihn. */
 export function PaperFan({ sample }: { sample: Sample }) {
   const first = sample.rows[0];
   const team = shortTeam(first ? first.pair.a : 'Gymnasium am Stadtpark');
   return (
-    <div className="fan" aria-hidden="true">
-      <Paper kind="A4" title="Abschlussprotokoll" className="fan-4">
-        <span className="paper-rank">1. · 2. · 3.</span>
+    <div className="lp-fan" aria-hidden="true">
+      <Paper kind="A4" title="Abschlussprotokoll" className="lp-fan-4">
+        <span className="lp-paper-rank">1. · 2. · 3.</span>
         {lines(4)}
-        <span className="paper-sign">Turnierleitung</span>
+        <span className="lp-paper-sign">Turnierleitung</span>
       </Paper>
-      <Paper kind="A4 quer" title="Kabine" className="fan-3">
-        <span className="paper-big">{team}</span>
-        <span className="paper-logo" />
+      <Paper kind="A4 quer" title="Kabine" className="lp-fan-3">
+        <span className="lp-paper-big">{team}</span>
+        <span className="lp-paper-logo" />
       </Paper>
-      <Paper kind="Karte" title={`Spiel ${first?.nr ?? 1}`} className="fan-2">
-        <span className="paper-match">
+      <Paper kind="Karte" title={`Spiel ${first?.nr ?? 1}`} className="lp-fan-2">
+        <span className="lp-paper-match">
           {first ? shortTeam(first.pair.a) : 'Heim'} <em>gegen</em> {first ? shortTeam(first.pair.b) : 'Gast'}
         </span>
-        <span className="paper-boxes">
+        <span className="lp-paper-boxes">
           <i />
           <b>:</b>
           <i />
         </span>
-        <span className="paper-qr" />
+        <span className="lp-paper-qr" />
       </Paper>
-      <Paper kind="A4" title="Spielplan" className="fan-1">
+      <Paper kind="A4" title="Spielplan" className="lp-fan-1">
         {sample.rows.slice(0, 7).map((r) => (
-          <span key={r.m.id} className="paper-row">
+          <span key={r.m.id} className="lp-paper-row">
             <b>{fmtTime(r.item.start)}</b>
             <i style={{ background: tColor(r.tp.index) }} />
             <span>
@@ -124,16 +124,16 @@ export function PaperFan({ sample }: { sample: Sample }) {
 /** Handy mit der Live-Liste: die ersten Spiele mit Ergebnis. */
 export function Phone({ sample, count = 4, className = '' }: { sample: Sample; count?: number; className?: string }) {
   return (
-    <div className={`phone ${className}`} aria-hidden="true">
-      <div className="phone-top">
-        <span className="phone-dot" />
+    <div className={`lp-phone ${className}`} aria-hidden="true">
+      <div className="lp-phone-top">
+        <span className="lp-phone-dot" />
         Live
-        <span className="phone-title">{sample.state.venue.title}</span>
+        <span className="lp-phone-title">{sample.state.venue.title}</span>
       </div>
       {sample.rows.slice(0, count).map((r, i) => {
         const text = resultText(r.tp, r.m, sample.state.results[r.m.id]);
         return (
-          <div key={r.m.id} className="phone-row" style={{ '--i': i } as CSSProperties}>
+          <div key={r.m.id} className="lp-phone-row" style={{ '--i': i } as CSSProperties}>
             <b>{fmtTime(r.item.start)}</b>
             <span>
               {shortTeam(r.pair.a)}
@@ -155,32 +155,32 @@ export function RankTable({ sample, tIndex, group, title }: { sample: Sample; tI
   const any = table.some((r) => r.sp > 0);
   const lv = tp.rules.sport.levels[0];
   return (
-    <div className="rank">
-      <div className="rank-head">
+    <div className="lp-rank">
+      <div className="lp-rank-head">
         <span className="flex min-w-0 items-center gap-2">
           <Bib index={tIndex} size={24} label={tp.label} />
           <span className="truncate font-semibold">{title}</span>
         </span>
-        <span className="rank-cols" aria-hidden="true">
+        <span className="lp-rank-cols" aria-hidden="true">
           <span>Sp</span>
           <span>{lv.short}</span>
           <span>Pkt</span>
         </span>
       </div>
-      <ol className="rank-rows" style={{ '--rows': table.length } as CSSProperties}>
+      <ol className="lp-rank-rows" style={{ '--rows': table.length } as CSSProperties}>
         {table
           .map((r, pos) => ({ r, pos }))
           .sort((a, b) => a.r.t - b.r.t)
           .map(({ r, pos }) => (
-            <li key={r.t} className="rank-row" style={{ '--pos': pos } as CSSProperties} aria-label={`Platz ${any ? r.rank : pos + 1}: ${teamName(tp, r.t)}, ${r.sp} Spiele, ${r.pts} Punkte`}>
-              <span className="display rank-place">{any ? r.rank : '–'}</span>
-              <span className="rank-name">{shortTeam(teamName(tp, r.t))}</span>
-              <span className="rank-cols num" aria-hidden="true">
+            <li key={r.t} className="lp-rank-row" style={{ '--pos': pos } as CSSProperties} aria-label={`Platz ${any ? r.rank : pos + 1}: ${teamName(tp, r.t)}, ${r.sp} Spiele, ${r.pts} Punkte`}>
+              <span className="display lp-rank-place">{any ? r.rank : '–'}</span>
+              <span className="lp-rank-name">{shortTeam(teamName(tp, r.t))}</span>
+              <span className="lp-rank-cols num" aria-hidden="true">
                 <span>{r.sp}</span>
                 <span>
                   {r.f[0]}:{r.a[0]}
                 </span>
-                <span className="display rank-pts">{r.pts}</span>
+                <span className="display lp-rank-pts">{r.pts}</span>
               </span>
             </li>
           ))}

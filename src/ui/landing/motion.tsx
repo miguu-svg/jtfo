@@ -69,7 +69,8 @@ export function useScrollProgress<T extends HTMLElement>(ref: RefObject<T | null
       let out: number;
       if (mode === 'pin') {
         const span = r.height - vh;
-        p = span > 0 ? clamp01(-r.top / span) : r.top <= 0 ? 1 : 0;
+        // Ohne Anheften (sehr niedriges Fenster): Der Fortschritt läuft, während der Abschnitt hereinkommt.
+        p = span > vh * 0.5 ? clamp01(-r.top / span) : clamp01((vh * 0.8 - r.top) / (vh * 0.6));
         inn = clamp01((vh - r.top) / (vh * 0.85));
         out = clamp01((vh - r.bottom) / (vh * 0.5));
       } else if (mode === 'leave') {
@@ -131,19 +132,19 @@ export function KineticTitle({ text, as = 'h2', className = '', id, hold = false
   const children = lines.map((line, li) =>
     createElement(
       'span',
-      { className: 'kt-line', key: li, 'aria-hidden': true },
+      { className: 'lp-kt-line', key: li, 'aria-hidden': true },
       line.split(' ').map((word, wi, all) =>
         createElement(
           'span',
-          { className: 'kt-word', key: wi },
+          { className: 'lp-kt-word', key: wi },
           [...word].map((ch) => {
             const idx = i++;
-            return createElement('span', { className: 'kt-ch', key: idx, style: { '--i': idx } as CSSProperties }, ch);
+            return createElement('span', { className: 'lp-kt-ch', key: idx, style: { '--i': idx } as CSSProperties }, ch);
           }),
-          wi < all.length - 1 ? createElement('span', { className: 'kt-sp', key: 'sp' }, ' ') : null,
+          wi < all.length - 1 ? createElement('span', { className: 'lp-kt-sp', key: 'sp' }, ' ') : null,
         ),
       ),
     ),
   );
-  return createElement(as, { ref, id, className: `kinetic display ${seen ? 'is-in' : ''} ${className}`, 'aria-label': text.replace(/\n/g, ' '), style: { '--n': total } as CSSProperties }, children);
+  return createElement(as, { ref, id, className: `lp-kinetic display ${seen ? 'is-in' : ''} ${className}`, 'aria-label': text.replace(/\n/g, ' '), style: { '--n': total } as CSSProperties }, children);
 }

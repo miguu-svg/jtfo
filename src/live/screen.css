@@ -137,8 +137,13 @@
 }
 
 /* ------------------------------------------------------------ Felder */
+/* Je nach Zahl der Felder ändern sich Aufteilung und Größen: 1–3 untereinander, 4 als breite Zeilen, 5–8 in zwei Spalten. */
 .tv-courts {
-  --k: 1;
+  --f-court: calc(var(--u) * 2.5);
+  --f-name: calc(var(--u) * 2.8);
+  --f-pts: calc(var(--u) * 6.4);
+  --f-meta: calc(var(--u) * 1.7);
+  --pad: calc(var(--u) * 1.5);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: repeat(var(--court-rows, 2), minmax(0, 1fr));
@@ -149,29 +154,48 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .tv-courts[data-density='xl'] {
-  --k: 1.25;
-}
-.tv-courts[data-density='l'] {
-  --k: 1;
+  --f-court: calc(var(--u) * 3);
+  --f-name: calc(var(--u) * 3.8);
+  --f-pts: calc(var(--u) * 8.6);
+  --f-meta: calc(var(--u) * 2);
+  --pad: calc(var(--u) * 2.2);
 }
 .tv-courts[data-density='m'] {
-  --k: 0.74;
+  --f-court: calc(var(--u) * 2);
+  --f-name: calc(var(--u) * 2.4);
+  --f-pts: calc(var(--u) * 3.5);
+  --f-meta: calc(var(--u) * 1.55);
+  --pad: calc(var(--u) * 1);
+}
+.tv-courts[data-density='w'] {
+  --f-court: calc(var(--u) * 2.2);
+  --f-name: calc(var(--u) * 2.3);
+  --f-pts: calc(var(--u) * 3.7);
+  --f-meta: calc(var(--u) * 1.5);
+  --pad: calc(var(--u) * 1);
 }
 .tv-courts[data-density='s'] {
-  --k: 0.62;
+  --f-court: calc(var(--u) * 1.8);
+  --f-name: calc(var(--u) * 1.7);
+  --f-pts: calc(var(--u) * 3.4);
+  --f-meta: calc(var(--u) * 1.5);
+  --pad: calc(var(--u) * 1);
 }
 .tv-courts[data-density='xs'] {
-  --k: 0.56;
+  --f-court: calc(var(--u) * 1.7);
+  --f-name: calc(var(--u) * 1.7);
+  --f-pts: calc(var(--u) * 2.9);
+  --f-meta: calc(var(--u) * 1.5);
+  --pad: calc(var(--u) * 0.9);
 }
 .tv-court {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: calc(var(--u) * 0.6 * var(--k));
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  padding: calc(var(--u) * 1.5 * var(--k)) calc(var(--u) * 1.8 * var(--k));
+  padding: var(--pad) calc(var(--pad) * 1.25);
   border-radius: calc(var(--u) * 1.6);
   background: linear-gradient(180deg, var(--card-2), var(--card));
   box-shadow:
@@ -190,16 +214,16 @@
 .tv-court-head {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 1.1 * var(--k));
+  gap: calc(var(--u) * 1);
   min-width: 0;
 }
 .tv-court-name {
-  flex: none;
-  font-size: calc(var(--u) * 2.5 * var(--k));
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: var(--f-court);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-2);
-  max-width: 45%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -207,11 +231,11 @@
 .tv-court-meta {
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--u) * 0.6 * var(--k));
+  gap: calc(var(--u) * 0.6);
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0;
   color: var(--ink-2);
-  font-size: max(calc(var(--u) * 1.5), calc(var(--u) * 1.7 * var(--k)));
+  font-size: var(--f-meta);
   font-weight: 550;
 }
 .tv-court-meta > span:last-child {
@@ -225,9 +249,9 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 0.6);
-  padding: calc(var(--u) * 0.35 * var(--k)) calc(var(--u) * 1.1 * var(--k));
+  padding: 0.18em 0.75em;
   border-radius: 999px;
-  font-size: max(calc(var(--u) * 1.5), calc(var(--u) * 1.7 * var(--k)));
+  font-size: var(--f-meta);
   font-weight: 700;
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.08);
@@ -249,9 +273,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: calc(var(--u) * 0.3 * var(--k));
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 .tv-side {
   display: flex;
@@ -261,36 +285,35 @@
   min-width: 0;
 }
 .tv-name {
+  flex: 1;
   min-width: 0;
-  font-size: max(calc(var(--u) * 1.6), calc(var(--u) * 3 * var(--k)));
+  font-size: var(--f-name);
   font-weight: 650;
   line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Ein oder zwei Felder: Platz für lange Schulnamen auf zwei Zeilen */
+.tv-courts[data-density='xl'] .tv-name,
+.tv-courts[data-density='l'] .tv-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
-.tv-courts[data-density='s'] .tv-name,
-.tv-courts[data-density='xs'] .tv-name {
-  -webkit-line-clamp: 1;
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tv-side[data-open] .tv-name {
-  color: var(--ink-2);
-  font-weight: 500;
-}
+.tv-side[data-open] .tv-name,
 .tv-side[data-lost] .tv-name {
   color: var(--ink-2);
   font-weight: 500;
 }
 .tv-pts {
   flex: none;
-  min-width: 1.6em;
+  min-width: 1.5em;
   text-align: right;
-  font-size: calc(var(--u) * 6.4 * var(--k));
+  font-size: var(--f-pts);
+  line-height: 1.02;
   color: var(--ink-3);
 }
 .tv-side[data-won] .tv-pts,
@@ -301,18 +324,15 @@
 .tv-side[data-lost] .tv-pts {
   color: var(--ink-2);
 }
-.tv-side:not([data-won]):not([data-lost]) .tv-pts:not([data-live]) {
-  color: var(--ink-3);
-}
 .tv-court-foot {
   display: flex;
   align-items: baseline;
   gap: calc(var(--u) * 1.4);
   min-width: 0;
-  padding-top: calc(var(--u) * 0.7 * var(--k));
+  padding-top: calc(var(--pad) * 0.4);
   border-top: 1px solid var(--edge);
   color: var(--ink-2);
-  font-size: max(calc(var(--u) * 1.5), calc(var(--u) * 1.75 * var(--k)));
+  font-size: var(--f-meta);
 }
 .tv-detail {
   flex: none;
@@ -330,13 +350,45 @@
   color: var(--ink);
   font-weight: 700;
 }
-.tv-courts[data-density='xs'] .tv-court-foot {
-  display: none;
-}
 .tv-court-empty {
   margin: auto 0;
   color: var(--ink-2);
-  font-size: max(calc(var(--u) * 1.6), calc(var(--u) * 2.1 * var(--k)));
+  font-size: max(calc(var(--u) * 1.6), var(--f-meta));
+}
+
+/* Vier Felder: breite, flache Zeilen – links Feld und Status, rechts die Paarung */
+.tv-courts[data-density='w'] .tv-court {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(var(--u) * 1.8);
+}
+.tv-courts[data-density='w'] .tv-court-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 0.45);
+}
+.tv-courts[data-density='w'] .tv-court-meta {
+  flex: none;
+  max-width: 100%;
+}
+.tv-courts[data-density='w'] .tv-chip {
+  margin-left: 0;
+}
+.tv-courts[data-density='w'] .tv-court-foot,
+.tv-courts[data-density='xs'] .tv-court-foot {
+  display: none;
+}
+/* Zwei Spalten: Die Karten sind schmal, das Leibchen steht für das Turnier */
+.tv-courts[data-cols='2'] .tv-court-meta > span:last-child,
+.tv-courts[data-cols='2'] .tv-detail + .tv-next {
+  display: none;
+}
+.tv-courts[data-cols='2'] .tv-side {
+  gap: calc(var(--u) * 0.7);
+}
+.tv-courts[data-cols='2'] .tv-pts {
+  min-width: 1.1em;
 }
 
 /* ------------------------------------------------------------ Leibchen */
@@ -459,7 +511,7 @@
 /* ------------------------------------------------------------ Tabellen */
 .tv-tables {
   gap: calc(var(--row) * 0.35);
-  font-size: max(calc(var(--u) * 1.5), calc(var(--row) * 0.5));
+  font-size: max(calc(var(--u) * 1.5), min(calc(var(--u) * 2), calc(var(--row) * 0.5)));
 }
 .tv-group {
   display: flex;
@@ -507,16 +559,16 @@
   width: 2.9em;
 }
 .tv-table th:nth-child(3) {
-  width: 3.2em;
+  width: 2.4em;
 }
 .tv-table th:nth-child(4) {
-  width: 7em;
+  width: 5.2em;
 }
 .tv-table th:nth-child(5) {
-  width: 5em;
+  width: 3.6em;
 }
 .tv-table th:nth-child(6) {
-  width: 5em;
+  width: 3.6em;
 }
 .tv-table td.tv-team,
 .tv-team {
@@ -546,11 +598,12 @@
 
 /* ------------------------------------------------------------ Spieltag */
 .tv-games {
-  font-size: max(calc(var(--u) * 1.5), calc(var(--row) * 0.4));
+  --row: min(calc(var(--u) * 5.6), calc(var(--avail) / var(--rows)));
+  font-size: max(calc(var(--u) * 1.5), min(calc(var(--u) * 2.1), calc(var(--row) * 0.4)));
 }
 .tv-game {
   display: grid;
-  grid-template-columns: 3.6em auto minmax(0, 1fr) auto 5.2em;
+  grid-template-columns: 3.3em auto minmax(0, 1fr) auto minmax(3.6em, auto);
   align-items: center;
   gap: 0.7em;
   height: var(--row);
@@ -623,11 +676,11 @@
 /* ------------------------------------------------------------ Finalrunde und Platzierung */
 .tv-finals {
   gap: calc(var(--row) * 0.3);
-  font-size: max(calc(var(--u) * 1.5), min(calc(var(--u) * 2.2), calc(var(--row) * 0.7)));
+  font-size: max(calc(var(--u) * 1.5), min(calc(var(--u) * 2), calc(var(--row) * 0.7)));
 }
 .tv-ko-row {
   display: grid;
-  grid-template-columns: 8.2em minmax(0, 1fr) 4.6em;
+  grid-template-columns: 8em minmax(0, 1fr) minmax(3.4em, auto);
   align-items: center;
   gap: 0.8em;
   height: calc(var(--row) * 2);
@@ -675,12 +728,16 @@
   min-width: 0;
   border-top: 1px solid var(--edge);
 }
+/* Endstand ohne Finalrunde: die Liste darf groß werden, ab sieben Plätzen in zwei Spalten */
 .tv-places[data-solo] {
   grid-template-columns: minmax(0, 1fr);
-  font-size: 1.15em;
+  font-size: max(calc(var(--u) * 1.5), min(calc(var(--u) * 2.6), calc(var(--row) * 0.85)));
+}
+.tv-places[data-solo][data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .tv-places[data-solo] li {
-  height: calc(var(--row) * 1.5);
+  height: calc(var(--row) * 1.9);
 }
 .tv-place {
   flex: none;
@@ -892,14 +949,39 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .tv-courts,
-  .tv-courts[data-cols='2'] {
-    --k: 0.8;
+  .tv-courts[data-cols='2'],
+  .tv-courts[data-density] {
+    --f-court: calc(var(--u) * 2);
+    --f-name: calc(var(--u) * 2.2);
+    --f-pts: calc(var(--u) * 4);
+    --f-meta: calc(var(--u) * 1.6);
+    --pad: calc(var(--u) * 1.4);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-auto-rows: auto;
   }
-  .tv-courts .tv-court-foot {
+  .tv-courts[data-density] .tv-court {
     display: flex;
+    gap: calc(var(--u) * 0.8);
+  }
+  .tv-courts[data-density] .tv-court-head {
+    flex-direction: row;
+    align-items: center;
+  }
+  .tv-courts[data-density] .tv-chip {
+    margin-left: auto;
+  }
+  .tv-courts[data-density] .tv-name {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tv-courts[data-density] .tv-court-foot {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .tv-next {
+    white-space: normal;
   }
   .tv-stage {
     overflow: visible;
