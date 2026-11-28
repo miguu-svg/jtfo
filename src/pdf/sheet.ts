@@ -9,29 +9,33 @@ import { winAnsi } from './winansi';
 export const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 
 /**
- * Druckfarben der Marke „Spielstand“ (brand/README.md): Nacht, Schiefer, Akzent „Anstoß“, Türkis für Live.
- * Die Namen petrol/yellow bleiben aus Rücksicht auf bestehende Aufrufe; sie tragen jetzt Nacht und Anstoß.
+ * Druckfarben der Marke „Spielstand“ (brand/README.md): Nacht, Schiefer, Türkis als Marke, Orange für Hervorhebungen.
+ * Die Namen petrol/yellow bleiben aus Rücksicht auf bestehende Aufrufe; sie tragen jetzt Nacht und Türkis.
  */
 export const C = {
   /** Nacht: Überschriften, Linien unter Tabellenköpfen, Kopfband */
   petrol: hex('#0B1320'),
-  /** Anstoß: Marke im Kopfband, Markierungen „vor Ort prüfen“ (nie als Text auf Weiß) */
-  yellow: hex('#FFB224'),
-  /** Anstoß als Text auf Weiß (6,2:1) */
-  accentInk: hex('#8F5200'),
-  /** Türkis tief: „läuft“, Live */
-  live: hex('#00756A'),
+  /** Türkis (Marke): Kopfband und Markierungen; nie als Text auf Weiß */
+  yellow: hex('#22DDBE'),
+  /** Türkis tief als Text auf Weiß (5,6:1) */
+  accentInk: hex('#00756A'),
+  /** Orange: Hervorhebungen, „vor Ort prüfen“ */
+  hot: hex('#F26A1B'),
+  /** Orange tief als Text auf Weiß (5,6:1) */
+  hotInk: hex('#B8400E'),
+  /** „läuft“, Live: Orange tief */
+  live: hex('#B8400E'),
   ink: hex('#0B1320'),
   muted: hex('#46536B'),
   line: hex('#AEB6C4'),
   hair: hex('#D5DAE3'),
   zebra: hex('#F1F4F6'),
   shade: hex('#DFE5EA'),
-  /** Grund der Eingabefelder: ein Hauch Anstoß */
-  input: hex('#FFF3DA'),
+  /** Grund der Eingabefelder und Hinweisbänder: ein Hauch Orange */
+  input: hex('#FEEDE2'),
   white: rgb(1, 1, 1),
-  /** Kennfarben der Turniere wie in der App (helle Fassung): Ozean, Beere, Türkis, Graphit. */
-  t: [hex('#1D5FBF'), hex('#B4236B'), hex('#0F766E'), hex('#4B5563')],
+  /** Kennfarben der Turniere wie in der App (helle Fassung): Ozean, Beere, Flieder, Graphit. */
+  t: [hex('#1D5FBF'), hex('#B4236B'), hex('#6D4FE0'), hex('#4B5563')],
 };
 
 export const A4 = { w: 595.28, h: 841.89 };

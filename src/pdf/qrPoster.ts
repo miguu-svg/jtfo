@@ -25,7 +25,7 @@ export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Arr
     page.drawText(t, { x: (A4.w - font.widthOfTextAtSize(t, s)) / 2, y, size: s, font, color });
   };
 
-  // Kopf: Marke in Anstoß und dunkle Linie wie im Turnierplan
+  // Kopf: Marke in Türkis und dunkle Linie wie im Turnierplan
   page.drawRectangle({ x: 48, y: A4.h - 60, width: 70, height: 6, color: C.yellow });
   page.drawRectangle({ x: 118, y: A4.h - 60, width: A4.w - 166, height: 6, color: C.petrol });
 

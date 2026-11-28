@@ -46,7 +46,7 @@ const PATHS: Record<string, string> = {
 const CIRCLED = new Set(['info', 'alert', 'clock', 'error']);
 
 /**
- * Bildmarke "Die Tafel": eine Anzeigetafel mit zwei Feldern und dem Doppelpunkt (Anstoß) dazwischen.
+ * Bildmarke "Die Tafel": eine Anzeigetafel mit zwei Feldern und dem Doppelpunkt dazwischen (hell Türkis, dunkel Orange).
  * Farben über --brand-tile/--brand-field/--brand-dot; hell und dunkel stellen die Tokens um.
  */
 export function BrandMark({ size = 30, className, title }: { size?: number; className?: string; title?: string }) {
@@ -58,13 +58,13 @@ export function BrandMark({ size = 30, className, title }: { size?: number; clas
       {/* unter 24 px kräftigere Punkte, wie im Favicon */}
       {size < 24 ? (
         <>
-          <rect x="216" y="154" width="80" height="80" rx="18" fill="var(--brand-dot, #ffb224)" />
-          <rect x="216" y="278" width="80" height="80" rx="18" fill="var(--brand-dot, #ffb224)" />
+          <rect x="216" y="154" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
+          <rect x="216" y="278" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
         </>
       ) : (
         <>
-          <rect x="222" y="164" width="68" height="68" rx="16" fill="var(--brand-dot, #ffb224)" />
-          <rect x="222" y="280" width="68" height="68" rx="16" fill="var(--brand-dot, #ffb224)" />
+          <rect x="222" y="164" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
+          <rect x="222" y="280" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
         </>
       )}
     </svg>

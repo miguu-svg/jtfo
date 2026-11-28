@@ -42,6 +42,9 @@
   --color-live: var(--live);
   --color-on-live: var(--on-live);
   --color-live-ink: var(--live-ink);
+  --color-hot: var(--hot);
+  --color-on-hot: var(--on-hot);
+  --color-hot-ink: var(--hot-ink);
   --color-strong: var(--strong);
   --color-on-strong: var(--on-strong);
   --color-court: var(--court);
@@ -353,7 +356,9 @@
   .btn-primary {
     background: var(--accent);
     color: var(--on-accent);
+    /* feine Kante: Türkis allein hebt sich im Hellen kaum vom Weiß ab */
     box-shadow:
+      inset 0 0 0 1px var(--accent-edge, transparent),
       inset 0 1px 0 rgba(255, 255, 255, 0.6),
       inset 0 -1px 0 rgba(0, 0, 0, 0.14),
       0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);
@@ -467,19 +472,19 @@
     background: var(--surface-3);
     color: var(--ink-2);
   }
-  /* "vor Ort prüfen", Hinweise: Anstoß */
+  /* "vor Ort prüfen", Hinweise: Orange */
   .chip-check {
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    background: var(--hot-soft);
+    color: var(--hot-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hot) 55%, transparent);
   }
   .chip-check::before {
     content: '';
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 60%, transparent);
+    background: var(--hot);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--hot-ink) 60%, transparent);
   }
   .chip-changed {
     background: var(--strong);
@@ -491,7 +496,7 @@
     color: var(--ink-2);
     box-shadow: inset 0 0 0 1px var(--line-strong);
   }
-  /* "läuft", Live: Türkis */
+  /* "läuft", Live: Orange */
   .chip-live {
     background: var(--live-soft);
     color: var(--live-ink);
@@ -1036,10 +1041,35 @@ html[data-dir='back']::view-transition-new(page) {
   .board-label {
     color: #a8b5c7;
   }
-  /* Anzeigetafel: Ziffern in Anstoß, wie der Doppelpunkt der Marke */
+  /* Logo in der Kopfleiste: Link zur Startseite, hebt sich beim Überfahren minimal */
+  .brand-link {
+    color: inherit;
+    text-decoration: none;
+    outline-offset: 3px;
+  }
+  .brand-link-mark {
+    transition: transform var(--dur-2) var(--spring);
+  }
+  .brand-link:hover .brand-link-mark,
+  .brand-link:focus-visible .brand-link-mark {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  .brand-link:active .brand-link-mark {
+    transform: scale(0.94);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .brand-link-mark {
+      transition: none;
+    }
+    .brand-link:hover .brand-link-mark,
+    .brand-link:focus-visible .brand-link-mark {
+      transform: none;
+    }
+  }
+  /* Anzeigetafel: Ziffern in Türkis, wie der Doppelpunkt der Marke */
   .board-digit {
-    color: #ffb224;
-    text-shadow: 0 0 22px rgba(255, 178, 36, 0.35);
+    color: #22ddbe;
+    text-shadow: 0 0 22px rgba(34, 221, 190, 0.35);
   }
   .board-digit[data-tone='bad'] {
     color: #ff8b93;

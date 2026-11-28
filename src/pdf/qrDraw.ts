@@ -48,14 +48,14 @@ export function drawQr(page: PDFPage, value: string, x: number, top: number, siz
 const rr = (x: number, y: number, w: number, h: number, r: number) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
 
 /**
- * Bildmarke „Die Tafel“ als Vektor: Kachel in Nacht, Felder in Papier, Doppelpunkt in Anstoß.
+ * Bildmarke „Die Tafel“ als Vektor: Kachel in Nacht, Felder in Papier, Doppelpunkt in Türkis.
  * (x, top) ist die linke obere Ecke, size die Kantenlänge in Punkt. mono = einfarbig für Schwarzweißdruck.
  */
 export function drawBrandMark(page: PDFPage, x: number, top: number, size: number, o: { mono?: boolean } = {}): void {
   const s = size / 512;
   const tile = rgb(11 / 255, 19 / 255, 32 / 255);
   const field = rgb(1, 1, 1);
-  const dot = o.mono ? field : rgb(1, 178 / 255, 36 / 255);
+  const dot = o.mono ? field : rgb(34 / 255, 221 / 255, 190 / 255);
   page.drawSvgPath(rr(0, 0, 512, 512, 112), { x, y: top, scale: s, color: tile });
   page.drawSvgPath(rr(64, 112, 132, 288, 30), { x, y: top, scale: s, color: field });
   page.drawSvgPath(rr(316, 112, 132, 288, 30), { x, y: top, scale: s, color: field });

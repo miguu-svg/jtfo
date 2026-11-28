@@ -123,17 +123,18 @@ function Shell() {
       <header className="gutter sticky z-40 pt-3" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="wrap glass glass-bar relative overflow-hidden" style={{ borderRadius: 'var(--r-4)', boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
           <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <BrandMark size={34} />
-              <div className="min-w-0">
-                <h1 className="display truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">
-                  Spielstand<span className="sr-only"> – Der Turnierplaner</span>
-                </h1>
-                <p className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block" aria-hidden="true">
-                  Der Turnierplaner
-                </p>
-              </div>
-            </div>
+            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. */}
+            <h1 className="min-w-0">
+              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-3 rounded-[12px] pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
+                <span className="brand-link-mark inline-flex">
+                  <BrandMark size={34} />
+                </span>
+                <span className="min-w-0">
+                  <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>
+                  <span className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block">Der Turnierplaner</span>
+                </span>
+              </a>
+            </h1>
             <div className="flex shrink-0 items-center gap-2">
               <StatusPill />
               <button type="button" className="btn btn-ghost btn-sm" onClick={openPalette} aria-label="Suchen und springen" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
@@ -164,7 +165,7 @@ function Shell() {
                       className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] px-2.5 py-1.5 text-left sm:px-3.5 ${active ? 'max-sm:border max-sm:border-line max-sm:bg-thumb' : 'hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
                       style={active ? { boxShadow: 'var(--e1)' } : undefined}
                     >
-                      <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'none' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
+                      <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-edge, transparent)' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
                         {done ? <Icon name="check" size={15} strokeWidth={3} /> : i + 1}
                       </span>
                       <span className={`min-w-0 truncate text-[0.9375rem] font-semibold ${active ? '' : 'max-sm:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
@@ -177,7 +178,7 @@ function Shell() {
               })}
             </ol>
           </nav>
-          <div className="scroll-progress absolute inset-x-0 bottom-0 h-[2px]" style={{ background: 'var(--accent)' }} aria-hidden="true" />
+          <div className="scroll-progress absolute inset-x-0 bottom-0 h-[2px]" style={{ background: 'var(--accent-ink)' }} aria-hidden="true" />
         </div>
       </header>
 
