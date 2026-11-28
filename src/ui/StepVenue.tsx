@@ -415,7 +415,7 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
           {!full && (
             <li className="min-w-0">
               <button type="button" onClick={() => dispatch({ type: 'addTournament' })} className="btn flex h-full min-h-[11rem] w-full flex-col gap-2 text-ink-2" style={{ borderRadius: 'var(--r-3)', border: '1.5px dashed var(--line-strong)', whiteSpace: 'normal' }}>
-                <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: 'inset 0 0 0 1px var(--accent-edge, transparent)' }}>
                   <Icon name="plus" size={22} />
                 </span>
                 <span className="font-semibold text-ink">Turnier hinzufügen</span>

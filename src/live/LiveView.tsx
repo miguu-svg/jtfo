@@ -38,7 +38,7 @@ function outcome(row: PlanRow, state: AppState): number | null {
 }
 
 function ModeBadge({ mode, updatedAt }: { mode: BoardMode; updatedAt?: number }) {
-  const color = mode === 'live' ? 'var(--ok)' : mode === 'stale' ? 'var(--warn)' : 'var(--ink-3)';
+  const color = mode === 'live' ? 'var(--live)' : mode === 'stale' ? 'var(--warn)' : 'var(--ink-3)';
   const text = mode === 'live' ? 'Live' : mode === 'stale' ? 'Keine Verbindung' : 'Vorschau';
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold" role="status">

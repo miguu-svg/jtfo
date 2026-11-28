@@ -399,7 +399,7 @@ function GroupTable({ tp, res, g }: { tp: TournamentPlan; res: Resolved; g: numb
         </p>
       ))}
       {deciders.length > 1 && (
-        <div className="mt-3 rounded-[14px] p-3.5" style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent)' }}>
+        <div className="mt-3 rounded-[14px] p-3.5" style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent-ink)' }}>
           <p className="text-sm font-semibold">{tied.length > 1 ? `* Gleichstand nach allen Kriterien. Es entscheidet: ${sport.manualLabel}.` : `Reihenfolge nach ${sport.manualLabel} eingetragen.`}</p>
           <p className="mb-2.5 text-sm text-ink-2">{tied.length > 1 ? 'Trage die Reihenfolge ein, 1 steht vorn.' : 'Du kannst die Reihenfolge hier ändern, 1 steht vorn.'}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">

@@ -85,8 +85,8 @@ function useDemo() {
       .sort((a, b) => a.start - b.start)
       .map((it) => ({ id: it.matchId, left: ((it.start - t0) / (t1 - t0)) * 100, width: ((it.end - it.start) / (t1 - t0)) * 100, index: indexOf.get(it.tId) ?? 0, late: it.end > frame.latestEnd }));
 
-    // Slide 4: Vereinsturnier mit Ergebnissen
-    const playState = (PRESETS.find((p) => p.id === 'verein8') ?? PRESETS[0]).build();
+    // Slide 4: Firmenturnier (Fußball, Staffeln zu drei) mit Ergebnissen
+    const playState = (PRESETS.find((p) => p.id === 'firmen') ?? PRESETS[0]).build();
     const play = scheduleState(playState);
     const results = simulateResults(playState, 7);
     const tp = play.plans[0];
@@ -204,7 +204,7 @@ function ArtCheck({ on, d }: { on: boolean; d: ReturnType<typeof useDemo>['tight
           {d.blocks.map((b) => (
             <span key={b.id} className="absolute inset-y-[5px] rounded-[4px]" style={{ left: `${b.left}%`, width: `calc(${b.width}% - 2px)`, background: tColor(b.index), outline: b.late ? '2px dashed var(--bad)' : undefined, outlineOffset: b.late ? 1 : undefined }} />
           ))}
-          <span className="absolute inset-y-0" style={{ left: `${d.mark}%`, borderLeft: '2.5px solid var(--accent)' }} />
+          <span className="absolute inset-y-0" style={{ left: `${d.mark}%`, borderLeft: '2.5px solid var(--accent-ink)' }} />
         </div>
         <div className="num relative mt-1 hidden h-4 text-[0.75rem] font-semibold text-ink-2 sm:block">
           <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${d.mark}%` }}>
@@ -337,8 +337,8 @@ function ArtStart({ on, onPick }: { on: boolean; onPick: (p: Preset) => void }) 
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" aria-label="Beispiele">
         {general.map((f, i) => (
           <li key={f.p.id} className={`min-w-0 ${on ? 'rise' : ''}`} style={stagger(i)}>
-            <SpotCard as="button" type="button" tilt={3} className="panel flex h-full w-full min-w-0 flex-col items-start gap-1.5 p-2.5 text-left sm:gap-2.5 sm:p-3.5" onClick={() => onPick(f.p)}>
-              <span className="flex w-full items-center justify-between gap-2">
+            <SpotCard as="button" type="button" tilt={3} className="panel flex h-full min-h-11 w-full min-w-0 flex-col items-start justify-center gap-1.5 px-3 py-2 text-left sm:gap-2.5 sm:p-3.5" onClick={() => onPick(f.p)}>
+              <span className="hidden w-full items-center justify-between gap-2 sm:flex">
                 <span className="flex items-center gap-0.5">
                   {f.plans.map((tp) => (
                     <Bib key={tp.cfg.id} index={tp.index} size={22} label={tp.label} />
@@ -568,7 +568,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
       {/* läuft nur beim Abspielen: sechs Sekunden je Slide, das Ende blättert weiter */}
       {playing && !calm && (
         <div className="absolute inset-x-0 top-0 h-[3px]" aria-hidden="true">
-          <div key={cur} className="intro-bar h-full" style={{ background: 'var(--accent)', animationPlayState: hold ? 'paused' : 'running' }} onAnimationEnd={() => go(cur + 1, false)} />
+          <div key={cur} className="intro-bar h-full" style={{ background: 'var(--accent-ink)', animationPlayState: hold ? 'paused' : 'running' }} onAnimationEnd={() => go(cur + 1, false)} />
         </div>
       )}
 

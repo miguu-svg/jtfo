@@ -367,7 +367,7 @@ export function FocusEntry({ rows }: { rows: PlanRow[] }) {
       <style>{KEYFRAMES}</style>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <ProgressRing value={rows.length ? done / rows.length : 0} size={56} stroke={5} color={allDone ? 'var(--ok)' : done === 0 ? 'transparent' : 'var(--accent)'} label={`${done} von ${rows.length} Spielen gewertet`}>
+        <ProgressRing value={rows.length ? done / rows.length : 0} size={56} stroke={5} color={allDone ? 'var(--ok)' : done === 0 ? 'transparent' : 'var(--accent-ink)'} label={`${done} von ${rows.length} Spielen gewertet`}>
           {allDone ? (
             <span style={{ color: 'var(--ok)' }}>
               <CheckDraw size={22} />

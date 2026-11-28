@@ -804,7 +804,7 @@ export function drawRules(ctx: Ctx): void {
       valLines.forEach((l, i) => sh.text(l, sh.left + labelW, t - 9.5 - i * 10.5, { size: 8 }));
       noteLines.forEach((l, i) => sh.text(l, sh.left + labelW, t - 9 - valLines.length * 10.5 - i * 8.5, { size: 6.5, color: C.muted }));
       const ox = sh.left + labelW + valW;
-      if (o.kind === 'pruefbar') sh.rect(ox, t - 3.5, 7, 7, { fill: C.yellow, stroke: C.ink, lw: 0.5 });
+      if (o.kind === 'pruefbar') sh.rect(ox, t - 3.5, 7, 7, { fill: C.hot, stroke: C.ink, lw: 0.5 });
       else if (o.kind === 'geaendert') sh.rect(ox, t - 3.5, 7, 7, { fill: C.petrol });
       origLines.forEach((l, i) =>
         sh.text(l, ox + (plain ? 0 : 11), t - 9.5 - i * 9.5, { size: 7.5, bold: !plain, color: plain ? C.muted : C.ink }),

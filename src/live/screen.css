@@ -108,7 +108,8 @@
   width: calc(var(--u) * 0.9);
   height: calc(var(--u) * 0.9);
   border-radius: 50%;
-  background: var(--ok);
+  /* Live-Punkt in Orange */
+  background: var(--live);
 }
 .tv-badge[data-tone='warn'] .tv-dot {
   background: var(--warn);
@@ -117,7 +118,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--live);
   animation: tv-ping 2.4s var(--ease) infinite;
 }
 .tv-clock {

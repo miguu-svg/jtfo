@@ -512,7 +512,8 @@ export function Select<T extends string>({ id, label, value, options, onChange, 
 export function SourceChip({ meta, changed }: { meta: ParamMeta; changed?: boolean }) {
   if (changed) return <span className="chip chip-changed">geändert</span>;
   if (meta.source === 'broschuere') return <span className="chip chip-src">Broschüre {meta.ref ?? ''}</span>;
-  return <span className="chip chip-check">vor Ort prüfen</span>;
+  if (meta.source === 'pruefbar') return <span className="chip chip-check">vor Ort prüfen</span>;
+  return <span className="chip chip-src">Standard</span>;
 }
 
 /** Ruhige, deckende Arbeitsfläche. i staffelt das Einblenden beim Seitenaufbau. */

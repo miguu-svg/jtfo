@@ -7,57 +7,29 @@
 /* ---------- Farben der Startseite ----------
    Marke Türkis (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
    Orange für „läuft/Live" und Akzente (--lp-live) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
-   Alles andere sind Neutraltöne. Später werden diese Variablen auf die Tokens der App gelegt.
+   Alles andere sind Neutraltöne. Die Variablen zeigen auf die Tokens der App.
    Die Bausteine des Planers (Knöpfe, Chips, Ticker) lesen --accent und --t1..4; innerhalb der
    Startseite zeigen diese auf die eigenen Werte. */
 .lp {
-  --lp-accent: #22ddbe;
-  --lp-on-accent: #0b1320;
-  --lp-accent-ink: #00756a;
-  --lp-live: #b8400e;
-  --lp-k1: #1d5fbf;
-  --lp-k2: #b4236b;
-  --lp-k3: #6d4fe0;
-  --lp-k4: #4b5563;
-  --lp-on-k: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .lp {
-    --lp-accent-ink: #22ddbe;
-    --lp-live: #ff7a33;
-    --lp-k1: #7fb2ff;
-    --lp-k2: #ff7eb6;
-    --lp-k3: #b8abff;
-    --lp-k4: #c5cedb;
-    --lp-on-k: #0b1320;
-  }
-}
-:root[data-theme='dark'] .lp {
-  --lp-accent-ink: #22ddbe;
-  --lp-live: #ff7a33;
-  --lp-k1: #7fb2ff;
-  --lp-k2: #ff7eb6;
-  --lp-k3: #b8abff;
-  --lp-k4: #c5cedb;
-  --lp-on-k: #0b1320;
+  /* Farben kommen aus den App-Tokens (index.html): Startseite und Planer laufen nie auseinander */
+  --lp-accent: var(--accent);
+  --lp-on-accent: var(--on-accent);
+  --lp-accent-ink: var(--accent-ink);
+  --lp-live: var(--live, var(--hot-ink));
+  --lp-k1: var(--t1);
+  --lp-k2: var(--t2);
+  --lp-k3: var(--t3);
+  --lp-k4: var(--t4);
+  --lp-on-k: var(--on-t);
 }
 .lp {
-  --accent: var(--lp-accent);
-  --accent-ink: var(--lp-accent-ink);
-  --on-accent: var(--lp-on-accent);
-  --accent-soft: color-mix(in srgb, var(--lp-accent) 22%, transparent);
-  --t1: var(--lp-k1);
-  --t2: var(--lp-k2);
-  --t3: var(--lp-k3);
-  --t4: var(--lp-k4);
-  --on-t: var(--lp-on-k);
   /* Hallenlicht ohne Farbkreis: ein warmer Schimmer, sonst neutral */
   --glow-blue: color-mix(in srgb, var(--ink) 5%, transparent);
   --glow-yellow: color-mix(in srgb, var(--lp-accent) 22%, transparent);
   --glow-green: color-mix(in srgb, var(--lp-live) 8%, transparent);
   --glow-red: color-mix(in srgb, var(--ink) 3%, transparent);
   /* Türkis auf Weiß hat nur 1,7:1 – im Hellen bekommen türkise Flächen eine feine Kante */
-  --lp-accent-edge: inset 0 0 0 1px #0e9f8a;
+  --lp-accent-edge: inset 0 0 0 1px var(--accent-edge, transparent);
   --lp-max: 1320px;
   --lp-pad: clamp(16px, 4vw, 48px);
   position: relative;

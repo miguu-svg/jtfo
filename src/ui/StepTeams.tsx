@@ -419,14 +419,14 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
               tilt={3}
               onClick={() => patch({ format: f })}
               className="flex min-w-0 flex-col items-start gap-2 p-4 text-left"
-              style={{ borderRadius: 'var(--r-2)', background: on ? 'var(--accent-soft)' : 'var(--surface-2)', boxShadow: on ? '0 0 0 2px var(--accent), var(--e1)' : 'inset 0 0 0 1px var(--line)' }}
+              style={{ borderRadius: 'var(--r-2)', background: on ? 'var(--accent-soft)' : 'var(--surface-2)', boxShadow: on ? '0 0 0 2px var(--accent-ink), var(--e1)' : 'inset 0 0 0 1px var(--line)' }}
             >
               <span className="flex w-full items-start justify-between gap-3">
                 <span className="min-w-0">
                   {f === 'auto' && <span className="chip chip-src mb-1.5">{tp.rules.ruleset.document ? 'Nach Broschüre' : 'Empfohlen'}</span>}
                   <span className="block font-semibold leading-snug">{label}</span>
                 </span>
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: on ? 'var(--accent)' : 'transparent', color: 'var(--on-accent)', boxShadow: on ? 'none' : 'inset 0 0 0 1.5px var(--line-strong)' }} aria-hidden="true">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: on ? 'var(--accent)' : 'transparent', color: 'var(--on-accent)', boxShadow: on ? 'inset 0 0 0 1px var(--accent-edge, transparent)' : 'inset 0 0 0 1.5px var(--line-strong)' }} aria-hidden="true">
                   {on && (
                     <span className="pop inline-flex">
                       <Icon name="check" size={14} strokeWidth={3} />
