@@ -1,0 +1,120 @@
+/**
+ * Gemeinsames der Druckdokumente: Dokument anlegen, aufbereitete Spiele, Namen der Seiten, Feldnamen.
+ */
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import type { PDFFont } from 'pdf-lib';
+import type { ScheduleItem, Venue, Vote } from '../../engine/types';
+import { fmtDate } from '../../engine/time';
+import { prepare } from '../model';
+import type { MatchRow, PdfInput, Prepared, TourModel } from '../model';
+import { C, Sheet } from '../sheet';
+import { winAnsi } from '../winansi';
+
+export type DocKind = 'schedule' | 'refcards' | 'doorsigns' | 'report';
+
+export interface DocInput extends PdfInput {
+  votes?: Vote[];
+}
+
+export interface DocOptions {
+  /** Nur Spielplan; Standard: Hochformat. */
+  orientation?: 'portrait' | 'landscape';
+  /** Schiedsrichterkarten: Adresse der Abstimmung je Spielnummer. Fehlt sie, gibt es keinen QR-Code. */
+  voteUrl?: (matchNr: number) => string;
+  /** Kabinenschilder: logoKey(Schulname) -> data:-URL (PNG oder JPEG). */
+  logos?: Record<string, string>;
+  /** Nur dieses Turnier (Karten, Schilder, Protokoll); null oder fehlend = alle. */
+  tId?: string | null;
+}
+
+export interface Doc {
+  pdf: PDFDocument;
+  regular: PDFFont;
+  bold: PDFFont;
+  prep: Prepared;
+  input: DocInput;
+  opts: DocOptions;
+}
+
+export const BROCHURE_FOOT = 'Wertung nach Schulsportbroschüre Brandenburg 2026/27';
+
+export async function openDoc(input: DocInput, opts: DocOptions, subject: string): Promise<Doc> {
+  const pdf = await PDFDocument.create();
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const title = winAnsi(input.venue.title) || 'Turnier';
+  pdf.setTitle(`${title} – ${subject}`);
+  pdf.setSubject(`Jugend trainiert für Olympia & Paralympics, ${fmtDate(input.venue.date, false)}, ${winAnsi(input.venue.hall)}`);
+  pdf.setKeywords(['JTFO', subject]);
+  pdf.setCreator('JTFO-Turnierplaner');
+  pdf.setProducer('JTFO-Turnierplaner (pdf-lib)');
+  pdf.setLanguage('de-DE');
+  const prep = prepare(input, { mode: 'print', orientation: opts.orientation ?? 'portrait', includeResults: true, includeRules: false });
+  return { pdf, regular, bold, prep, input, opts };
+}
+
+/** Kopfzeile "Titel, Datum" für Fußzeilen und kleine Kennzeichnungen. */
+export const runTitle = (venue: Venue): string => [winAnsi(venue.title) || 'Turnier', fmtDate(venue.date, false)].filter(Boolean).join(', ');
+
+export const tColor = (ti: number) => C.t[ti % C.t.length];
+
+export function courtName(venue: Venue, i: number): string {
+  return winAnsi(venue.courtNames[i] ?? '') || `Feld ${i + 1}`;
+}
+
+export function courtLabel(venue: Venue, item: ScheduleItem | null): string {
+  if (!item) return '–';
+  const a = courtName(venue, item.court);
+  if (item.span <= 1) return a;
+  const b = courtName(venue, item.court + item.span - 1);
+  const ma = /^(.*?)(\d+)$/.exec(a);
+  const mb = /^(.*?)(\d+)$/.exec(b);
+  if (ma && mb && ma[1] === mb[1]) return `${ma[1]}${ma[2]}–${mb[2]}`;
+  return `${a} + ${b}`;
+}
+
+/** Quadratische Farbmarke mit Turniernummer – auch in Schwarzweiß eindeutig. */
+export function mark(sh: Sheet, ti: number, x: number, top: number, s = 8): void {
+  sh.rect(x, top, s, s, { fill: tColor(ti) });
+  sh.text(String(ti + 1), x + s / 2, top - s + (s - s * 0.7) / 2 + 0.3, { size: s * 0.72, bold: true, color: C.white, align: 'c' });
+}
+
+export interface SideName {
+  name: string;
+  /** Teilnehmer steht noch nicht fest; name ist dann der Platzhalter ("Sieger Halbfinale 1"). */
+  open: boolean;
+}
+
+/** Beide Seiten eines Spiels, in der Finalrunde mit Platzhalter, solange die Paarung offen ist. */
+export function sideNames(tm: TourModel, row: MatchRow): [SideName, SideName] {
+  if (row.m.phase === 'group') {
+    return [
+      { name: tm.core.tn[row.m.a as number], open: false },
+      { name: tm.core.tn[row.m.b as number], open: false },
+    ];
+  }
+  const id = row.m.koId as string;
+  const st = tm.res.ko[id];
+  return [
+    { name: tm.cells[`t${row.ti}_k${id}_a`] ?? '', open: !st || st.a < 0 },
+    { name: tm.cells[`t${row.ti}_k${id}_b`] ?? '', open: !st || st.b < 0 },
+  ];
+}
+
+/** Spiele eines Dokuments: alle oder nur die eines Turniers; die Spielnummern bleiben die des Gesamtplans. */
+export function rowsFor(doc: Doc): MatchRow[] {
+  const id = doc.opts.tId;
+  return id ? doc.prep.rows.filter((r) => r.tp.cfg.id === id) : doc.prep.rows;
+}
+
+export function toursFor(doc: Doc): TourModel[] {
+  const id = doc.opts.tId;
+  return id ? doc.prep.tours.filter((t) => t.tp.cfg.id === id) : doc.prep.tours;
+}
+
+/** Leere Seite mit einem Hinweis, damit nie ein PDF ohne Seiten entsteht. */
+export function emptyPage(doc: Doc, text: string): void {
+  const sh = new Sheet(doc.pdf, doc.regular, doc.bold, false);
+  sh.newPage();
+  sh.text(text, sh.left, sh.y - 20, { size: 11, color: C.muted, maxW: sh.width });
+}

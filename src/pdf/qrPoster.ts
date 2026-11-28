@@ -3,9 +3,9 @@
  * Schwarzweiß-tauglich; der Code steht dunkel auf weiß mit breiter Ruhezone.
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import qrcode from 'qrcode-generator';
 import type { Venue } from '../engine/types';
 import { fmtDate } from '../engine/time';
+import { drawQr } from './qrDraw';
 import { A4, C } from './sheet';
 import { slug, winAnsi } from './winansi';
 
@@ -34,28 +34,10 @@ export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Arr
   center('Ergebnisse live auf dem Handy', A4.h - 222, 24, bold);
 
   // QR-Code
-  const qr = qrcode(0, 'M');
-  qr.addData(url);
-  qr.make();
-  const n = qr.getModuleCount();
-  const quiet = 4;
   const size = 330;
-  const cell = size / (n + quiet * 2);
   const left = (A4.w - size) / 2;
   const top = A4.h - 262;
-  page.drawRectangle({ x: left, y: top - size, width: size, height: size, color: C.white, borderColor: C.line, borderWidth: 0.75 });
-  for (let r = 0; r < n; r++) {
-    let run = 0;
-    for (let c = 0; c <= n; c++) {
-      const dark = c < n && qr.isDark(r, c);
-      if (dark) run++;
-      else if (run) {
-        // leicht überlappen, damit zwischen den Feldern keine Haarlinien entstehen
-        page.drawRectangle({ x: left + (quiet + c - run) * cell, y: top - (quiet + r + 1) * cell, width: run * cell + 0.2, height: cell + 0.2, color: C.ink });
-        run = 0;
-      }
-    }
-  }
+  drawQr(page, url, left, top, size, { dark: C.ink, border: C.line });
 
   center('Mit der Handy-Kamera scannen.', top - size - 46, 18, bold);
   center('Du siehst die laufenden Spiele, alle Ergebnisse und die Tabellen. Eine Anmeldung ist nicht nötig.', top - size - 70, 12, regular, C.muted);

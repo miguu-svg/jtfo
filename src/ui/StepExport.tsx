@@ -1,3 +1,4 @@
+import { DocsPanel, VotesPanel } from './DocsPanel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../state/store';
 import { Bib, Icon, Panel, Segmented, SourceChip, StepHead, Switch, tColor } from './kit';
@@ -7,7 +8,7 @@ import { LivePanel } from '../live/LivePanel';
 import { Podium } from './Podium';
 import { reducedMotion, withTransition } from './uiState';
 import { planRows, shortTeam, type PlanRow } from '../engine/view';
-import { resultSlots, resultState, teamName, type Resolved, type TableRow } from '../engine/plan';
+import { resultSlots, resultState, runningText, teamName, type Resolved, type TableRow } from '../engine/plan';
 import { jtNorm } from '../engine/core/standings-core.js';
 import { simulateResults } from '../engine/simulate';
 import { BROCHURE, PARAM_LABELS, coreScoring, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
@@ -176,6 +177,8 @@ function ResultRow({ row }: { row: PlanRow }) {
   else if (st === 'partial') hint = row.tp.rules.sport.scoring === 'sets' ? `Noch nicht vollständig: ${row.tp.rules.params.setsToWin} Gewinnsätze.` : 'Noch nicht vollständig.';
   const hintId = `h-${row.m.id}`;
   const title = `Spiel ${row.nr}, ${row.pair.a} gegen ${row.pair.b}`;
+  // Zwischenstand, den ein Helfer am Feld gemeldet hat (gilt, bis ein Ergebnis eingetragen ist)
+  const fromField = st === 'empty' ? runningText(row.tp, state.running?.[row.m.id]) : '';
 
   // Ungültig geworden: die Eingabe schüttelt sich einmal. Die Felder selbst bleiben stehen, damit der Fokus bleibt.
   // Wer gerade in dieser Zeile tippt, hört den Wechsel: Fehler mit Erklärung, sonst die Wertung.
@@ -208,6 +211,11 @@ function ResultRow({ row }: { row: PlanRow }) {
         <span className="mt-0.5 block text-sm text-ink-3">
           Spiel {row.nr}, {row.courtLabel}, {row.m.label}
         </span>
+        {fromField && (
+          <span className="chip chip-check mt-1.5">
+            läuft, vom Feld gemeldet: <span className="num">{fromField}</span>
+          </span>
+        )}
         {wide && st === 'valid' && (
           <span className="chip chip-ok pop mt-1.5">
             <Icon name="check" size={13} strokeWidth={3} />
@@ -777,9 +785,13 @@ export function StepExport({ notify }: { notify: (msg: string, undo?: boolean) =
 
   return (
     <>
-      <StepHead title="Vorschau und PDF" lead="Wähle die Ausgabe und lade das PDF herunter. Darunter trägst du Ergebnisse zur Probe ein und siehst, wie Tabellen, Finalrunde und Platzierungen daraus entstehen." />
+      <StepHead title="Vorschau und PDF" lead="Hier entstehen das PDF und alle Dokumente zum Drucken. Darunter trägst du Ergebnisse ein und siehst, wie Tabellen, Finalrunde und Platzierungen daraus entstehen." />
 
       <ExportPanel />
+
+      <div className="mt-5">
+        <DocsPanel />
+      </div>
 
 
       <div className="mt-5">
@@ -868,6 +880,7 @@ export function StepExport({ notify }: { notify: (msg: string, undo?: boolean) =
           {plans.map((tp, k) => (
             <TournamentResult key={tp.cfg.id} tp={tp} res={resolved[tp.index]} rows={rows} i={3 + k} reveal={k > 0} />
           ))}
+          <VotesPanel />
           <Panel reveal title="Wertung auf einen Blick">
             <p className="mb-2 text-sm text-ink-2">
               Grundlage: {BROCHURE.title}, Stand {BROCHURE.asOf}. Diese Hinweise stehen auch im PDF.
