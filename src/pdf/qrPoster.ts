@@ -5,7 +5,7 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { Venue } from '../engine/types';
 import { fmtDate } from '../engine/time';
-import { drawQr } from './qrDraw';
+import { drawBrandMark, drawQr } from './qrDraw';
 import { A4, C } from './sheet';
 import { slug, winAnsi } from './winansi';
 
@@ -25,7 +25,7 @@ export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Arr
     page.drawText(t, { x: (A4.w - font.widthOfTextAtSize(t, s)) / 2, y, size: s, font, color });
   };
 
-  // Kopf: gelbe Marke und dunkle Linie wie im Turnierplan
+  // Kopf: Marke in Anstoß und dunkle Linie wie im Turnierplan
   page.drawRectangle({ x: 48, y: A4.h - 60, width: 70, height: 6, color: C.yellow });
   page.drawRectangle({ x: 118, y: A4.h - 60, width: A4.w - 166, height: 6, color: C.petrol });
 
@@ -47,7 +47,8 @@ export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Arr
   }
 
   page.drawLine({ start: { x: 48, y: 60 }, end: { x: A4.w - 48, y: 60 }, thickness: 0.75, color: C.line });
-  page.drawText(winAnsi('Jugend trainiert für Olympia & Paralympics, Wertung nach Schulsportbroschüre Brandenburg 2026/27'), { x: 48, y: 44, size: 8, font: regular, color: C.muted });
+  drawBrandMark(page, 48, 54, 14);
+  page.drawText(winAnsi('Spielstand – Der Turnierplaner'), { x: 68, y: 44, size: 8, font: bold, color: C.ink });
 
   return pdf.save();
 }

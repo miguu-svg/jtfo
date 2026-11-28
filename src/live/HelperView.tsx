@@ -9,7 +9,7 @@ import { planTournaments, resolvePlan, resultSlots, resultState, resultText } fr
 import { buildSchedule } from '../engine/scheduler';
 import { planRows, type PlanRow } from '../engine/view';
 import { fmtDate, fmtTime } from '../engine/time';
-import { Bib, Icon, Segmented, Select } from '../ui/kit';
+import { Bib, BrandMark, Icon, Segmented, Select } from '../ui/kit';
 import { fromLiveState } from './snapshot';
 import { appBase, helperHello, postScore, pullLive, type PostResult } from './sync';
 import './helper.css';
@@ -55,11 +55,7 @@ export function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: stri
   return (
     <header className="mb-5">
       <span className="flex items-center gap-2.5 text-sm font-semibold text-ink-2">
-        <span className="flex gap-[3px]" aria-hidden="true">
-          {['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'].map((c) => (
-            <span key={c} className="h-4 w-[5px] -skew-x-12 rounded-[2px]" style={{ background: c }} />
-          ))}
-        </span>
+        <BrandMark size={22} />
         {eyebrow}
       </span>
       <h1 className="display mt-2 text-[2.3rem] leading-[0.98]" style={{ overflowWrap: 'anywhere' }}>

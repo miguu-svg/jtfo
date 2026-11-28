@@ -85,8 +85,8 @@
   height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 60%, transparent);
+  background: var(--live);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--live) 60%, transparent);
   vertical-align: middle;
 }
 /* Tabellenzeilen gleiten an ihren neuen Platz (die Verschiebung setzt das Skript) */

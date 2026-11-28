@@ -10,7 +10,7 @@
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { PdfOptions, Venue } from '../engine/types';
-import { BROCHURE } from '../engine/rules';
+import { APP_NAME, basisOf } from '../engine/rules';
 import { fmtDate } from '../engine/time';
 import { FormKit } from './forms';
 import { prepare } from './model';
@@ -32,10 +32,11 @@ export async function buildPdf(input: PdfInput, opts: PdfOptions): Promise<Uint8
   const title = winAnsi(venue.title) || 'Turnierplan';
 
   pdf.setTitle(`${title} – Turnierplan`);
-  pdf.setSubject(`Jugend trainiert für Olympia & Paralympics, ${fmtDate(venue.date, false)}, ${winAnsi(venue.hall)}`);
-  pdf.setKeywords(['JTFO', 'Turnierplan', BROCHURE.short]);
-  pdf.setCreator('JTFO-Turnierplaner');
-  pdf.setProducer('JTFO-Turnierplaner (pdf-lib)');
+  const basis = basisOf(input.plans.map((tp) => tp.rules));
+  pdf.setSubject(winAnsi(`${basis.header}, ${fmtDate(venue.date, false)}, ${venue.hall}`));
+  pdf.setKeywords(['Turnierplan', ...basis.rulesets.map((r) => winAnsi(r.name))]);
+  pdf.setCreator(winAnsi(APP_NAME));
+  pdf.setProducer(winAnsi(`${APP_NAME} (pdf-lib)`));
   pdf.setLanguage('de-DE');
 
   const prep = prepare(input, opts);
@@ -59,7 +60,7 @@ export async function buildPdf(input: PdfInput, opts: PdfOptions): Promise<Uint8
   prep.tours.forEach((tm) => drawTournament(ctx, tm));
   if (opts.includeRules && input.plans.length > 0) drawRules(ctx);
 
-  sh.finish(`${title}, ${fmtDate(venue.date, false)}`, `Wertung nach Schulsportbroschüre Brandenburg 2026/27`);
+  sh.finish(`${title}, ${fmtDate(venue.date, false)}`, winAnsi(basis.footer));
 
   if (kit) {
     kit.finish();

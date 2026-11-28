@@ -5,54 +5,56 @@
    (--in, --p, --out vom Scrollen; --s vom Film).
    ===================================================================== */
 /* ---------- Farben der Startseite ----------
-   Genau ein Akzent (--lp-accent) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
-   Alles andere sind Neutraltöne aus index.html. Bis zur endgültigen Palette hier zentral tauschen.
+   Akzent „Anstoß" (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
+   Türkis für „läuft/Live" (--lp-live) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
+   Alles andere sind Neutraltöne. Später werden diese Variablen auf die Tokens der App gelegt.
    Die Bausteine des Planers (Knöpfe, Chips, Ticker) lesen --accent und --t1..4; innerhalb der
    Startseite zeigen diese auf die eigenen Werte. */
 .lp {
-  --lp-accent: #00756a;
-  --lp-on-accent: #ffffff;
-  --lp-k1: #4553c4;
-  --lp-k2: #b8460f;
-  --lp-k3: #0f6e62;
-  --lp-k4: #8a3f7c;
+  --lp-accent: #ffb224;
+  --lp-on-accent: #0b1320;
+  --lp-accent-ink: #8f5200;
+  --lp-live: #00756a;
+  --lp-k1: #1d5fbf;
+  --lp-k2: #b4236b;
+  --lp-k3: #0f766e;
+  --lp-k4: #4b5563;
   --lp-on-k: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .lp {
-    --lp-accent: #22ddbe;
-    --lp-on-accent: #0b1320;
-    --lp-k1: #8e9bff;
-    --lp-k2: #ff9e66;
-    --lp-k3: #5ad1c2;
-    --lp-k4: #e39ad3;
+    --lp-accent-ink: #ffb224;
+    --lp-live: #22ddbe;
+    --lp-k1: #7fb2ff;
+    --lp-k2: #ff7eb6;
+    --lp-k3: #3fe0c5;
+    --lp-k4: #c5cedb;
     --lp-on-k: #0b1320;
   }
 }
 :root[data-theme='dark'] .lp {
-  --lp-accent: #22ddbe;
-  --lp-on-accent: #0b1320;
-  --lp-k1: #8e9bff;
-  --lp-k2: #ff9e66;
-  --lp-k3: #5ad1c2;
-  --lp-k4: #e39ad3;
+  --lp-accent-ink: #ffb224;
+  --lp-live: #22ddbe;
+  --lp-k1: #7fb2ff;
+  --lp-k2: #ff7eb6;
+  --lp-k3: #3fe0c5;
+  --lp-k4: #c5cedb;
   --lp-on-k: #0b1320;
 }
 .lp {
   --accent: var(--lp-accent);
-  --accent-ink: var(--lp-accent);
+  --accent-ink: var(--lp-accent-ink);
   --on-accent: var(--lp-on-accent);
-  --accent-soft: color-mix(in srgb, var(--lp-accent) 15%, transparent);
-  --focus: var(--ink);
+  --accent-soft: color-mix(in srgb, var(--lp-accent) 22%, transparent);
   --t1: var(--lp-k1);
   --t2: var(--lp-k2);
   --t3: var(--lp-k3);
   --t4: var(--lp-k4);
   --on-t: var(--lp-on-k);
-  /* Hallenlicht ohne Farbkreis: ein Akzentschimmer, sonst neutral */
-  --glow-blue: color-mix(in srgb, var(--lp-accent) 16%, transparent);
-  --glow-yellow: color-mix(in srgb, var(--ink) 4%, transparent);
-  --glow-green: color-mix(in srgb, var(--lp-accent) 10%, transparent);
+  /* Hallenlicht ohne Farbkreis: ein warmer Schimmer, sonst neutral */
+  --glow-blue: color-mix(in srgb, var(--ink) 5%, transparent);
+  --glow-yellow: color-mix(in srgb, var(--lp-accent) 22%, transparent);
+  --glow-green: color-mix(in srgb, var(--lp-live) 8%, transparent);
   --glow-red: color-mix(in srgb, var(--ink) 3%, transparent);
   --lp-max: 1320px;
   --lp-pad: clamp(16px, 4vw, 48px);
@@ -675,7 +677,7 @@
   width: 0.6em;
   height: 0.6em;
   border-radius: 50%;
-  background: var(--lp-accent);
+  background: var(--lp-live);
 }
 .lps-tick-badge {
   margin-left: auto;
@@ -794,7 +796,7 @@
   width: 0.6em;
   height: 0.6em;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--lp-live);
 }
 .lp-phone-title {
   margin-left: auto;
@@ -1388,7 +1390,7 @@
   gap: 4px;
   padding: 18px 24px;
   background: #0b1320;
-  color: #f1f4f9;
+  color: #f1f4f6;
 }
 .lp-screen-top {
   display: flex;
@@ -1418,9 +1420,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* die Anzeige ist immer dunkel: Stand in Anstoß */
 .lp-screen-row b {
   font-size: 2.6rem;
-  color: #f1f4f9;
+  color: #ffb224;
 }
 .lp-live-helper {
   flex-direction: column;

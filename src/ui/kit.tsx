@@ -45,6 +45,32 @@ const PATHS: Record<string, string> = {
 
 const CIRCLED = new Set(['info', 'alert', 'clock', 'error']);
 
+/**
+ * Bildmarke "Die Tafel": eine Anzeigetafel mit zwei Feldern und dem Doppelpunkt (Anstoß) dazwischen.
+ * Farben über --brand-tile/--brand-field/--brand-dot; hell und dunkel stellen die Tokens um.
+ */
+export function BrandMark({ size = 30, className, title }: { size?: number; className?: string; title?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 512 512" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ flexShrink: 0 }}>
+      <rect width="512" height="512" rx="112" fill="var(--brand-tile, #0b1320)" />
+      <rect x="64" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
+      <rect x="316" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
+      {/* unter 24 px kräftigere Punkte, wie im Favicon */}
+      {size < 24 ? (
+        <>
+          <rect x="216" y="154" width="80" height="80" rx="18" fill="var(--brand-dot, #ffb224)" />
+          <rect x="216" y="278" width="80" height="80" rx="18" fill="var(--brand-dot, #ffb224)" />
+        </>
+      ) : (
+        <>
+          <rect x="222" y="164" width="68" height="68" rx="16" fill="var(--brand-dot, #ffb224)" />
+          <rect x="222" y="280" width="68" height="68" rx="16" fill="var(--brand-dot, #ffb224)" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function Icon({ name, size = 20, className, strokeWidth = 2 }: { name: keyof typeof PATHS | string; size?: number; className?: string; strokeWidth?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>

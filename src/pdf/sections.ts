@@ -5,7 +5,7 @@
  */
 import type { ParamKey, PdfOptions, ScheduleItem, TournamentPlan, Venue } from '../engine/types';
 import { FORMAT_LABELS } from '../engine/formats';
-import { BROCHURE, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
+import { basisOf, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
 import { fmtDate, fmtTime } from '../engine/time';
 import { jtNorm } from '../engine/core/standings-core.js';
 import { FormKit } from './forms';
@@ -63,7 +63,7 @@ export function drawHeader(ctx: Ctx): void {
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
   sh.rect(sh.left, top, 54, 5, { fill: C.yellow });
-  sh.text('Jugend trainiert für Olympia & Paralympics', sh.right, top - 16, { size: 7.5, color: C.muted, align: 'r' });
+  sh.text(basisOf(input.plans.map((tp) => tp.rules)).header, sh.right, top - 16, { size: 7.5, color: C.muted, align: 'r' });
   sh.text(ctx.print ? 'Turnierplan zum Ausfüllen von Hand' : 'Turnierplan zum Ausfüllen am Bildschirm', sh.right, top - 26, {
     size: 7.5,
     bold: true,
@@ -422,9 +422,9 @@ function tournamentTitle(ctx: Ctx, tm: TourModel): void {
   const order = p.tiebreakers.map((k, i) => `${String.fromCharCode(97 + i)}) ${tiebreakLabel(tp.rules.sport, k)}`).join(', ');
   const used = sh.paragraph(`Wertungsreihenfolge: ${order}`, sh.left + 2, sh.y - 3, sh.width - 4, { size: 7, color: C.muted });
   sh.y -= used + 6;
-  if (tp.rules.customClass) {
+  if (tp.rules.customClass && !tp.rules.ruleset.freeClasses) {
     const u2 = sh.paragraph(
-      `Die Klasse ${tp.cfg.classId} ist in der Schulsportbroschüre für ${tp.rules.sport.name} nicht ausgeschrieben. Es gelten die Standardwerte der Sportart; bitte mit der Ausschreibung abgleichen.`,
+      `Die Klasse ${tp.cfg.classId} ist in der Vorlage „${tp.rules.ruleset.name}“ für ${tp.rules.sport.name} nicht ausgeschrieben. Es gelten die Standardwerte der Sportart; bitte mit der Ausschreibung abgleichen.`,
       sh.left + 2,
       sh.y,
       sh.width - 4,
@@ -710,7 +710,7 @@ function ruleRows(tp: TournamentPlan): RuleRow[] {
   return rows;
 }
 
-type Origin = { kind: 'broschuere' | 'pruefbar' | 'geaendert'; text: string; note: string };
+type Origin = { kind: 'broschuere' | 'standard' | 'pruefbar' | 'geaendert'; text: string; note: string };
 
 function origin(tp: TournamentPlan, keys: ParamKey[]): Origin {
   const dev = tp.rules.deviations.filter((d) => keys.includes(d.key));
@@ -722,7 +722,8 @@ function origin(tp: TournamentPlan, keys: ParamKey[]): Origin {
     return { kind: 'geaendert', text: `geändert, Standard: ${from}`, note: '' };
   }
   if (check) return { kind: 'pruefbar', text: 'vor Ort prüfen', note };
-  return { kind: 'broschuere', text: `Broschüre ${metas[0]?.ref ?? ''}`.trim(), note };
+  if (metas.every((m) => m.source === 'standard')) return { kind: 'standard', text: 'Standard', note };
+  return { kind: 'broschuere', text: `Broschüre ${metas.find((m) => m.ref)?.ref ?? ''}`.trim(), note };
 }
 
 export function drawRules(ctx: Ctx): void {
@@ -730,11 +731,22 @@ export function drawRules(ctx: Ctx): void {
   sh.section = 'Regel- und Wertungshinweise';
   sh.newPage();
   sh.heading('Regel- und Wertungshinweise', 80);
-  const intro =
-    `Grundlage: ${BROCHURE.title} (Stand ${BROCHURE.asOf}), ${BROCHURE.url}. ` +
-    '"Broschüre" nennt die Fundstelle eines Werts. "vor Ort prüfen" kennzeichnet Standardwerte dieses Planers, die die Broschüre nicht festlegt. ' +
-    '"geändert" kennzeichnet Werte, die für dieses Turnier angepasst wurden. ' +
-    BROCHURE.framework.note;
+  // Die Einleitung nennt jede Grundlage einmal: allgemeine Regeln und/oder die Ausschreibung einer Vorlage.
+  const { rulesets } = basisOf(input.plans.map((tp) => tp.rules));
+  const parts: string[] = [];
+  rulesets.forEach((rs) => {
+    if (rs.document) {
+      parts.push(
+        `Grundlage für Turniere nach der Vorlage „${rs.name}“: ${rs.document.title} (Stand ${rs.document.asOf}), ${rs.document.url}. ` +
+          '"Broschüre" nennt die Fundstelle eines Werts. "vor Ort prüfen" kennzeichnet Standardwerte dieses Planers, die die Broschüre nicht festlegt.' +
+          (rs.frame ? ` ${rs.frame.note}` : ''),
+      );
+    } else {
+      parts.push(`${rs.long}: "Standard" kennzeichnet übliche Werte der Sportart, die für dieses Turnier gelten. Sie lassen sich an jede Ausschreibung anpassen.`);
+    }
+  });
+  parts.push('"geändert" kennzeichnet Werte, die für dieses Turnier angepasst wurden.');
+  const intro = parts.join(' ');
   sh.y -= sh.paragraph(intro, sh.left, sh.y, sh.width, { size: 7.5, color: C.muted }) + 8;
 
   // Turniere mit identischem Regelwerk zusammenfassen
@@ -761,15 +773,15 @@ export function drawRules(ctx: Ctx): void {
     const mx = sh.left + gr.idx.length * 11 + 4;
     const cls = tp.cfg.classId.trim() || 'offen';
     sh.text(`${sport.name} ${cls}`, mx, top - 9.5, { size: 11, bold: true, maxW: sh.width * 0.5 });
-    sh.text(`Abschnitt ${sport.section}, Seite ${sport.page} der Broschüre`, sh.right, top - 9.5, { size: 7.5, color: C.muted, align: 'r' });
+    sh.text(tp.rules.ruleset.document ? `Abschnitt ${sport.section}, Seite ${sport.page} der Broschüre` : tp.rules.ruleset.long, sh.right, top - 9.5, { size: 7.5, color: C.muted, align: 'r' });
     sh.y = top - 15;
     const who = gr.tps.map((t, k) => `Turnier ${gr.idx[k] + 1} (${t.short})`).join(', ');
     const clsInfo = tp.rules.cls ? `Jahrgänge ${tp.rules.cls.years}, ${tp.rules.cls.program}` : '';
     sh.y -= sh.paragraph([`Gilt für ${who}`, clsInfo].filter(Boolean).join('. ') + '.', sh.left, sh.y, sh.width, { size: 7.5, color: C.muted }) + 2;
-    if (tp.rules.customClass) {
+    if (tp.rules.customClass && !tp.rules.ruleset.freeClasses) {
       sh.y -=
         sh.paragraph(
-          `Klasse nicht in der Broschüre ausgeschrieben: ${cls} gibt es dort für ${sport.name} nicht. Es gelten die Standardwerte der Sportart; bitte mit der Ausschreibung abgleichen.`,
+          `Klasse nicht in der Ausschreibung: ${cls} gibt es in der Vorlage „${tp.rules.ruleset.name}“ für ${sport.name} nicht. Es gelten die Standardwerte der Sportart; bitte mit der Ausschreibung abgleichen.`,
           sh.left,
           sh.y,
           sh.width,
@@ -783,7 +795,8 @@ export function drawRules(ctx: Ctx): void {
       const o = origin(tp, row.keys);
       const valLines = row.lines.flatMap((l) => sh.wrap(l, valW - 8, 8));
       const noteLines = o.note ? sh.wrap(o.note, valW - 8, 6.5) : [];
-      const origLines = sh.wrap(o.text, origW - 14, 7.5, o.kind !== 'broschuere');
+      const plain = o.kind === 'broschuere' || o.kind === 'standard';
+      const origLines = sh.wrap(o.text, origW - 14, 7.5, !plain);
       const h = Math.max(valLines.length * 10.5 + noteLines.length * 8.5, origLines.length * 9.5) + 6;
       sh.ensure(h);
       const t = sh.y;
@@ -794,7 +807,7 @@ export function drawRules(ctx: Ctx): void {
       if (o.kind === 'pruefbar') sh.rect(ox, t - 3.5, 7, 7, { fill: C.yellow, stroke: C.ink, lw: 0.5 });
       else if (o.kind === 'geaendert') sh.rect(ox, t - 3.5, 7, 7, { fill: C.petrol });
       origLines.forEach((l, i) =>
-        sh.text(l, ox + (o.kind === 'broschuere' ? 0 : 11), t - 9.5 - i * 9.5, { size: 7.5, bold: o.kind !== 'broschuere', color: o.kind === 'broschuere' ? C.muted : C.ink }),
+        sh.text(l, ox + (plain ? 0 : 11), t - 9.5 - i * 9.5, { size: 7.5, bold: !plain, color: plain ? C.muted : C.ink }),
       );
       sh.y -= h;
       sh.hline(sh.left, sh.right, sh.y, C.hair, 0.4);

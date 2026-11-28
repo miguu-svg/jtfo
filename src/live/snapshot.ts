@@ -7,7 +7,7 @@
  */
 import type { AppState, PlanOptions, RawResult, RuleParams, TournamentCfg, Venue } from '../engine/types';
 import { planTournaments } from '../engine/plan';
-import { DEFAULT_PDF, DEFAULT_PLAN } from '../engine/presets';
+import { DEFAULT_PDF, DEFAULT_PLAN, withRulesets } from '../engine/presets';
 
 export interface LiveState {
   v: 1;
@@ -73,7 +73,7 @@ export function fromLiveState(l: LiveState): AppState {
     v: 1,
     step: 0,
     venue: { ...clone(l.venue), organizer: '' },
-    tournaments: clone(l.tournaments),
+    tournaments: withRulesets(clone(l.tournaments)),
     results: clone(l.results),
     manual: clone(l.manual),
     plan: { ...DEFAULT_PLAN, ...l.plan },
@@ -89,7 +89,8 @@ export function fromLiveState(l: LiveState): AppState {
 
 const MAX_TEXT = 80;
 const SPORTS = ['badminton', 'basketball', 'handball', 'zweifelderball', 'fussball', 'volleyball'];
-const GENDERS = ['m', 'w', 'mixed'];
+const GENDERS = ['m', 'w', 'mixed', 'open'];
+const RULESETS = ['standard', 'jtfo-bb-2026'];
 const FORMATS = ['auto', 'rr', 'rr2', 'groups_sf', 'groups_cross'];
 const TIEBREAKERS = ['pts', 'fewer', 'wins', 'h2hPts', 'h2hDiff0', 'h2hFor0', 'diff0', 'diff1', 'diff2', 'for0', 'for1', 'for2', 'quot0', 'quot1', 'bbConc', 'manual'];
 const RULE_NUMBERS: (keyof RuleParams)[] = ['periods', 'periodMin', 'koPeriodMin', 'breakMin', 'estMatchMin', 'estKoMatchMin', 'changeoverMin', 'minRestMin', 'setsToWin', 'setPoints', 'decidingSetPoints', 'ptsWin', 'ptsDraw', 'ptsLoss', 'courtSpan'];
@@ -125,6 +126,7 @@ function isOverrides(o: unknown): boolean {
 function isTournament(t: unknown): t is TournamentCfg {
   if (!isObj(t)) return false;
   if (typeof t.id !== 'string' || !ID.test(t.id)) return false;
+  if (t.ruleset !== undefined && !(typeof t.ruleset === 'string' && RULESETS.includes(t.ruleset))) return false;
   if (typeof t.sport !== 'string' || !SPORTS.includes(t.sport)) return false;
   if (!isText(t.classId)) return false;
   if (typeof t.gender !== 'string' || !GENDERS.includes(t.gender)) return false;

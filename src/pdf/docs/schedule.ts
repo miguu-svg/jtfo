@@ -10,7 +10,7 @@ import { shortTeam } from '../../engine/view';
 import type { MatchRow, PairSpec } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { BROCHURE_FOOT, courtLabel, mark, runTitle, sideNames } from './common';
+import { footOf, programOf, courtLabel, mark, runTitle, sideNames } from './common';
 import type { Doc, SideName } from './common';
 
 const MAX_FS = 10.5;
@@ -213,7 +213,7 @@ function drawHead(doc: Doc, sh: Sheet, lines: Line[], cont: boolean): void {
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
   sh.rect(sh.left, top, 54, 5, { fill: C.yellow });
-  sh.text('Jugend trainiert für Olympia & Paralympics', sh.right, top - 15, { size: 7, color: C.muted, align: 'r' });
+  sh.text(programOf(doc), sh.right, top - 15, { size: 7, color: C.muted, align: 'r' });
   sh.text(cont ? 'Spielplan, Fortsetzung' : 'Spielplan', sh.right, top - 25, { size: 8, bold: true, color: C.petrol, align: 'r' });
   sh.text(v.title || 'Spielplan', sh.left, top - 25, { size: 17, bold: true, maxW: sh.width - 190, minSize: 10 });
   const info = [fmtDate(v.date), v.hall, `Hallenzeit ${v.start}–${v.end} Uhr`, `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}`];
@@ -264,7 +264,7 @@ export function drawSchedule(doc: Doc): void {
   drawHead(doc, sh, lines, false);
   if (lines.length === 0) {
     sh.text('Für diesen Tag sind noch keine Spiele geplant.', sh.left, sh.y - 14, { size: 10, color: C.muted });
-    sh.finish(runTitle(input.venue), BROCHURE_FOOT);
+    sh.finish(runTitle(input.venue), footOf(doc));
     return;
   }
 
@@ -310,7 +310,7 @@ export function drawSchedule(doc: Doc): void {
   }
   if (!best) {
     sh.text('Der Spielplan passt in dieser Form nicht auf das Blatt.', sh.left, sh.y - 14, { size: 10, color: C.muted });
-    sh.finish(runTitle(input.venue), BROCHURE_FOOT);
+    sh.finish(runTitle(input.venue), footOf(doc));
     return;
   }
 
@@ -346,7 +346,7 @@ export function drawSchedule(doc: Doc): void {
     sh.page = p;
     const fy = sh.mb - 16;
     sh.hline(sh.left, sh.right, fy + 9, C.hair, 0.5);
-    sh.text(`${runTitle(input.venue)}  ·  ${BROCHURE_FOOT}`, sh.left, fy, { size: 6.5, color: C.muted, maxW: sh.width * 0.8 });
+    sh.text(`${runTitle(input.venue)}  ·  ${footOf(doc)}`, sh.left, fy, { size: 6.5, color: C.muted, maxW: sh.width * 0.8 });
     sh.text(`Seite ${k + 1} von ${n}`, sh.right, fy, { size: 6.5, color: C.muted, align: 'r' });
   });
 }

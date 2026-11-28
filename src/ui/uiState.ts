@@ -57,7 +57,7 @@ function applyTheme(t: ThemeChoice) {
   // Die Browserleiste folgt der Wahl, nicht nur dem System.
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const forDark = (m.media || '').includes('dark');
-    m.content = t === 'system' ? (forDark ? '#060a12' : '#f3f5f9') : t === 'dark' ? '#060a12' : '#f3f5f9';
+    m.content = t === 'system' ? (forDark ? '#060b14' : '#f1f4f6') : t === 'dark' ? '#060b14' : '#f1f4f6';
   });
 }
 

@@ -1,16 +1,15 @@
 import { useLayoutEffect, useState, type CSSProperties, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useStore } from '../state/store';
-import { Bib, Field, Icon, Panel, Segmented, Select, Slider, SourceChip, StepHead, Stepper, Switch, TextInput, tColor, type Option } from './kit';
+import { Bib, Field, Icon, Panel, Segmented, Select, Slider, StepHead, Stepper, Switch, TextInput, tColor, type Option } from './kit';
+import { OriginChip } from './OriginChip';
 import { SpotCard } from './fx';
 import { Court, CourtGlyph, courtSpec } from './Courts';
 import { notify, reducedMotion, selectTournament, useSelectedTournament } from './uiState';
-import { BROCHURE, GENDER_LABEL, GENDER_SHORT, PARAM_LABELS, SPORTS, SPORT_ORDER, availableTiebreakers, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
+import { GENDER_CHOICE, GENDER_SHORT, PARAM_LABELS, RULESETS, RULESET_ORDER, SPORT_ORDER, availableTiebreakers, gendersFor, playTimeLabel, pointsLabel, rulesetOf, sportName, tiebreakLabel } from '../engine/rules';
 import { FORMAT_HINTS, FORMAT_LABELS, MAX_TEAMS, MIN_TEAMS, autoFormat, availableFormats, buildStructure } from '../engine/formats';
 import { slotMinutes } from '../engine/scheduler';
 import { fmtDur } from '../engine/time';
-import type { AppState, FormatId, Gender, ParamKey, RuleParams, SportId, TiebreakKey, TournamentCfg, TournamentPlan } from '../engine/types';
-
-const GENDERS: Gender[] = ['m', 'w', 'mixed'];
+import type { AppState, FormatId, ParamKey, RuleParams, RulesetId, SportId, TiebreakKey, TournamentCfg, TournamentPlan } from '../engine/types';
 const LETTER = 'abcdefghijklmnopqrstuvwxyz';
 
 /**
@@ -34,7 +33,24 @@ export function sportChangeNote(state: AppState, t: TournamentCfg, sport: SportI
   if (results) lost.push(plural(results, 'Ergebnis', 'Ergebnisse'));
   if (rules) lost.push(plural(rules, 'eigener Regelwert', 'eigene Regelwerte'));
   if (!lost.length) return '';
-  return `Sportart geändert: ${SPORTS[sport].name}. ${lost.join(' und ')} entfernt.`;
+  return `Sportart geändert: ${sportName(sport)}. ${lost.join(' und ')} entfernt.`;
+}
+
+/** Meldung zum Wechsel des Regelwerks: Sie nennt das neue Regelwerk und, ob eigene Werte verloren gehen. */
+export function rulesetChangeNote(t: TournamentCfg, ruleset: RulesetId): string {
+  if (ruleset === rulesetOf(t.ruleset).id) return '';
+  const rules = Object.keys(t.overrides).length;
+  const name = RULESETS[ruleset].name;
+  return rules ? `Regeln: ${name}. ${plural(rules, 'eigener Regelwert', 'eigene Regelwerte')} entfernt.` : `Regeln: ${name}.`;
+}
+
+/** Auswahl des Regelwerks, z. B. „Allgemein“ oder „Jugend trainiert für Olympia“. */
+export const rulesetOptions: Option<RulesetId>[] = RULESET_ORDER.map((id) => ({ value: id, label: RULESETS[id].name, hint: RULESETS[id].document ? RULESETS[id].long : RULESETS[id].description }));
+
+/** Auswahl der Sportarten eines Regelwerks; bei einer Vorlage mit Fundstelle. */
+export function sportOptionsFor(ruleset: RulesetId | undefined): Option<SportId>[] {
+  const rs = rulesetOf(ruleset);
+  return SPORT_ORDER.map((s) => ({ value: s, label: rs.sports[s].name, hint: rs.document ? `Abschnitt ${rs.sports[s].section}` : undefined, icon: <CourtGlyph sport={s} size={22} /> }));
 }
 
 function shuffle<T>(list: T[]): T[] {
@@ -79,7 +95,7 @@ function Tabs({ plans, active }: { plans: TournamentPlan[]; active: TournamentPl
                   {p.rules.sport.name}
                 </span>
                 <span className="block truncate text-sm leading-snug text-ink-3">
-                  {p.cfg.classId || 'ohne Klasse'} {GENDER_SHORT[p.cfg.gender]}, {p.cfg.teams.length} Teams
+                  {[p.cfg.classId.trim(), GENDER_SHORT[p.cfg.gender]].filter(Boolean).join(' ') || 'offen'}, {p.cfg.teams.length} Teams
                 </span>
               </span>
             </button>
@@ -97,27 +113,35 @@ function Tabs({ plans, active }: { plans: TournamentPlan[]; active: TournamentPl
 function Basics({ tp }: { tp: TournamentPlan }) {
   const { state, dispatch } = useStore();
   const t = tp.cfg;
-  const mod = SPORTS[t.sport];
-  const allowed = tp.rules.cls ? tp.rules.cls.genders : GENDERS;
+  const rs = tp.rules.ruleset;
+  const mod = tp.rules.sport;
+  const allowed = gendersFor(tp.rules);
   const patch = (p: Partial<typeof t>) => dispatch({ type: 'tournament', id: t.id, patch: p });
-  const sportOptions: Option<SportId>[] = SPORT_ORDER.map((s) => ({ value: s, label: SPORTS[s].name, hint: `Abschnitt ${SPORTS[s].section}`, icon: <CourtGlyph sport={s} size={22} /> }));
   const setSport = (sport: SportId) => {
     const note = sportChangeNote(state, t, sport);
     patch({ sport });
     if (note) notify(note);
   };
+  const setRuleset = (ruleset: RulesetId) => {
+    const note = rulesetChangeNote(t, ruleset);
+    patch({ ruleset });
+    if (note) notify(note);
+  };
+  // freie Klassen: Vorschläge; Vorlage: Klassen der Ausschreibung
+  const chips = rs.freeClasses ? rs.classSuggestions.map((id) => ({ id, title: undefined as string | undefined })) : mod.classes.map((c) => ({ id: c.id, title: `${c.years}, ${c.program}` }));
 
   return (
-    <Panel i={2} title="Sportart und Klasse">
+    <Panel i={2} title="Regeln, Sportart und Klasse">
       <div className="grid gap-4">
-        <Select id={`b-sport-${t.id}`} label="Sportart" value={t.sport} options={sportOptions} onChange={setSport} />
+        <Select id={`b-ruleset-${t.id}`} label="Regeln" value={rs.id} options={rulesetOptions} onChange={setRuleset} hint={rs.description} />
+        <Select id={`b-sport-${t.id}`} label="Sportart" value={t.sport} options={sportOptionsFor(rs.id)} onChange={setSport} />
         <div className="min-w-0">
-          <TextInput id={`b-class-${t.id}`} label="Wettkampfklasse" value={t.classId} onChange={(classId) => patch({ classId })} placeholder="z. B. U14 …" />
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Klassen der Broschüre">
-            {mod.classes.map((c) => {
+          <TextInput id={`b-class-${t.id}`} label={rs.freeClasses ? 'Klasse oder Wettbewerb' : 'Wettkampfklasse'} value={t.classId} onChange={(classId) => patch({ classId })} placeholder={rs.freeClasses ? 'z. B. Herren, U12, Firmenteams …' : 'z. B. U14 …'} />
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={rs.freeClasses ? 'Vorschläge' : `Klassen der Vorlage ${rs.name}`}>
+            {chips.map((c) => {
               const on = c.id === t.classId;
               return (
-                <button key={c.id} type="button" className="btn btn-ghost btn-sm" aria-pressed={on} title={`${c.years}, ${c.program}`} onClick={() => patch({ classId: c.id })} style={on ? { background: 'var(--strong)', color: 'var(--on-strong)', borderColor: 'transparent', minHeight: 44 } : { minHeight: 44 }}>
+                <button key={c.id} type="button" className="btn btn-ghost btn-sm" aria-pressed={on} title={c.title} onClick={() => patch({ classId: c.id })} style={on ? { background: 'var(--strong)', color: 'var(--on-strong)', borderColor: 'transparent', minHeight: 44 } : { minHeight: 44 }}>
                   {c.id}
                 </button>
               );
@@ -125,15 +149,15 @@ function Basics({ tp }: { tp: TournamentPlan }) {
           </div>
         </div>
         <div className="min-w-0">
-          <span className="field-label">Geschlecht</span>
+          <span className="field-label">{rs.freeClasses ? 'Wettbewerb' : 'Geschlecht'}</span>
           {allowed.length > 1 ? (
-            <Segmented label="Geschlecht" className="w-full" value={t.gender} onChange={(gender) => patch({ gender })} options={allowed.map((g) => ({ value: g, label: GENDER_LABEL[g] }))} />
+            <Segmented label={rs.freeClasses ? 'Wettbewerb' : 'Geschlecht'} className="w-full" value={t.gender} onChange={(gender) => patch({ gender })} options={allowed.map((g) => ({ value: g, label: GENDER_CHOICE[g] }))} />
           ) : (
-            <div className="input text-ink-2">{GENDER_LABEL[allowed[0]]}</div>
+            <div className="input text-ink-2">{GENDER_CHOICE[allowed[0]]}</div>
           )}
         </div>
       </div>
-      {tp.rules.cls ? (
+      {rs.freeClasses ? null : tp.rules.cls ? (
         <p className="mt-4 text-sm text-ink-3">
           <span className="font-semibold text-ink-2">{tp.rules.cls.id}:</span> Jahrgänge {tp.rules.cls.years}. {tp.rules.cls.program}.
         </p>
@@ -143,7 +167,7 @@ function Basics({ tp }: { tp: TournamentPlan }) {
             <Icon name="info" size={18} />
           </span>
           <span>
-            {t.classId ? `Die Klasse ${t.classId}` : 'Eine Klasse ohne Namen'} ist für {mod.name} in der Broschüre 2026/27 nicht ausgeschrieben. Es gelten die Standardwerte der Sportart. Ausgeschrieben sind: {mod.classes.map((c) => c.id).join(', ')}.
+            {t.classId ? `Die Klasse ${t.classId}` : 'Eine Klasse ohne Namen'} ist für {mod.name} in der Vorlage „{rs.name}“ nicht ausgeschrieben. Es gelten die Standardwerte der Sportart. Ausgeschrieben sind: {mod.classes.map((c) => c.id).join(', ')}.
           </span>
         </p>
       )}
@@ -354,7 +378,7 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
     const perTeam = Math.max(...Array.from({ length: n }, (_, i) => s.matches.filter((m) => m.a === i || m.b === i).length));
     return { games: s.matches.length, total, perTeam };
   };
-  // Ein gespeicherter Modus, den es für diese Teamzahl nicht gibt, fällt auf die Broschüre zurück.
+  // Ein gespeicherter Modus, den es für diese Teamzahl nicht gibt, fällt auf den Standard zurück.
   const sel: FormatId = options.includes(t.format) ? t.format : 'auto';
   const current = info(sel);
 
@@ -374,7 +398,15 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
           const x = info(f);
           const on = sel === f;
           const label = f === 'auto' ? FORMAT_LABELS[autoFormat(n)] : FORMAT_LABELS[f];
-          const hint = f === 'auto' ? (n >= BROCHURE.framework.groupsFrom ? 'Ab sechs Mannschaften sieht die Broschüre zwei Staffeln mit Halbfinals vor.' : 'Bis fünf Mannschaften spielt jeder gegen jeden.') : FORMAT_HINTS[f];
+          const rs = tp.rules.ruleset;
+          const hint =
+            f === 'auto'
+              ? n >= rs.groupsFrom
+                ? rs.document
+                  ? 'Ab sechs Mannschaften sieht die Broschüre zwei Staffeln mit Halbfinals vor.'
+                  : 'Ab sechs Mannschaften: zwei Staffeln, danach Halbfinals. So kommt jede Mannschaft auf genug Spiele, ohne dass der Tag zu lang wird.'
+                : 'Bis fünf Mannschaften spielt jeder gegen jeden.'
+              : FORMAT_HINTS[f];
           return (
             <SpotCard
               key={f}
@@ -391,7 +423,7 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
             >
               <span className="flex w-full items-start justify-between gap-3">
                 <span className="min-w-0">
-                  {f === 'auto' && <span className="chip chip-src mb-1.5">Nach Broschüre</span>}
+                  {f === 'auto' && <span className="chip chip-src mb-1.5">{tp.rules.ruleset.document ? 'Nach Broschüre' : 'Empfohlen'}</span>}
                   <span className="block font-semibold leading-snug">{label}</span>
                 </span>
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: on ? 'var(--accent)' : 'transparent', color: 'var(--on-accent)', boxShadow: on ? 'none' : 'inset 0 0 0 1.5px var(--line-strong)' }} aria-hidden="true">
@@ -521,7 +553,7 @@ function RuleRow({ tp, k, max }: { tp: TournamentPlan; k: ParamKey; max?: number
             {PARAM_LABELS[k]}
           </label>
         )}
-        <SourceChip meta={meta} changed={changed} />
+        <OriginChip meta={meta} changed={changed} />
       </div>
       <p className="mt-0.5 text-sm text-ink-3">
         {dev ? (
@@ -574,7 +606,7 @@ function Group({ tp, title, keys, defaultOpen = true, children, summary }: { tp:
         <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           {changed > 0 && <span className="chip chip-changed">{changed} geändert</span>}
           {check > 0 && <span className="chip chip-check">{check} vor Ort prüfen</span>}
-          {changed === 0 && check === 0 && <span className="text-sm text-ink-3">{summary ?? 'wie in der Broschüre'}</span>}
+          {changed === 0 && check === 0 && <span className="text-sm text-ink-3">{summary ?? (tp.rules.ruleset.document ? 'wie in der Broschüre' : 'Standardwerte')}</span>}
         </span>
       </summary>
       <div className="rise pb-3 md:pl-[1.875rem]">{children}</div>
@@ -643,10 +675,10 @@ function TiebreakEditor({ tp }: { tp: TournamentPlan }) {
   const reset = () => {
     if (!changed) return;
     set(undefined);
-    done(undefined, 'Die Reihenfolge der Broschüre ist wiederhergestellt.');
+    done(undefined, tp.rules.ruleset.document ? 'Die Reihenfolge der Broschüre ist wiederhergestellt.' : 'Die Standardreihenfolge ist wiederhergestellt.');
   };
 
-  // Ein Kriterium kann in der Reihenfolge der Broschüre zweimal stehen (erneuter direkter Vergleich);
+  // Ein Kriterium kann in der Reihenfolge einer Vorlage zweimal stehen (erneuter direkter Vergleich);
   // der Schlüssel zählt deshalb mit, das wievielte Vorkommen es ist.
   const keyOf = (i: number) => `${list[i]}#${list.slice(0, i).filter((k) => k === list[i]).length}`;
   const nameOf = (i: number) => (list.filter((k) => k === list[i]).length > 1 ? `${label(list[i])} (Stelle ${i + 1})` : label(list[i]));
@@ -654,11 +686,11 @@ function TiebreakEditor({ tp }: { tp: TournamentPlan }) {
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <SourceChip meta={tp.rules.meta.tiebreakers} changed={changed} />
+        <OriginChip meta={tp.rules.meta.tiebreakers} changed={changed} />
         {tp.rules.meta.tiebreakers.note && <span className="text-sm text-ink-3">{tp.rules.meta.tiebreakers.note}</span>}
-        <button type="button" className={`btn btn-ghost btn-sm ml-auto ${OFF}`} style={{ minHeight: 44 }} aria-disabled={!changed} title={changed ? undefined : 'Die Reihenfolge entspricht der Broschüre'} onClick={reset}>
+        <button type="button" className={`btn btn-ghost btn-sm ml-auto ${OFF}`} style={{ minHeight: 44 }} aria-disabled={!changed} title={changed ? undefined : tp.rules.ruleset.document ? 'Die Reihenfolge entspricht der Broschüre' : 'Die Reihenfolge entspricht dem Standard'} onClick={reset}>
           <Icon name="reset" size={16} />
-          Reihenfolge der Broschüre
+          {tp.rules.ruleset.document ? 'Reihenfolge der Broschüre' : 'Standardreihenfolge'}
         </button>
       </div>
       <ol className="flex flex-col">
@@ -732,10 +764,17 @@ function RulesPanel({ tp }: { tp: TournamentPlan }) {
         <Fact
           label="Grundlage"
           value={
-            <>
-              {BROCHURE.short}, Abschnitt {r.sport.section}
-              <span className="font-normal text-ink-3"> (Seite {r.sport.page})</span>
-            </>
+            r.ruleset.document ? (
+              <>
+                {r.ruleset.document.short}, Abschnitt {r.sport.section}
+                <span className="font-normal text-ink-3"> (Seite {r.sport.page})</span>
+              </>
+            ) : (
+              <>
+                {r.ruleset.long}
+                <span className="font-normal text-ink-3"> (alles anpassbar)</span>
+              </>
+            )
           }
         />
         <Fact
@@ -751,14 +790,23 @@ function RulesPanel({ tp }: { tp: TournamentPlan }) {
       </div>
 
       <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm text-ink-2 sm:grid-cols-3">
-        <li className="flex items-start gap-2">
-          <span className="chip chip-src shrink-0">Broschüre</span>
-          <span>steht so in der Ausschreibung.</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="chip chip-check shrink-0">vor Ort prüfen</span>
-          <span>legt die Broschüre nicht fest. Hier steht ein üblicher Standard.</span>
-        </li>
+        {r.ruleset.document ? (
+          <>
+            <li className="flex items-start gap-2">
+              <span className="chip chip-src shrink-0">Broschüre</span>
+              <span>steht so in der Ausschreibung.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="chip chip-check shrink-0">vor Ort prüfen</span>
+              <span>legt die Broschüre nicht fest. Hier steht ein üblicher Standard.</span>
+            </li>
+          </>
+        ) : (
+          <li className="flex items-start gap-2 sm:col-span-2">
+            <span className="chip chip-src shrink-0">Standard</span>
+            <span>üblicher Wert der Sportart. Stell ihn auf deine Ausschreibung ein.</span>
+          </li>
+        )}
         <li className="flex items-start gap-2">
           <span className="chip chip-changed shrink-0">geändert</span>
           <span>hast du an deine Ausschreibung angepasst.</span>
@@ -793,7 +841,7 @@ function RulesPanel({ tp }: { tp: TournamentPlan }) {
           <Group tp={tp} title="Wertungsreihenfolge bei Gleichstand" keys={['tiebreakers']}>
             <TiebreakEditor tp={tp} />
           </Group>
-          <Group tp={tp} title="Hinweise aus der Broschüre" keys={[]} defaultOpen={false} summary={`${notes.length} Hinweise`}>
+          <Group tp={tp} title={r.ruleset.document ? 'Hinweise aus der Broschüre' : 'Hinweise zur Sportart'} keys={[]} defaultOpen={false} summary={`${notes.length} Hinweise`}>
             <ul className="space-y-1.5 text-sm text-ink-2">
               {notes.map((n, i) => (
                 <li key={i} className="flex gap-2.5">
@@ -825,7 +873,7 @@ export function StepTeams() {
 
   return (
     <>
-      <StepHead title="Sportarten, Klassen und Teams" lead="Trage die Mannschaften ein, wähle den Spielmodus und prüfe die Regelwerte. Was die Broschüre offen lässt, ist markiert und lässt sich anpassen." />
+      <StepHead title="Sportarten, Klassen und Teams" lead="Trage die Mannschaften ein, wähle Regeln und Spielmodus und prüfe die Werte. Alles lässt sich an deine Ausschreibung anpassen; Vorlagen wie Jugend trainiert für Olympia bringen ihre Werte mit." />
 
       <Tabs plans={plans} active={tp} />
 

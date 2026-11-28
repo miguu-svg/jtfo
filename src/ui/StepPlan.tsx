@@ -172,7 +172,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
                       <span className="num font-semibold" style={{ color: s.fits ? 'var(--ok)' : 'var(--ink)' }}>
                         {s.effect}
                       </span>
-                      <span className={`chip ${s.deviates ? 'chip-check' : 'chip-src'}`}>{s.deviates ? 'ändert einen Broschürenwert' : 'ohne Regeländerung'}</span>
+                      <span className={`chip ${s.deviates ? 'chip-check' : 'chip-src'}`}>{s.deviates ? 'ändert einen Wert der Vorlage' : 'ohne Regeländerung'}</span>
                     </p>
                   </div>
                   <button

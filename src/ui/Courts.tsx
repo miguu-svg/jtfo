@@ -3,7 +3,7 @@
  * Reines SVG ohne Abhängigkeit zu anderen UI-Bausteinen; alle Farben kommen aus den Tokens.
  *
  * Maße: Handball, Basketball, Badminton, Fußball nach den Regeln der Fachverbände;
- * Volleyball-Kleinfelder und Zweifelderball nach der Schulsportbroschüre 2026/27 (2.17, 2.18).
+ * Volleyball-Kleinfelder und Zweifelderball wie in der JTFO-Vorlage (Schulsportbroschüre 2026/27, 2.17, 2.18).
  */
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import type { Gender, SportId } from '../engine/types';
@@ -114,11 +114,11 @@ export function courtSpec(sport: SportId, classId?: string, gender?: Gender): Co
     case 'badminton':
       return { ...base, dims: '13,40 x 6,10 m', players: 2, label: 'Badmintonfeld', note: 'Gezeichnet ist das Doppelfeld; im Einzel gelten die inneren Seitenlinien.' };
     case 'zweifelderball':
-      return { ...base, dims: '2 x 7 m lang, 9 m breit', players: 10, label: 'Zweifelderballfeld', note: 'Feldgröße laut Broschüre. Die Strohpuppe beginnt hinter der gegnerischen Grundlinie.' };
+      return { ...base, dims: '2 x 7 m lang, 9 m breit', players: 10, label: 'Zweifelderballfeld', note: 'Übliche Feldgröße. Die Strohpuppe beginnt hinter der gegnerischen Grundlinie.' };
     case 'volley3':
-      return { ...base, dims: '6 x 6 m', players: 3, label: 'Kleinfeld 3 gegen 3', note: 'Feldgröße laut Broschüre, gezeichnet als zwei Hälften mit Netz.' };
+      return { ...base, dims: '6 x 6 m', players: 3, label: 'Kleinfeld 3 gegen 3', note: 'Kleinfeld für Nachwuchsvolleyball, gezeichnet als zwei Hälften mit Netz.' };
     case 'volley4':
-      return { ...base, dims: '7 x 7 m', players: 4, label: 'Kleinfeld 4 gegen 4', note: 'Feldgröße laut Broschüre, gezeichnet als zwei Hälften mit Netz.' };
+      return { ...base, dims: '7 x 7 m', players: 4, label: 'Kleinfeld 4 gegen 4', note: 'Kleinfeld für Nachwuchsvolleyball, gezeichnet als zwei Hälften mit Netz.' };
     case 'volley6':
       return { ...base, dims: '18 x 9 m', players: 6, label: 'Volleyballfeld' };
     case 'fussballGross':

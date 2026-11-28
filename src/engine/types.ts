@@ -1,8 +1,9 @@
 /**
- * Gemeinsames Datenmodell des JTFO-Turnierplaners.
+ * Gemeinsames Datenmodell von „Spielstand – Der Turnierplaner".
  *
  * Schichten:
- *   rules/      Regelmodule je Sportart (Werte + Herkunft aus der Schulsportbroschüre 2026/27)
+ *   rules/      Regelwerke (allgemeiner Standard, Vorlagen wie Jugend trainiert für Olympia)
+ *               mit Regelmodulen je Sportart (Werte + Herkunft)
  *   formats.ts  Spielmodus -> Turnierstruktur (Staffeln, Spiele, Platzierungen)
  *   scheduler   Mehr-Turnier-Belegung der Halle (Felder x Zeit)
  *   smartcheck  Prüfungen + durchgerechnete Optimierungsvorschläge
@@ -10,7 +11,11 @@
  */
 
 export type SportId = 'badminton' | 'basketball' | 'handball' | 'zweifelderball' | 'fussball' | 'volleyball';
-export type Gender = 'm' | 'w' | 'mixed';
+/** Wettbewerb: 'open' = ohne Angabe (z. B. bei freien Turnieren). */
+export type Gender = 'm' | 'w' | 'mixed' | 'open';
+
+/** Regelwerk, nach dem ein Turnier gespielt wird. */
+export type RulesetId = 'standard' | 'jtfo-bb-2026';
 
 /** Wie ein Ergebnis erfasst wird. */
 export type ScoringType =
@@ -69,8 +74,12 @@ export interface RuleParams {
 export type ParamKey = keyof RuleParams;
 
 export interface ParamMeta {
-  /** 'broschuere': Wert steht so in der Schulsportbroschüre. 'pruefbar': Standardwert, vor Ort prüfen. */
-  source: 'broschuere' | 'pruefbar';
+  /**
+   * 'standard':   üblicher Wert des allgemeinen Regelwerks, frei anpassbar.
+   * 'broschuere': Wert steht so in der Ausschreibung der Vorlage (bei JTFO: Schulsportbroschüre).
+   * 'pruefbar':   die Vorlage legt nichts fest; Standardwert, vor Ort prüfen.
+   */
+  source: 'standard' | 'broschuere' | 'pruefbar';
   /** Fundstelle, z. B. "2.8 Spielmodus". */
   ref?: string;
   note?: string;
@@ -97,7 +106,7 @@ export interface LevelDef {
 export interface SportModule {
   id: SportId;
   name: string;
-  /** Abschnitt und Seite der Schulsportbroschüre 2026/27. */
+  /** Abschnitt und Seite in der Ausschreibung der Vorlage ('' / 0 im allgemeinen Regelwerk). */
   section: string;
   page: number;
   scoring: ScoringType;
@@ -124,10 +133,47 @@ export interface Deviation {
   to: string;
 }
 
+/** Rahmen einer Ausschreibung: Zeiten des Tages und Regel für Staffeln. */
+export interface RulesetFrame {
+  arrival: string;
+  briefing: string;
+  opening: string;
+  firstMatch: string;
+  end: string;
+  /** Ab so vielen Mannschaften zwei Staffeln mit Halbfinals. */
+  groupsFrom: number;
+  note: string;
+}
+
+/** Ein Regelwerk: Sportarten mit Werten, Klassen und Herkunft. Neue Regelwerke sind eine weitere Datei. */
+export interface Ruleset {
+  id: RulesetId;
+  /** Kurzname in Auswahllisten: "Allgemein", "Jugend trainiert für Olympia". */
+  name: string;
+  /** Langform mit Geltungsbereich: "Jugend trainiert für Olympia & Paralympics, Brandenburg 2026/27". */
+  long: string;
+  /** Ein Satz für Auswahl und Hinweise. */
+  description: string;
+  /** Fußzeile der PDFs und Hinweis unter Tabellen: "Wertung nach …". */
+  basis: string;
+  /** Quelldokument der Vorlage; fehlt beim allgemeinen Regelwerk. */
+  document?: { title: string; short: string; url: string; asOf: string };
+  /** Klassen sind nur Vorschläge (Freitext); sonst Auswahl aus der Ausschreibung. */
+  freeClasses: boolean;
+  /** Vorschläge für die Klasse bei freien Klassen. */
+  classSuggestions: string[];
+  /** Rahmenzeitplan der Ausschreibung, falls es einen gibt. */
+  frame?: RulesetFrame;
+  /** Ab so vielen Mannschaften schlägt der automatische Spielmodus zwei Staffeln vor. */
+  groupsFrom: number;
+  sports: Record<SportId, SportModule>;
+}
+
 export interface ResolvedRules {
+  ruleset: Ruleset;
   sport: SportModule;
   cls: ClassDef | null;
-  /** true, wenn die Klasse so nicht in der Broschüre ausgeschrieben ist. */
+  /** true, wenn die Klasse so nicht in der Ausschreibung steht (bei freien Klassen immer). */
   customClass: boolean;
   params: RuleParams;
   meta: Record<ParamKey, ParamMeta>;
@@ -161,8 +207,10 @@ export type ResolvedFormatId = Exclude<FormatId, 'auto'>;
 
 export interface TournamentCfg {
   id: string;
+  /** Regelwerk; fehlt es (ältere Stände), gilt 'jtfo-bb-2026'. */
+  ruleset?: RulesetId;
   sport: SportId;
-  /** Klasse aus dem Regelmodul ("U14") oder frei benannt ("U12"). */
+  /** Klasse aus dem Regelmodul ("U14") oder frei benannt ("Herren"). */
   classId: string;
   gender: Gender;
   teams: string[];

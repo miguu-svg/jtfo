@@ -4,9 +4,9 @@ import type { Resolved } from '../engine/plan';
 import { planTournaments, resolvePlan } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
 import { smartCheck } from '../engine/smartcheck';
-import { DEFAULT_PDF, DEFAULT_PLAN, MAX_TOURNAMENTS, courtNames, defaultState, newTournament, placeholderTeams } from '../engine/presets';
+import { DEFAULT_PDF, DEFAULT_PLAN, MAX_TOURNAMENTS, courtNames, defaultState, newTournament, placeholderTeams, withRulesets } from '../engine/presets';
 import { MAX_TEAMS, MIN_TEAMS } from '../engine/formats';
-import { SPORTS } from '../engine/rules';
+import { DEFAULT_RULESET, gendersFor, resolveRules, rulesetOf } from '../engine/rules';
 import { markDataChange, notifyHistory } from '../ui/uiState';
 
 const STORAGE_KEY = 'jtfo-turnierplaner:v1';
@@ -62,6 +62,7 @@ interface Stamped {
 }
 
 const TOURNAMENT_LABELS: Record<string, string> = {
+  ruleset: 'Regelwerk',
   sport: 'Sportart',
   classId: 'Wettkampfklasse',
   gender: 'Wettbewerb',
@@ -209,11 +210,16 @@ function reduce(s: AppState, a: Action): AppState {
     }
     case 'addTournament': {
       if (s.tournaments.length >= MAX_TOURNAMENTS) return s;
+      // Das neue Turnier übernimmt Regelwerk, Sportart und Klasse des letzten; beim Wettbewerb ist das andere Geschlecht naheliegend.
       const last = s.tournaments[s.tournaments.length - 1];
-      const sport = last?.sport ?? 'handball';
-      const cls = SPORTS[sport].classes[0];
-      const gender = last && cls.genders.includes(last.gender === 'm' ? 'w' : 'm') ? (last.gender === 'm' ? 'w' : 'm') : cls.genders[0];
-      return { ...s, tournaments: [...s.tournaments, newTournament(sport, last?.classId ?? cls.id, gender, 4)] };
+      const ruleset = last?.ruleset ?? DEFAULT_RULESET;
+      const sport = last?.sport ?? 'fussball';
+      const rs = rulesetOf(ruleset);
+      const classId = last?.classId ?? (rs.freeClasses ? 'Offen' : rs.sports[sport].classes[0].id);
+      const allowed = gendersFor(resolveRules(sport, classId, {}, rs.id));
+      const flip = last?.gender === 'm' ? 'w' : last?.gender === 'w' ? 'm' : last?.gender;
+      const gender = flip && allowed.includes(flip) ? flip : allowed[0];
+      return { ...s, tournaments: [...s.tournaments, newTournament(sport, classId, gender, 4, { ruleset: rs.id })] };
     }
     case 'removeTournament': {
       const manual = { ...s.manual };
@@ -227,25 +233,28 @@ function reduce(s: AppState, a: Action): AppState {
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
+        const rs = rulesetOf(next.ruleset);
+        if (a.patch.ruleset && a.patch.ruleset !== t.ruleset) {
+          // anderes Regelwerk: andere Werte und Klassen; die Ergebnisform der Sportart bleibt gleich
+          next.overrides = {};
+          if (!rs.freeClasses) {
+            const mod = rs.sports[next.sport];
+            if (!mod.classes.some((c) => c.id === next.classId)) next.classId = mod.classes[0].id;
+          }
+        }
         if (a.patch.sport && a.patch.sport !== t.sport) {
           // andere Sportart: andere Ergebnisform, andere Regeln, andere Klassen
-          const mod = SPORTS[a.patch.sport];
-          const cls = mod.classes.find((c) => c.id === next.classId) ?? null;
+          const mod = rs.sports[a.patch.sport];
           next.overrides = {};
-          if (cls && !cls.genders.includes(next.gender)) next.gender = cls.genders[0];
-          if (!cls && mod.classes.length === 1) {
-            next.classId = mod.classes[0].id;
-            next.gender = mod.classes[0].genders[0];
-          }
+          if (!rs.freeClasses && !mod.classes.some((c) => c.id === next.classId) && mod.classes.length === 1) next.classId = mod.classes[0].id;
           results = dropResults(results, t.id);
           manual = { ...manual };
           delete manual[t.id];
           extras = dropExtras(s, t.id);
         }
-        if (a.patch.classId !== undefined) {
-          const cls = SPORTS[next.sport].classes.find((c) => c.id === next.classId);
-          if (cls && !cls.genders.includes(next.gender)) next.gender = cls.genders[0];
-        }
+        // Wettbewerb passend zur Klasse halten
+        const allowed = gendersFor(resolveRules(next.sport, next.classId, {}, rs.id));
+        if (!allowed.includes(next.gender)) next.gender = allowed[0];
         return next;
       });
       return { ...s, tournaments, results, manual, ...extras };
@@ -345,13 +354,18 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
   return { present: next, past, future: [], lastKey: key, lastAt: at };
 }
 
+/** Gespeicherten Stand auf den aktuellen Aufbau bringen (fehlende Felder, Regelwerk älterer Stände). */
+export function migrateState(s: AppState): AppState {
+  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [] };
+}
+
 function load(): AppState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw) as AppState;
       if (s && s.v === 1 && s.venue && Array.isArray(s.tournaments) && s.tournaments.length > 0) {
-        return { ...s, plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [] };
+        return migrateState(s);
       }
     }
   } catch {

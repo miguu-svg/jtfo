@@ -7,7 +7,7 @@ import { fmtDate } from '../../engine/time';
 import { logoKey } from '../../ui/logos';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { emptyPage, tColor, toursFor } from './common';
+import { emptyPage, programOf, tColor, toursFor } from './common';
 import type { Doc } from './common';
 
 /** data:-URL -> Bytes; null, wenn es keine eingebettete PNG- oder JPEG-Datei ist. */
@@ -96,7 +96,7 @@ export async function drawDoorSigns(doc: Doc): Promise<void> {
       sh.text(winAnsi(tm.tp.label), m + 24, footTop - 31, { size: 24, bold: true, maxW: W - 2 * m - 24, minSize: 14 });
       const sub = [winAnsi(v.hall), tm.core.groups.length > 1 ? staffel(tm.core.groups, tm.core.gn, t) : ''].filter(Boolean).join('  ·  ');
       if (sub) sh.text(sub, m + 24, footTop - 52, { size: 13, color: C.muted, maxW: W - 2 * m - 24 });
-      sh.text('Jugend trainiert für Olympia & Paralympics', W - m, 30, { size: 8, color: C.muted, align: 'r' });
+      sh.text(programOf(doc), W - m, 30, { size: 8, color: C.muted, align: 'r' });
 
       // Schulname: so groß wie möglich, mittig in der freien Fläche
       const areaTop = rowTop - rowH - 6;

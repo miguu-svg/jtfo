@@ -15,7 +15,7 @@ import { coreScoring } from '../engine/rules';
 import { DEFAULT_PDF, DEFAULT_PLAN } from '../engine/presets';
 import { fmtDate, fmtTime } from '../engine/time';
 import type { TournamentPlan } from '../engine/types';
-import { Icon, tColor } from '../ui/kit';
+import { BrandMark, Icon, tColor } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
 import './screen.css';
@@ -117,15 +117,12 @@ const isLive = (v: View, r: PlanRow) => !!v.scores.get(r.m.id)?.live;
 /* Bausteine                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Fünf Bahnen in den Farben der Veranstaltung – dieselbe Marke wie im Planer. */
-function Lanes() {
-  const colors = ['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'];
+/** Bildmarke "Die Tafel" – dieselbe Marke wie im Planer; im dunklen Vollbild mit türkiser Kachel. */
+function Mark() {
   return (
-    <svg className="tv-lanes" viewBox="0 0 40 28" aria-hidden="true">
-      {colors.map((c, i) => (
-        <path key={i} d={`M${6 + i * 7} 26 L${10 + i * 7} 2`} stroke={c} strokeWidth="4.4" strokeLinecap="round" />
-      ))}
-    </svg>
+    <span className="tv-lanes" aria-hidden="true">
+      <BrandMark size={48} className="tv-mark" />
+    </span>
   );
 }
 
@@ -594,7 +591,7 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
       <div className="tv-bg" aria-hidden="true" />
 
       <header className="tv-head">
-        <Lanes />
+        <Mark />
         <div className="tv-title">
           <h1 className="display">{state.venue.title || 'Turnier'}</h1>
           <p>
@@ -685,7 +682,7 @@ function Notice({ title, text, action }: { title: string; text: string; action?:
     <div className="tv tv-notice">
       <div className="tv-bg" aria-hidden="true" />
       <div className="tv-notice-box" role="status">
-        <Lanes />
+        <Mark />
         <h1 className="display">{title}</h1>
         <p>{text}</p>
         {action && (

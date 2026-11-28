@@ -1,6 +1,6 @@
 import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { StoreProvider, useHistory, useStore } from './state/store';
-import { Icon } from './ui/kit';
+import { BrandMark, Icon } from './ui/kit';
 import { StepVenue } from './ui/StepVenue';
 import { StepTeams } from './ui/StepTeams';
 import { StepPlan } from './ui/StepPlan';
@@ -16,18 +16,6 @@ const STEPS = [
   { short: 'Planung', long: 'Planung und Prüfung' },
   { short: 'Vorschau, PDF', long: 'Vorschau und PDF' },
 ];
-
-/** Fünf Bahnen in den olympischen Farben – das Zeichen der App. */
-function Lanes({ size = 26 }: { size?: number }) {
-  const colors = ['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'];
-  return (
-    <span className="inline-flex shrink-0 items-end gap-[3px]" style={{ height: size, transform: 'skewX(-12deg)' }} aria-hidden="true">
-      {colors.map((c, i) => (
-        <span key={i} className="block w-[5px] rounded-full" style={{ height: '100%', background: c }} />
-      ))}
-    </span>
-  );
-}
 
 function StatusPill() {
   const { schedule, plans } = useStore();
@@ -136,10 +124,14 @@ function Shell() {
         <div className="wrap glass glass-bar relative overflow-hidden" style={{ borderRadius: 'var(--r-4)', boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
           <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
-              <Lanes />
+              <BrandMark size={34} />
               <div className="min-w-0">
-                <h1 className="display truncate text-[1.6rem] sm:text-[1.85rem]">Turnierplaner</h1>
-                <p className="-mt-0.5 hidden truncate text-[0.8125rem] text-ink-2 sm:block">Jugend trainiert für Olympia &amp; Paralympics, Schulsportbroschüre 2026/27</p>
+                <h1 className="display truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">
+                  Spielstand<span className="sr-only"> – Der Turnierplaner</span>
+                </h1>
+                <p className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block" aria-hidden="true">
+                  Der Turnierplaner
+                </p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -291,7 +283,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
       <div className="gutter relative flex min-h-[100dvh] items-center justify-center py-10">
         <div className="backdrop" aria-hidden="true" />
         <div className="panel relative z-10 max-w-lg p-7 sm:p-9">
-          <Lanes size={30} />
+          <BrandMark size={40} />
           <h1 className="display mt-5 text-[2.4rem]">Hier ist etwas schiefgegangen.</h1>
           <p className="mt-3 text-ink-2">Die Anzeige konnte nicht aufgebaut werden. Deine Eingaben liegen weiterhin auf diesem Gerät. Lade die Seite neu; hilft das nicht, starte mit dem Beispiel neu.</p>
           <p className="mt-3 rounded-[10px] bg-surface-2 px-3 py-2 text-sm text-ink-3">{this.state.error.message}</p>

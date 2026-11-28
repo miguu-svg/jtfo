@@ -1,6 +1,6 @@
 /** Die Abschnitte der Scroll-Erzählung. Jeder blendet beim Hineinscrollen ein und oben wieder aus. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { SPORTS, SPORT_ORDER, playTimeLabel, pointsLabel, resolveRules } from '../../engine/rules';
+import { SPORT_ORDER, playTimeLabel, pointsLabel, resolveRules, sportsOf } from '../../engine/rules';
 import { fmtDur, fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
 import { resultText, teamName } from '../../engine/plan';
@@ -96,7 +96,7 @@ export function RulesSection() {
   const sports = useMemo(
     () =>
       SPORT_ORDER.map((id) => {
-        const mod = SPORTS[id];
+        const mod = sportsOf()[id];
         const rules = resolveRules(id, mod.classes[0]?.id ?? '');
         return { id, mod, time: playTimeLabel(rules), points: pointsLabel(rules), crit: rules.params.tiebreakers.length };
       }),
@@ -138,7 +138,7 @@ export function RulesSection() {
             </li>
           ))}
         </ul>
-        <p className="lp-note">Gezeigt sind die Standardwerte für die jüngste Altersklasse.</p>
+        <p className="lp-note">Gezeigt sind die Werte der allgemeinen Vorlage.</p>
       </div>
     </section>
   );

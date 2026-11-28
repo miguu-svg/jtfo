@@ -8,7 +8,7 @@ import { planTournaments, resolvePlan, resultText, runningText, teamName, type R
 import { buildSchedule } from '../engine/scheduler';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
-import { coreScoring } from '../engine/rules';
+import { basisOf, coreScoring } from '../engine/rules';
 import { fmtDate, fmtTime } from '../engine/time';
 import { Bib, Icon, Segmented, Select, tColor, type Option } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
@@ -348,7 +348,7 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
           {announce}
         </p>
 
-        <p className="mt-6 text-center text-sm text-ink-3">Wertung nach der Schulsportbroschüre Brandenburg 2026/27. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
+        <p className="mt-6 text-center text-sm text-ink-3">{basisOf(view.plans.map((tp) => tp.rules)).footer}. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
       </div>
     </div>
   );

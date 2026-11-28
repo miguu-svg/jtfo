@@ -5,19 +5,18 @@ import type { AppState, MatchDef, RawResult, TournamentCfg, TournamentPlan } fro
 import type { CoreTournament, Resolved } from './core/standings-core';
 import { jtNorm, jtRefLabel, jtResolve } from './core/standings-core.js';
 import { buildStructure } from './formats';
-import { GENDER_LABEL, GENDER_SHORT, coreScoring, rulesFor } from './rules';
+import { coreScoring, rulesFor, tournamentLabel, tournamentShort } from './rules';
 
 export function planTournament(cfg: TournamentCfg, index: number): TournamentPlan {
   const rules = rulesFor(cfg);
   const structure = buildStructure(cfg.id, cfg.teams.length, cfg.format, cfg.place3, cfg.placement);
-  const cls = cfg.classId.trim() || 'offen';
   return {
     cfg,
     index,
     rules,
     structure,
-    label: `${rules.sport.name} ${cls} ${GENDER_LABEL[cfg.gender]}`,
-    short: `${cls} ${GENDER_SHORT[cfg.gender]}`,
+    label: tournamentLabel(rules.sport.name, cfg.classId, cfg.gender),
+    short: tournamentShort(cfg.classId, cfg.gender, rules.sport.name),
   };
 }
 

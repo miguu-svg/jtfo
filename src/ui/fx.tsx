@@ -131,10 +131,11 @@ export function CountUp({ value, format = (n) => String(Math.round(n)), duration
 }
 
 /* ------------------------------------------------------------------ */
-/* Konfetti: einmal, kurz, in den fünf Farben                          */
+/* Konfetti: einmal, kurz, in den Markenfarben                         */
 /* ------------------------------------------------------------------ */
 
-const CONFETTI = ['#0081c8', '#fcb131', '#00a651', '#ee334e', '#f1f4f9'];
+// Anstoß, Türkis, Kreide – keine Farbreihe eines Verbands oder Wettbewerbs
+const CONFETTI = ['#ffb224', '#ffd27a', '#22ddbe', '#00756a', '#f1f4f6'];
 
 export function confetti(origin?: Element | null) {
   if (typeof document === 'undefined' || reducedMotion()) return;
