@@ -4,11 +4,10 @@
  * aus den Beispielen gerechnet.
  */
 import { useEffect, useRef, useState } from 'react';
-import { BROCHURE } from '../engine/rules';
 import { Icon } from './kit';
 import { Film, type FilmHandle } from './landing/Film';
 import { KineticTitle, reducedMotion, useScrollProgress } from './landing/motion';
-import { Lanes } from './landing/parts';
+import { BrandMark } from './landing/parts';
 import { CheckSection, HallSection, LiveSection, PrintSection, ResultsSection, RulesSection } from './landing/sections';
 import './landing/landing.css';
 
@@ -21,7 +20,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
   // Seitentitel nur für diese Seite
   useEffect(() => {
     const prev = document.title;
-    document.title = 'Turnierplaner für Jugend trainiert für Olympia & Paralympics';
+    document.title = 'Spielstand – Der Turnierplaner';
     return () => {
       document.title = prev;
     };
@@ -69,10 +68,13 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: smooth() });
           }}
-          aria-label="Turnierplaner, zum Seitenanfang"
+          aria-label="Spielstand – Der Turnierplaner, zum Seitenanfang"
         >
-          <Lanes size={24} />
-          <span className="display">Turnierplaner</span>
+          <BrandMark size={32} />
+          <span className="lp-wordmark">
+            <span className="display">Spielstand</span>
+            <span className="lp-wordmark-sub">Der Turnierplaner</span>
+          </span>
         </a>
         <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}>
           Planer öffnen
@@ -83,9 +85,9 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
         <section ref={hero} className="lp-hero" aria-labelledby="lp-hero-title">
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-text">
-              <p className="lp-kicker">Jugend trainiert für Olympia &amp; Paralympics</p>
+              <p className="lp-kicker">Für Vereine, Schulen, Betriebs- und Freizeitturniere</p>
               <KineticTitle as="h1" id="lp-hero-title" className="lp-hero-title" text={'Der ganze Turniertag.\nEin Plan.'} />
-              <p className="lp-lede">Bis zu vier Turniere in einer Halle: Der Turnierplaner rechnet Zeitplan, Tabellen und Platzierungen nach der {BROCHURE.short} und bringt die Ergebnisse live aufs Handy.</p>
+              <p className="lp-lede">Turniere anlegen, planen und leiten: Spielstand verteilt bis zu vier Turniere auf deine Felder, rechnet Tabellen und Platzierungen und bringt jeden Spielstand live aufs Handy und auf den großen Bildschirm.</p>
               <div className="lp-cta">
                 <button type="button" className="btn btn-primary" onClick={onOpen}>
                   Planer öffnen
@@ -130,7 +132,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
               <li>
                 <Icon name="flag" size={20} />
                 <span>
-                  <b>Sechs Sportarten.</b> Badminton, Basketball, Handball, Zweifelderball, Fußball und Volleyball mit den Werten der Broschüre.
+                  <b>Sechs Sportarten.</b> Badminton, Basketball, Handball, Zweifelderball, Fußball und Volleyball, jede mit eigenen Regeln und Spielmodi.
                 </span>
               </li>
             </ul>
@@ -146,8 +148,8 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
             </div>
           </div>
           <footer className="lp-wrap lp-foot">
-            <span>Schulnamen, Ergebnisse und Zeiten auf dieser Seite sind Beispieldaten.</span>
-            <span>Wertung nach {BROCHURE.short}.</span>
+            <span>Mannschaften, Ergebnisse und Zeiten auf dieser Seite sind Beispieldaten.</span>
+            <span>Spielstand – Der Turnierplaner</span>
           </footer>
         </section>
       </main>

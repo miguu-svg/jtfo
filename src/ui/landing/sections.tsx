@@ -1,14 +1,15 @@
 /** Die Abschnitte der Scroll-Erzählung. Jeder blendet beim Hineinscrollen ein und oben wieder aus. */
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BROCHURE, SPORTS, SPORT_ORDER, playTimeLabel, pointsLabel, resolveRules } from '../../engine/rules';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { SPORTS, SPORT_ORDER, playTimeLabel, pointsLabel, resolveRules } from '../../engine/rules';
 import { fmtDur, fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
 import { resultText, teamName } from '../../engine/plan';
-import { Bib, Icon } from '../kit';
+import { Icon } from '../kit';
 import { Court, CourtGlyph } from '../Courts';
 import { Qr } from '../../live/Qr';
+import { FlipScore } from '../../live/ticker';
 import { KineticTitle, reducedMotion, useScrollProgress } from './motion';
-import { MiniTimeline, PaperFan, Phone, RankTable } from './parts';
+import { MiniTimeline, PaperFan, Phone, RankTable, Shirt } from './parts';
 import { basket, basketSteps, conflict, volley } from './sample';
 
 const at = (a: number, d?: number): CSSProperties => ({ '--a': a, ...(d ? { '--d': d } : {}) }) as CSSProperties;
@@ -53,7 +54,7 @@ export function HallSection() {
                 const w = v.schedule.windows[tp.cfg.id];
                 return (
                   <li key={tp.cfg.id} className="lpk lp-slot" style={at(0.08 + i * 0.17, 0.1)}>
-                    <Bib index={tp.index} size={30} label={`Turnier ${i + 1}`} />
+                    <Shirt index={tp.index} size={30} label={`Turnier ${i + 1}`} />
                     <span className="min-w-0 flex-1">
                       <b className="block truncate">{tp.label}</b>
                       <span className="block truncate text-sm text-ink-2">
@@ -97,18 +98,15 @@ export function RulesSection() {
       SPORT_ORDER.map((id) => {
         const mod = SPORTS[id];
         const rules = resolveRules(id, mod.classes[0]?.id ?? '');
-        const open = Object.values(mod.meta).filter((m) => m && m.source === 'pruefbar').length;
-        return { id, mod, time: playTimeLabel(rules), points: pointsLabel(rules), open };
+        return { id, mod, time: playTimeLabel(rules), points: pointsLabel(rules), crit: rules.params.tiebreakers.length };
       }),
     [],
   );
   return (
     <section ref={ref} className="lp-section lp-fade" aria-labelledby="lp-rules-title">
       <div className="lp-wrap">
-        <Copy kicker="Schritt 2" id="lp-rules-title" title={'Die Regeln stehen\nschon drin.'}>
-          <p>
-            Spielzeiten, Punkte und die Reihenfolge bei Gleichstand kommen aus der {BROCHURE.short}. Was die Broschüre offen lässt, ist als <span className="chip chip-check align-middle">vor Ort prüfen</span> markiert und lässt sich je Turnier anpassen.
-          </p>
+        <Copy kicker="Schritt 2" id="lp-rules-title" title={'Regeln je Sportart\nund Vorlagen.'}>
+          <p>Spielzeit, Punkte und die Reihenfolge bei Gleichstand stellst du je Turnier ein, Gruppen, Halbfinale und Platzierungsspiele inklusive. Vorlagen nehmen dir die Grundeinstellung ab, zum Beispiel „Jugend trainiert für Olympia (Brandenburg 2026/27)" mit den Werten der Schulsportbroschüre.</p>
         </Copy>
         <ul className="lp-sports">
           {sports.map((s, i) => (
@@ -126,14 +124,21 @@ export function RulesSection() {
                   <dt>Punkte</dt>
                   <dd>{s.points}</dd>
                 </div>
+                <div>
+                  <dt>Gleichstand</dt>
+                  <dd>{s.crit} Kriterien in fester Reihenfolge</dd>
+                </div>
               </dl>
               <p className="lp-sport-foot">
-                <span className="chip chip-src">Broschüre {s.mod.section}</span>
-                {s.open > 0 && <span className="chip chip-check">{s.open === 1 ? '1 Wert' : `${s.open} Werte`} vor Ort prüfen</span>}
+                <span className="chip chip-src">
+                  <Icon name="reset" size={12} />
+                  alles einstellbar
+                </span>
               </p>
             </li>
           ))}
         </ul>
+        <p className="lp-note">Gezeigt sind die Standardwerte für die jüngste Altersklasse.</p>
       </div>
     </section>
   );
@@ -236,7 +241,7 @@ export function ResultsSection() {
         <div className="lp-wrap lp-grid">
           <Copy kicker="Schritt 4" id="lp-results-title" title={'Ergebnis rein.\nTabelle steht.'}>
             <p>
-              Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Endplatzierung neu, nach den Wertungskriterien der Broschüre in ihrer Reihenfolge. <span className="lp-more">Derselbe Rechenkern steckt im ausfüllbaren PDF.</span>
+              Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Endplatzierung neu, nach der eingestellten Wertungsreihenfolge. <span className="lp-more">Derselbe Rechenkern steckt im ausfüllbaren PDF.</span>
             </p>
           </Copy>
           <div className="panel lp-card lp-results-card">
@@ -287,6 +292,93 @@ export function ResultsSection() {
 
 /* ---------------------------------------------------------------- Live für alle */
 
+/** Kleiner Live-Ticker: Solange er zu sehen ist, fällt alle paar Sekunden ein Korb. */
+function TickerDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { after, row, ti, g, base } = useMemo(() => {
+    const steps = basketSteps();
+    // ein Gruppenspiel, dessen Ergebnis die Tabelle umstellt
+    for (let k = 1; k < steps.length; k++) {
+      const r = steps[k].rows[k - 1];
+      const t = r.tp.index;
+      for (let gi = 0; gi < steps[k].resolved[t].tables.length; gi++) {
+        const now = steps[k].resolved[t].tables[gi].map((x) => x.t).join();
+        const was = steps[k - 1].resolved[t].tables[gi].map((x) => x.t).join();
+        if (now !== was && steps[k - 1].resolved[t].tables[gi].some((x) => x.sp > 0) && r.m.phase !== 'ko') return { after: steps[k], row: r, ti: t, g: gi, base: steps[k - 1] };
+      }
+    }
+    const k = 1;
+    return { after: steps[k], row: steps[k].rows[0], ti: steps[k].rows[0].tp.index, g: 0, base: steps[0] };
+  }, []);
+  const raw = after.state.results[row.m.id] ?? [];
+  const aWins = Number(raw[0] ?? 0) > Number(raw[1] ?? 0);
+  const lo = Math.min(Number(raw[0] ?? 0), Number(raw[1] ?? 0));
+  // Ablauf: gleichauf, Korb, Ausgleich, Korb – die Tabelle steht immer zum Stand passend
+  const frames = useMemo(
+    () => [
+      { a: lo - 2, b: lo - 2, lead: false },
+      { a: aWins ? lo : lo - 2, b: aWins ? lo - 2 : lo, lead: true },
+      { a: lo, b: lo, lead: false },
+      { a: aWins ? lo + 2 : lo, b: aWins ? lo : lo + 2, lead: true },
+    ],
+    [aWins, lo],
+  );
+  const [i, setI] = useState(() => (reducedMotion() ? frames.length - 1 : 0));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion() || typeof IntersectionObserver === 'undefined') return;
+    let timer = 0;
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(timer);
+      if (e.isIntersecting) timer = window.setInterval(() => setI((x) => (x + 1) % frames.length), 2400);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [frames.length]);
+  const f = frames[i];
+  const tp = after.plans[ti];
+  const table = (f.lead ? after : base).resolved[ti].tables[g];
+  const order = new Map(table.map((r, pos) => [r.t, pos]));
+  const teams = [...table].sort((x, y) => x.t - y.t);
+  const scored = i > 0 && (frames[i].a !== frames[i - 1].a || frames[i].b !== frames[i - 1].b);
+  return (
+    <div ref={ref} className="lp-ticker" aria-hidden="true">
+      <div className={`lps-tick ${scored ? 'is-hit' : ''}`} key={scored ? `h${i}` : 'h'}>
+        <div className="lps-tick-head">
+          <span className="lps-tick-dot" />
+          Läuft · {row.courtLabel}
+          {scored && <span className="lps-tick-badge">Korb</span>}
+        </div>
+        <div className="lps-tick-pair">
+          <span>{shortTeam(row.pair.a)}</span>
+          <b className="display num">
+            <FlipScore text={`${Math.max(0, f.a)}:${Math.max(0, f.b)}`} />
+          </b>
+          <span>{shortTeam(row.pair.b)}</span>
+        </div>
+      </div>
+      <div className="lps-ltab" style={{ '--rows': teams.length } as CSSProperties}>
+        <div className="lps-ltab-head">
+          <b>Live-Tabelle</b>
+          <span>{tp.structure.groups.length > 1 ? tp.structure.groupNames[g] : tp.short}</span>
+        </div>
+        <div className="lps-ltab-rows">
+          {teams.map((r) => (
+            <div key={r.t} className="lps-ltab-row" style={{ '--pos': order.get(r.t) ?? 0 } as CSSProperties}>
+              <span className="display">{(order.get(r.t) ?? 0) + 1}</span>
+              <span className="lps-ltab-name">{shortTeam(teamName(tp, r.t))}</span>
+              <b className="display num">{r.pts}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function LiveSection() {
   const ref = useRef<HTMLElement>(null);
   useScrollProgress(ref, { mode: 'pass' });
@@ -300,13 +392,22 @@ export function LiveSection() {
           <p>Schalte in Schritt 4 den Live-Modus ein. Ein Code verbindet Handys, den großen Bildschirm und die Helferinnen und Helfer an den Feldern mit deinem Plan.</p>
         </Copy>
         <ul className="lp-live">
+          <li className="panel lp-live-card lp-live-wide lpk lpk-drop" style={at(0.12, 0.1)}>
+            <div className="lp-live-art lp-live-ticker">
+              <TickerDemo />
+            </div>
+            <div>
+              <h3 className="panel-h">Live-Ticker</h3>
+              <p>Fällt ein Tor oder Korb, klappt die Ziffer um und das Spiel leuchtet kurz auf. Die Tabelle rechnet laufende Spiele mit ein und sortiert sich sichtbar neu, auf dem Handy wie auf dem großen Bildschirm.</p>
+            </div>
+          </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.14, 0.1)}>
             <div className="lp-live-art lp-live-qr" aria-hidden="true">
               <Qr value="https://example.org/?live=BE1SP1" size={112} label="" />
               <Phone sample={s} count={3} />
             </div>
             <h3 className="panel-h">QR-Code fürs Handy</h3>
-            <p>Zuschauer und Mannschaften scannen den Aushang und sehen laufende Spiele, Ergebnisse und Tabellen. Ohne Anmeldung, ohne App.</p>
+            <p>Zuschauer und Mannschaften scannen den Aushang und sehen laufende Spiele, Ergebnisse und Tabellen. Ohne Anmeldung, ohne App, mit „Meine Mannschaft" als Filter.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.18, 0.1)}>
             <div className="lp-live-art lp-live-screen" aria-hidden="true">
@@ -324,7 +425,7 @@ export function LiveSection() {
               </span>
             </div>
             <h3 className="panel-h">Vollbild für Beamer und Fernseher</h3>
-            <p>Spielstände, Spieltag und Tabellen groß und aus der Entfernung lesbar. Auf dem zweiten Bildschirm am Laptop oder auf einem eigenen Gerät.</p>
+            <p>Links je Feld das laufende Spiel mit großem Stand, rechts im Wechsel Tabellen, Finalrunde, Spieltag und letzte Ergebnisse. Als zweiter Bildschirm am Laptop, auch ohne Netz, oder auf einem eigenen Gerät.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.22, 0.1)}>
             <div className="lp-live-art lp-live-helper" aria-hidden="true">
@@ -343,7 +444,7 @@ export function LiveSection() {
               </span>
             </div>
             <h3 className="panel-h">Spielstände direkt vom Feld</h3>
-            <p>Helferinnen und Helfer öffnen einen Link, geben die PIN ein und melden Zwischenstand und Endstand ihres Feldes. Das Ergebnis landet in deinem Plan.</p>
+            <p>Helferinnen und Helfer öffnen einen Link, geben die PIN ein und melden Zwischen- und Endstände ihres Feldes. Sie sehen, ob die Meldung angekommen ist; das Ergebnis landet in deinem Plan.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.26, 0.1)}>
             <div className="lp-live-art lp-live-vote" aria-hidden="true">
@@ -357,7 +458,7 @@ export function LiveSection() {
               </span>
             </div>
             <h3 className="panel-h">Abstimmung per QR-Code</h3>
-            <p>Auf jeder Schiedsrichterkarte steht ein Code: Schule und Rückennummer wählen, fertig. Bei Handball und Fußball zusätzlich für das Tor.</p>
+            <p>Der Code auf jeder Schiedsrichterkarte führt zur Wahl der besten Spielerin oder des besten Spielers: Mannschaft und Rückennummer wählen, fertig. In Sportarten mit Tor auch für Torhüterin oder Torwart.</p>
           </li>
         </ul>
       </div>
@@ -368,10 +469,10 @@ export function LiveSection() {
 /* ---------------------------------------------------------------- Druck */
 
 const DOCS: [string, string][] = [
-  ['Spielplan auf einer A4-Seite', 'Alle Spiele des Tages auf einem Blatt, hoch oder quer.'],
-  ['Schiedsrichterkarten', 'Je Spiel eine Karte mit Paarung, Ergebnisfeldern und Abstimm-Code.'],
-  ['Kabinenschilder mit Schullogo', 'Ein Schild je Mannschaft; Logos lädst du einmal hoch.'],
-  ['Abschlussprotokoll', 'Endplatzierung, Tabellen, alle Ergebnisse und Unterschriften.'],
+  ['Spielplan auf einer A4-Seite', 'Alle Spiele mit Kästchen für das Ergebnis, so groß wie möglich auf ein Blatt eingepasst.'],
+  ['Schiedsrichterkarten', 'Vier Karten je A4-Blatt: Paarung, Ergebnis, Sieger, beste Spieler und der Code zur Abstimmung.'],
+  ['Kabinenschilder mit Logo', 'Je Mannschaft ein Schild im Querformat mit Platz für die Kabinennummer; Logos lädst du einmal hoch.'],
+  ['Abschlussprotokoll', 'Platzierungen, Abschlusstabellen, alle Ergebnisse, Auszeichnungen, Vorkommnisse und Unterschriften.'],
   ['Ausfüllbares PDF', 'Ergebnisse im PDF eintragen, Tabellen und Finalrunde rechnen dort mit.'],
 ];
 

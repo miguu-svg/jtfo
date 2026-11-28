@@ -8,11 +8,12 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
 import { teamName } from '../../engine/plan';
-import { Bib, Icon } from '../kit';
+import { Icon } from '../kit';
 import { Court } from '../Courts';
 import { Qr } from '../../live/Qr';
 import { clamp01, easeOut, reducedMotion } from './motion';
-import { MiniTimeline, PaperFan, Phone } from './parts';
+import { MiniTimeline, PaperFan, Shirt } from './parts';
+import { FlipScore, hitWord } from '../../live/ticker';
 import { basket, basketSteps, conflict } from './sample';
 
 interface SceneDef {
@@ -27,8 +28,8 @@ const SCENES: SceneDef[] = [
   { id: 'plan', title: 'Zeitplan', caption: 'Der Planer verteilt alle Spiele auf die Felder und achtet auf Pausen.', dur: 5 },
   { id: 'check', title: 'Smart-Check', caption: 'Passt der Tag nicht, rechnet er Auswege samt Wirkung vor.', dur: 5.8 },
   { id: 'tabelle', title: 'Ergebnisse', caption: 'Ergebnis eintragen, Tabelle und Finalrunde rechnen sofort mit.', dur: 5.2 },
-  { id: 'live', title: 'Live', caption: 'QR-Code scannen: Der Stand steht auf dem Handy und auf dem Beamer.', dur: 4.8 },
-  { id: 'druck', title: 'Druck', caption: 'Spielplan, Schiedsrichterkarten, Kabinenschilder und Protokoll als PDF.', dur: 4.8 },
+  { id: 'live', title: 'Live-Ticker', caption: 'Korb gefallen: Die Ziffer klappt um, die Tabelle sortiert sich neu – auf jedem Handy, das den QR-Code gescannt hat.', dur: 6 },
+  { id: 'druck', title: 'Druck', caption: 'Spielplan auf einer A4-Seite, Schiedsrichterkarten mit Abstimm-Code, Kabinenschilder mit Logo, Abschlussprotokoll.', dur: 4.8 },
 ];
 const STARTS = SCENES.map((_, i) => SCENES.slice(0, i).reduce((s, x) => s + x.dur, 0));
 const TOTAL = STARTS[STARTS.length - 1] + SCENES[SCENES.length - 1].dur;
@@ -58,7 +59,7 @@ function SceneHall() {
       <ul className="lps-teams">
         {b.plans.map((tp, i) => (
           <li key={tp.cfg.id} className="lpk lpk-drop" style={at(0.4 + i * 0.14, 0.14)}>
-            <Bib index={tp.index} size={26} label={tp.label} />
+            <Shirt index={tp.index} size={26} label={tp.label} />
             <span>
               <b>{tp.label}</b>
               <i>{tp.cfg.teams.length} Mannschaften</i>
@@ -135,10 +136,11 @@ function SceneCheck() {
   );
 }
 
-/** Der erste Schritt, bei dem ein Ergebnis die Reihenfolge einer Staffel ändert. */
-function useTurningPoint() {
+/** Der n-te Schritt (ab 0), bei dem ein Ergebnis die Reihenfolge einer Staffel ändert. */
+function useTurningPoint(nth = 0) {
   return useMemo(() => {
     const steps = basketSteps();
+    let seen = 0;
     for (let k = 1; k < steps.length; k++) {
       const row = steps[k].rows[k - 1];
       const ti = row.tp.index;
@@ -146,12 +148,15 @@ function useTurningPoint() {
       for (let g = 0; g < tables.length; g++) {
         const now = tables[g].map((r) => r.t);
         const was = steps[k - 1].resolved[ti].tables[g].map((r) => r.t);
-        if (now.join() !== was.join() && steps[k - 1].resolved[ti].tables[g].some((r) => r.sp > 0)) return { before: steps[k - 1], after: steps[k], row, ti, g };
+        if (now.join() !== was.join() && steps[k - 1].resolved[ti].tables[g].some((r) => r.sp > 0)) {
+          if (seen === nth) return { before: steps[k - 1], after: steps[k], row, ti, g, k };
+          seen++;
+        }
       }
     }
     const k = Math.min(1, steps.length - 1);
-    return { before: steps[0], after: steps[k], row: steps[k].rows[0], ti: steps[k].rows[0].tp.index, g: 0 };
-  }, []);
+    return { before: steps[0], after: steps[k], row: steps[k].rows[0], ti: steps[k].rows[0].tp.index, g: 0, k };
+  }, [nth]);
 }
 
 function SceneTable({ register }: { register: (p: Painter) => void }) {
@@ -215,24 +220,72 @@ function SceneTable({ register }: { register: (p: Painter) => void }) {
   );
 }
 
-function SceneLive() {
-  const steps = basketSteps();
-  const s = steps[Math.min(4, steps.length - 1)];
+/**
+ * Live-Ticker: Ein Korb fällt, die Ziffer klappt um (FlipScore aus dem echten Ticker),
+ * das Spiel leuchtet auf und die Live-Tabelle sortiert sich neu.
+ */
+function SceneLive({ register }: { register: (p: Painter) => void }) {
+  const { before, after, row, ti, g } = useTurningPoint(1);
+  const [hit, setHit] = useState(false);
+  const hitRef = useRef(false);
+  useEffect(() => {
+    register((s) => {
+      const on = s >= 0.42;
+      if (on !== hitRef.current) {
+        hitRef.current = on;
+        setHit(on);
+      }
+    });
+  }, [register]);
+  const raw = after.state.results[row.m.id] ?? [];
+  const fa = Number(raw[0] ?? 0);
+  const fb = Number(raw[1] ?? 0);
+  const aWins = fa > fb;
+  const lo = Math.min(fa, fb);
+  const pts = row.tp.cfg.sport === 'basketball' ? 2 : 1;
+  // vor dem Treffer gleichauf, danach führt die spätere Siegerin knapp
+  const text = hit ? (aWins ? `${lo + pts}:${lo}` : `${lo}:${lo + pts}`) : `${lo}:${lo}`;
+  const tp = after.plans[ti];
+  const table = (hit ? after : before).resolved[ti].tables[g];
+  const order = new Map(table.map((r, pos) => [r.t, pos]));
+  const teams = [...table].sort((x, y) => x.t - y.t);
   return (
     <div className="lps lps-live">
-      <div className="lps-qr lpk lpk-pop" style={at(0.04, 0.14)}>
+      <div className="lps-qr lpk lpk-pop" style={at(0.02, 0.12)}>
         <Qr value="https://example.org/?live=BE1SP1" size="100%" label="Beispiel für einen QR-Code" />
         <span>Scannen, fertig</span>
       </div>
-      <div className="lpk lpk-slide" style={at(0.3, 0.18)}>
-        <Phone sample={s} count={4} />
+      <div className={`lps-tick lpk lpk-slide ${hit ? 'is-hit' : ''}`} style={at(0.1, 0.14)}>
+        <div className="lps-tick-head">
+          <span className="lps-tick-dot" />
+          Läuft · {row.courtLabel}
+          {hit && <span className="lps-tick-badge">{hitWord(row.tp.cfg.sport)}</span>}
+        </div>
+        <div className="lps-tick-pair">
+          <span>{shortTeam(row.pair.a)}</span>
+          <b className="display num">
+            <FlipScore text={text} />
+          </b>
+          <span>{shortTeam(row.pair.b)}</span>
+        </div>
       </div>
-      <div className="lps-screen lpk lpk-drop" style={at(0.62, 0.16)}>
-        <Icon name="monitor" size={18} />
-        <span>
-          <b>Vollbild</b>
-          für Beamer und Fernseher
-        </span>
+      <div className="lps-ltab lpk lpk-drop" style={{ ...at(0.18, 0.14), '--rows': teams.length } as CSSProperties}>
+        <div className="lps-ltab-head">
+          <b>Live-Tabelle</b>
+          <span>{tp.structure.groups.length > 1 ? tp.structure.groupNames[g] : tp.short}</span>
+        </div>
+        <div className="lps-ltab-rows">
+          {teams.map((r) => {
+            const pos = order.get(r.t) ?? 0;
+            return (
+              <div key={r.t} className="lps-ltab-row" style={{ '--pos': pos } as CSSProperties}>
+                <span className="display">{pos + 1}</span>
+                <span className="lps-ltab-name">{shortTeam(teamName(tp, r.t))}</span>
+                <b className="display num">{r.pts}</b>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -374,12 +427,13 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, handle) {
     p(painted.current > i || reducedMotion() ? 1 : 0);
   }, []);
   const registerTable = useMemo(() => register(3), [register]);
+  const registerLive = useMemo(() => register(4), [register]);
 
-  const body: ReactNode[] = [<SceneHall key="h" />, <ScenePlan key="p" />, <SceneCheck key="c" />, <SceneTable key="t" register={registerTable} />, <SceneLive key="l" />, <ScenePrint key="d" />];
+  const body: ReactNode[] = [<SceneHall key="h" />, <ScenePlan key="p" />, <SceneCheck key="c" />, <SceneTable key="t" register={registerTable} />, <SceneLive key="l" register={registerLive} />, <ScenePrint key="d" />];
   const scene = SCENES[chapter];
 
   return (
-    <div className="lp-film" role="group" aria-roledescription="Erklärfilm" aria-label="Erklärfilm: der Turnierplaner in sechs Szenen">
+    <div className="lp-film" role="group" aria-roledescription="Erklärfilm" aria-label="Erklärfilm: Spielstand in sechs Szenen">
       <div className="lp-film-frame">
         <div ref={stage} className="lp-film-stage">
           {body.map((node, i) => (
