@@ -337,7 +337,7 @@ describe('Erzeugung', () => {
   }
 
   it('übernimmt eingetragene Ergebnisse und rechnet die Anfangswerte vor', async () => {
-    const state = PRESETS[1].build(); // Handball, 6 + 3 Teams
+    const state = (PRESETS.find((p) => p.id === 'handball1') ?? PRESETS[0]).build(); // Handball, 6 + 3 Teams
     const plans = planTournaments(state);
     const { results, manual } = randomResults(plans, 7, 1, false);
     const input: PdfInput = { venue: state.venue, plans, schedule: seqSchedule(state.venue, plans), results, manual };
@@ -413,8 +413,8 @@ describe('JavaScript im PDF rechnet wie die App', () => {
     { name: 'Fußball U13 (DFB-Schul-Cup), 6 Teams', state: () => stateFor('fussball', 'U13', 6, 'auto') },
     { name: 'Volleyball, 6 Teams, Staffeln + Halbfinale', state: () => stateFor('volleyball', 'U16', 6, 'auto', { placement: true }) },
     { name: 'Volleyball, 3 Teams', state: () => stateFor('volleyball', 'U14', 3, 'rr') },
-    { name: 'Vier Turniere gemischt', state: () => PRESETS[2].build() },
-    { name: 'Zwei Sportarten', state: () => PRESETS[3].build() },
+    { name: 'Vier Turniere gemischt', state: () => (PRESETS.find((p) => p.id === 'volley4') ?? PRESETS[0]).build() },
+    { name: 'Zwei Sportarten', state: () => (PRESETS.find((p) => p.id === 'mix') ?? PRESETS[0]).build() },
   ];
 
   for (const c of cases) {

@@ -30,7 +30,7 @@ export function Qr({ value, size = 220, label }: { value: string; size?: number 
   return (
     <svg role="img" aria-label={label} viewBox={`${-quiet} ${-quiet} ${total} ${total}`} width={size} height={size} shapeRendering="crispEdges" style={{ display: 'block', background: '#ffffff', borderRadius: 14, maxWidth: '100%', height: 'auto', aspectRatio: '1 / 1' }}>
       <rect x={-quiet} y={-quiet} width={total} height={total} fill="#ffffff" />
-      <path d={path} fill="#0a0f1a" />
+      <path d={path} fill="#0b1320" />
     </svg>
   );
 }

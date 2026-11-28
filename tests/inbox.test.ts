@@ -10,7 +10,7 @@ import type { AppState } from '../src/engine/types';
 const KEY = '0123456789abcdef0123456789abcdef';
 const OTHER = 'ffffffffffffffffffffffffffffffff';
 const PIN = '482913';
-const base = (): AppState => PRESETS[0].build();
+const base = (): AppState => (PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build();
 const put = (api: ReturnType<typeof createLiveApi>, state: AppState, helperPin: string | null | undefined = PIN, code = 'ABC234') =>
   api.handle('PUT', `/api/live/${code}`, { 'x-live-key': KEY }, JSON.stringify(helperPin === undefined ? { state: toLiveState(state) } : { state: toLiveState(state), helperPin }));
 const post = (api: ReturnType<typeof createLiveApi>, body: unknown, pin?: string, code = 'ABC234') => api.handle('POST', `/api/live/${code}`, pin === undefined ? {} : { 'x-helper-pin': pin }, JSON.stringify(body));

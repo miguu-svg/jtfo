@@ -10,7 +10,7 @@ import type { Vote } from '../../engine/types';
 import type { TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { BROCHURE_FOOT, mark, runTitle, sideNames, toursFor } from './common';
+import { footOf, programOf, mark, runTitle, sideNames, toursFor } from './common';
 import type { Doc } from './common';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -20,7 +20,7 @@ function head(doc: Doc, sh: Sheet): void {
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
   sh.rect(sh.left, top, 54, 5, { fill: C.yellow });
-  sh.text('Jugend trainiert für Olympia & Paralympics', sh.right, top - 16, { size: 7.5, color: C.muted, align: 'r' });
+  sh.text(programOf(doc), sh.right, top - 16, { size: 7.5, color: C.muted, align: 'r' });
   const now = new Date();
   sh.text(`Erstellt am ${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}, ${pad2(now.getHours())}:${pad2(now.getMinutes())} Uhr`, sh.right, top - 26, { size: 7.5, color: C.muted, align: 'r' });
   sh.text('Abschlussprotokoll', sh.left, top - 17, { size: 9, bold: true, color: C.petrol });
@@ -242,5 +242,5 @@ export function drawReport(doc: Doc): void {
     tours.forEach((tm) => tournament(doc, sh, tm));
   }
   closing(sh);
-  sh.finish(`${runTitle(doc.input.venue)}, Abschlussprotokoll`, BROCHURE_FOOT);
+  sh.finish(`${runTitle(doc.input.venue)}, Abschlussprotokoll`, footOf(doc));
 }

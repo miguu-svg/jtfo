@@ -4,7 +4,32 @@
    Bewegung: nur transform und opacity, gesteuert über CSS-Variablen
    (--in, --p, --out vom Scrollen; --s vom Film).
    ===================================================================== */
+/* ---------- Farben der Startseite ----------
+   Marke Türkis (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
+   Orange für „läuft/Live" und Akzente (--lp-live) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
+   Alles andere sind Neutraltöne. Die Variablen zeigen auf die Tokens der App.
+   Die Bausteine des Planers (Knöpfe, Chips, Ticker) lesen --accent und --t1..4; innerhalb der
+   Startseite zeigen diese auf die eigenen Werte. */
 .lp {
+  /* Farben kommen aus den App-Tokens (index.html): Startseite und Planer laufen nie auseinander */
+  --lp-accent: var(--accent);
+  --lp-on-accent: var(--on-accent);
+  --lp-accent-ink: var(--accent-ink);
+  --lp-live: var(--live, var(--hot-ink));
+  --lp-k1: var(--t1);
+  --lp-k2: var(--t2);
+  --lp-k3: var(--t3);
+  --lp-k4: var(--t4);
+  --lp-on-k: var(--on-t);
+}
+.lp {
+  /* Hallenlicht ohne Farbkreis: ein warmer Schimmer, sonst neutral */
+  --glow-blue: color-mix(in srgb, var(--ink) 5%, transparent);
+  --glow-yellow: color-mix(in srgb, var(--lp-accent) 22%, transparent);
+  --glow-green: color-mix(in srgb, var(--lp-live) 8%, transparent);
+  --glow-red: color-mix(in srgb, var(--ink) 3%, transparent);
+  /* Türkis auf Weiß hat nur 1,7:1 – im Hellen bekommen türkise Flächen eine feine Kante */
+  --lp-accent-edge: inset 0 0 0 1px var(--accent-edge, transparent);
   --lp-max: 1320px;
   --lp-pad: clamp(16px, 4vw, 48px);
   position: relative;
@@ -101,10 +126,44 @@
 .lp-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 44px;
-  font-size: 1.6rem;
   color: var(--ink);
+}
+.lp-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.lp-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lp-mark-dark {
+  opacity: 0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lp-mark-dark {
+    opacity: 1;
+  }
+}
+:root[data-theme='dark'] .lp-mark-dark {
+  opacity: 1;
+}
+.lp-wordmark {
+  display: grid;
+  line-height: 1;
+}
+.lp-wordmark .display {
+  font-size: 1.55rem;
+}
+.lp-wordmark-sub {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 /* ---------- Erster Bildschirm ---------- */
@@ -548,12 +607,122 @@
   opacity: var(--e);
 }
 
-/* Szene 5: Live */
+/* Szene 5: Live-Ticker */
 .lps-live {
   display: grid;
-  grid-template-columns: 11em minmax(0, 1fr) minmax(0, 12em);
+  grid-template-columns: 9em minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 1.4em;
+  gap: 1.2em;
+}
+.lps-tick,
+.lps-ltab {
+  min-width: 0;
+  padding: 1em;
+  border: 1px solid var(--line);
+  border-radius: 1.2em;
+  background: var(--surface-1);
+  box-shadow: var(--e1);
+}
+.lps-tick {
+  position: relative;
+  isolation: isolate;
+}
+.lps-tick.is-hit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent-soft);
+  animation: goal-glow 1.1s ease-out 2;
+  opacity: 0;
+}
+.lps-tick-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 1.8em;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lps-tick-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--lp-live);
+}
+.lps-tick-badge {
+  margin-left: auto;
+  padding: 0.15em 0.7em;
+  border-radius: 99px;
+  background: var(--lp-accent);
+  color: var(--lp-on-accent);
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: goal-pop 420ms var(--spring, ease-out) both;
+}
+.lps-tick-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.4em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.lps-tick-pair > span:last-child {
+  text-align: right;
+}
+.lps-tick-pair b {
+  font-size: 3.2em;
+  line-height: 1;
+}
+.lps-ltab-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9em;
+  color: var(--ink-2);
+}
+.lps-ltab-head b {
+  color: var(--ink);
+}
+.lps-ltab-rows {
+  --rh: 2.4em;
+  position: relative;
+  height: calc(var(--rows) * var(--rh));
+}
+.lps-ltab-row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: var(--rh);
+  border-bottom: 1px solid var(--line);
+  transform: translateY(calc(var(--pos) * var(--rh)));
+  transition: transform 0.62s var(--spring-soft);
+}
+.lps-ltab-row > span:first-child {
+  width: 1em;
+  font-size: 1.25em;
+}
+.lps-ltab-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lps-ltab-row b {
+  font-size: 1.3em;
 }
 .lps-qr {
   display: grid;
@@ -601,7 +770,7 @@
   width: 0.6em;
   height: 0.6em;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--lp-live);
 }
 .lp-phone-title {
   margin-left: auto;
@@ -1139,6 +1308,29 @@
 .lp-live-card p {
   color: var(--ink-2);
 }
+/* Der Live-Ticker bekommt die ganze Breite: links die Vorführung, rechts der Text */
+.lp-live-wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 16px 28px;
+}
+.lp-live-wide .lp-live-art {
+  margin: 0;
+}
+.lp-live-art.lp-live-ticker {
+  height: auto;
+  padding: 18px;
+  font-size: clamp(12px, 1.15vw, 16px);
+}
+.lp-ticker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
 .lp-live-art {
   display: flex;
   align-items: center;
@@ -1171,8 +1363,8 @@
   align-items: stretch;
   gap: 4px;
   padding: 18px 24px;
-  background: #060a12;
-  color: #f1f4f9;
+  background: #0b1320;
+  color: #f1f4f6;
 }
 .lp-screen-top {
   display: flex;
@@ -1186,7 +1378,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #fcb131;
+  background: #22ddbe;
 }
 .lp-screen-row {
   display: flex;
@@ -1202,9 +1394,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* die Anzeige ist immer dunkel: Stand in Türkis */
 .lp-screen-row b {
   font-size: 2.6rem;
-  color: #fcb131;
+  color: #22ddbe;
 }
 .lp-live-helper {
   flex-direction: column;
@@ -1343,6 +1536,16 @@
 
 /* ---------- Schmale Fenster ---------- */
 @container (max-width: 560px) {
+  .lps-live {
+    grid-template-columns: 7em minmax(0, 1fr);
+    gap: 0.8em;
+  }
+  .lps-live .lps-ltab {
+    grid-column: 1 / -1;
+  }
+  .lps-tick-pair b {
+    font-size: 2.6em;
+  }
   .lp-film-stage {
     aspect-ratio: 4 / 3.25;
     font-size: 3cqw;
@@ -1462,6 +1665,13 @@
   .lp-live {
     grid-template-columns: minmax(0, 1fr);
   }
+  .lp-live-wide,
+  .lp-ticker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-live-ticker {
+    font-size: 13px;
+  }
   .lp-sport {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
@@ -1546,7 +1756,12 @@
     transition: none;
   }
   .lp-recent li.is-new,
-  .lp-podium {
+  .lp-podium,
+  .lps-tick-badge,
+  .lps-tick.is-hit::before {
     animation: none;
+  }
+  .lps-ltab-row {
+    transition: none;
   }
 }

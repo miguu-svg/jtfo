@@ -45,6 +45,32 @@ const PATHS: Record<string, string> = {
 
 const CIRCLED = new Set(['info', 'alert', 'clock', 'error']);
 
+/**
+ * Bildmarke "Die Tafel": eine Anzeigetafel mit zwei Feldern und dem Doppelpunkt dazwischen (hell Türkis, dunkel Orange).
+ * Farben über --brand-tile/--brand-field/--brand-dot; hell und dunkel stellen die Tokens um.
+ */
+export function BrandMark({ size = 30, className, title }: { size?: number; className?: string; title?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 512 512" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ flexShrink: 0 }}>
+      <rect width="512" height="512" rx="112" fill="var(--brand-tile, #0b1320)" />
+      <rect x="64" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
+      <rect x="316" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
+      {/* unter 24 px kräftigere Punkte, wie im Favicon */}
+      {size < 24 ? (
+        <>
+          <rect x="216" y="154" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
+          <rect x="216" y="278" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
+        </>
+      ) : (
+        <>
+          <rect x="222" y="164" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
+          <rect x="222" y="280" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function Icon({ name, size = 20, className, strokeWidth = 2 }: { name: keyof typeof PATHS | string; size?: number; className?: string; strokeWidth?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
@@ -486,7 +512,8 @@ export function Select<T extends string>({ id, label, value, options, onChange, 
 export function SourceChip({ meta, changed }: { meta: ParamMeta; changed?: boolean }) {
   if (changed) return <span className="chip chip-changed">geändert</span>;
   if (meta.source === 'broschuere') return <span className="chip chip-src">Broschüre {meta.ref ?? ''}</span>;
-  return <span className="chip chip-check">vor Ort prüfen</span>;
+  if (meta.source === 'pruefbar') return <span className="chip chip-check">vor Ort prüfen</span>;
+  return <span className="chip chip-src">Standard</span>;
 }
 
 /** Ruhige, deckende Arbeitsfläche. i staffelt das Einblenden beim Seitenaufbau. */

@@ -33,7 +33,7 @@ export function availableFormats(n: number): ResolvedFormatId[] {
   return f;
 }
 
-/** Standard laut Broschüre: ab sechs Mannschaften zwei Staffeln mit Halbfinals. */
+/** Standard (auch laut JTFO-Broschüre): ab sechs Mannschaften zwei Staffeln mit Halbfinals. */
 export function autoFormat(n: number): ResolvedFormatId {
   return n >= 6 ? 'groups_sf' : 'rr';
 }

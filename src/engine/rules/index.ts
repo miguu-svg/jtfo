@@ -1,8 +1,45 @@
-import type { ClassDef, Deviation, Gender, ParamKey, ParamMeta, ResolvedRules, RuleParams, SportId, SportModule, TiebreakKey, TournamentCfg } from '../types';
+import type { ClassDef, Deviation, Gender, ParamKey, ParamMeta, ResolvedRules, RuleParams, Ruleset, RulesetId, SportId, SportModule, TiebreakKey, TournamentCfg } from '../types';
 import type { CoreScoring } from '../core/standings-core';
-import { SPORTS } from './modules';
+import { DEFAULT_RULESET, RULESETS, rulesetOf } from './rulesets';
 
-export { SPORTS, SPORT_ORDER, BROCHURE } from './modules';
+export { BROCHURE } from './jtfo';
+export { RULESETS, RULESET_ORDER, DEFAULT_RULESET, LEGACY_RULESET, isRulesetId, rulesetOf } from './rulesets';
+
+/** Name der Anwendung, z. B. in PDF-Eigenschaften. */
+export const APP_NAME = 'Spielstand – Der Turnierplaner';
+
+/**
+ * Grundlage mehrerer Turniere für Kopf- und Fußzeilen: Laufen alle nach derselben Vorlage, steht deren
+ * Name in der Kopfzeile; die Fußzeile nennt jede Wertungsgrundlage einmal.
+ */
+export function basisOf(rules: { ruleset: Ruleset }[]): { header: string; footer: string; rulesets: Ruleset[] } {
+  const rulesets: Ruleset[] = [];
+  rules.forEach((r) => {
+    if (!rulesets.includes(r.ruleset)) rulesets.push(r.ruleset);
+  });
+  const only = rulesets.length === 1 ? rulesets[0] : null;
+  return {
+    header: only?.document ? only.long : APP_NAME,
+    footer: rulesets.length ? rulesets.map((r) => r.basis).join(' · ') : RULESETS[DEFAULT_RULESET].basis,
+    rulesets,
+  };
+}
+
+/** Reihenfolge der Sportarten in Auswahllisten. */
+export const SPORT_ORDER: SportId[] = ['fussball', 'handball', 'basketball', 'volleyball', 'badminton', 'zweifelderball'];
+
+/** Sportarten eines Regelwerks; ohne Angabe die des allgemeinen Regelwerks. */
+export function sportsOf(ruleset: RulesetId | undefined | null = DEFAULT_RULESET) {
+  return rulesetOf(ruleset).sports;
+}
+/** Sportmodul eines Turniers bzw. eines Regelwerks. */
+export function sportOf(sport: SportId, ruleset?: RulesetId | null): SportModule {
+  return rulesetOf(ruleset ?? DEFAULT_RULESET).sports[sport];
+}
+/** Sportarten des allgemeinen Regelwerks (für Anzeigen ohne Turnierbezug). */
+export const SPORTS = RULESETS[DEFAULT_RULESET].sports;
+/** Name einer Sportart (gleich in allen Regelwerken). */
+export const sportName = (sport: SportId): string => RULESETS[DEFAULT_RULESET].sports[sport].name;
 
 export const PARAM_LABELS: Record<ParamKey, string> = {
   periods: 'Spielabschnitte',
@@ -24,7 +61,7 @@ export const PARAM_LABELS: Record<ParamKey, string> = {
   courtSpan: 'Felder je Spiel',
 };
 
-/** Allgemeine Bezeichnungen; das Regelmodul kann sie mit dem Wortlaut der Broschüre überschreiben. */
+/** Allgemeine Bezeichnungen; das Regelmodul einer Vorlage kann sie mit dem Wortlaut der Ausschreibung überschreiben. */
 const GENERIC_TB: Record<TiebreakKey, string> = {
   pts: 'Punkte',
   fewer: 'geringere Anzahl an Spielen',
@@ -86,10 +123,11 @@ function same(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-/** Regelmodul + Klasse + Anpassungen der Lehrkraft -> gültige Regeln eines Turniers. */
-export function resolveRules(sportId: SportId, classId: string, overrides: Partial<RuleParams> = {}): ResolvedRules {
-  const sport = SPORTS[sportId];
-  const cls = findClass(sport, classId);
+/** Regelwerk + Sportart + Klasse + eigene Anpassungen -> gültige Regeln eines Turniers. */
+export function resolveRules(sportId: SportId, classId: string, overrides: Partial<RuleParams> = {}, rulesetId: RulesetId = DEFAULT_RULESET): ResolvedRules {
+  const ruleset = rulesetOf(rulesetId);
+  const sport = ruleset.sports[sportId];
+  const cls = ruleset.freeClasses ? null : findClass(sport, classId);
   const baseParams: RuleParams = { ...sport.defaults, ...(cls?.overrides ?? {}) };
   const params: RuleParams = { ...baseParams };
   const deviations: Deviation[] = [];
@@ -101,13 +139,36 @@ export function resolveRules(sportId: SportId, classId: string, overrides: Parti
   });
   const meta = {} as Record<ParamKey, ParamMeta>;
   (Object.keys(PARAM_LABELS) as ParamKey[]).forEach((key) => {
-    meta[key] = cls?.metaOverrides?.[key] ?? sport.meta[key] ?? { source: 'pruefbar', note: 'Kein Wert in der Broschüre; Standard des Planers.' };
+    meta[key] = cls?.metaOverrides?.[key] ?? sport.meta[key] ?? (ruleset.freeClasses ? { source: 'standard' } : { source: 'pruefbar', note: 'Kein Wert in der Ausschreibung; Standard des Planers.' });
   });
-  return { sport, cls, customClass: !cls, params, meta, deviations };
+  return { ruleset, sport, cls, customClass: !cls, params, meta, deviations };
 }
 
 export function rulesFor(cfg: TournamentCfg): ResolvedRules {
-  return resolveRules(cfg.sport, cfg.classId, cfg.overrides);
+  return resolveRules(cfg.sport, cfg.classId, cfg.overrides, rulesetOf(cfg.ruleset).id);
+}
+
+/** Erlaubte Wettbewerbe einer Klasse; bei freien Klassen alle, "offen" zuerst. */
+export function gendersFor(r: Pick<ResolvedRules, 'cls' | 'ruleset'>): Gender[] {
+  if (r.cls) return r.cls.genders;
+  return r.ruleset.freeClasses ? ['open', 'm', 'w', 'mixed'] : ['m', 'w', 'mixed'];
+}
+
+/** "Fußball Herren", "Basketball U14 männlich". */
+export function tournamentLabel(sportName: string, classId: string, gender: Gender): string {
+  return [sportName, classId.trim(), GENDER_LABEL[gender]].filter(Boolean).join(' ');
+}
+/** "Herren", "U14 m". */
+export function tournamentShort(classId: string, gender: Gender, fallback: string): string {
+  const s = [classId.trim(), GENDER_SHORT[gender]].filter(Boolean).join(' ');
+  return s || fallback;
+}
+
+/** Kurzform der Herkunft eines Werts, z. B. für Chips. */
+export function sourceLabel(meta: ParamMeta): string {
+  if (meta.source === 'broschuere') return `Broschüre${meta.ref ? ` ${meta.ref}` : ''}`;
+  if (meta.source === 'pruefbar') return 'vor Ort prüfen';
+  return 'Standard';
 }
 
 /** Wertungskonfiguration für den ES5-Kern. */
@@ -144,8 +205,10 @@ export function playTimeLabel(r: ResolvedRules, ko = false): string {
   return `${sets} bis ${p.setPoints} (ca. ${ko ? p.estKoMatchMin : p.estMatchMin} min)`;
 }
 
-export const GENDER_LABEL: Record<Gender, string> = { m: 'männlich', w: 'weiblich', mixed: 'gemischt' };
-export const GENDER_SHORT: Record<Gender, string> = { m: 'm', w: 'w', mixed: 'mix' };
+export const GENDER_LABEL: Record<Gender, string> = { m: 'männlich', w: 'weiblich', mixed: 'gemischt', open: '' };
+export const GENDER_SHORT: Record<Gender, string> = { m: 'm', w: 'w', mixed: 'mix', open: '' };
+/** Beschriftung in Auswahlfeldern. */
+export const GENDER_CHOICE: Record<Gender, string> = { m: 'männlich', w: 'weiblich', mixed: 'gemischt', open: 'offen' };
 
 export function pointsLabel(r: ResolvedRules): string {
   const p = r.params;

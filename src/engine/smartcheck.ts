@@ -3,7 +3,7 @@
  *
  * Kein Sprachmodell, keine Cloud: Jeder Vorschlag ist eine konkrete Änderung am Zustand,
  * die durch echtes Neuplanen bewertet wird. Angezeigt wird nur, was nachweislich wirkt –
- * mit neuem Ende, gesparten Minuten und dem Hinweis, ob ein Broschürenwert berührt wird.
+ * mit neuem Ende, gesparten Minuten und dem Hinweis, ob ein Wert aus der Ausschreibung einer Vorlage berührt wird.
  */
 import type {
   AppState,
@@ -269,7 +269,7 @@ function candidates(state: AppState, plans: TournamentPlan[]): Candidate[] {
       out.push({
         id: `format:${id}`,
         title: `${name}: zwei Staffeln mit Halbfinale`,
-        detail: `${then} statt ${now} Spiele. So sieht es die Broschüre ab sechs Mannschaften vor (Abschnitt 2).`,
+        detail: tp.rules.ruleset.document ? `${then} statt ${now} Spiele. So sieht es die Broschüre ab sechs Mannschaften vor (Abschnitt 2).` : `${then} statt ${now} Spiele. Bei sechs und mehr Mannschaften üblich: zwei Staffeln, danach Halbfinals.`,
         mild: 3,
         deviates: false,
         apply: (st) => patchTournament(st, id, (c) => ({ ...c, format: 'groups_sf' })),
@@ -311,9 +311,9 @@ function candidates(state: AppState, plans: TournamentPlan[]): Candidate[] {
         out.push({
           id: `cross:${id}`,
           title: `${name}: Finale der Staffelsieger ohne Halbfinale`,
-          detail: `${then} statt ${s.matches.length} Spiele. Die Broschüre sieht Halbfinalspiele vor (Abschnitt 2).`,
+          detail: tp.rules.ruleset.document ? `${then} statt ${s.matches.length} Spiele. Die Broschüre sieht Halbfinalspiele vor (Abschnitt 2).` : `${then} statt ${s.matches.length} Spiele. Die Staffelzweiten haben dann keine Chance mehr auf den Titel.`,
           mild: 7,
-          deviates: true,
+          deviates: !!tp.rules.ruleset.document,
           apply: (st) => patchTournament(st, id, (c) => ({ ...c, format: 'groups_cross' })),
         });
       }
@@ -340,7 +340,9 @@ function candidates(state: AppState, plans: TournamentPlan[]): Candidate[] {
         out.push({
           id: `sets:${id}`,
           title: `${name}: Vorrundensätze bis ${sp} statt ${p.setPoints}`,
-          detail: `Die Broschüre erlaubt der Wettkampfleitung, die ersten beiden Sätze der Vorrunde um 5 Punkte zu kürzen (2.17). Eingeplant werden ${est} statt ${p.estMatchMin} min je Spiel.`,
+          detail: tp.rules.ruleset.document
+            ? `Die Broschüre erlaubt der Wettkampfleitung, die ersten beiden Sätze der Vorrunde um 5 Punkte zu kürzen (2.17). Eingeplant werden ${est} statt ${p.estMatchMin} min je Spiel.`
+            : `Kürzere Sätze in der Vorrunde sparen Zeit. Eingeplant werden ${est} statt ${p.estMatchMin} min je Spiel.`,
           mild: 3,
           deviates: false,
           apply: (st) => patchTournament(st, id, (c) => withOverrides(c, { setPoints: sp, estMatchMin: est })),
@@ -585,7 +587,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         (koGap > limit ? ` Zwischen Vorrunde und Finalrunde liegen ${fmtDur(koGap)}.` : ''),
     });
 
-    if (tp.cfg.teams.length >= 6 && (tp.structure.format === 'rr' || tp.structure.format === 'rr2')) {
+    if (tp.rules.ruleset.document && tp.cfg.teams.length >= 6 && (tp.structure.format === 'rr' || tp.structure.format === 'rr2')) {
       findings.push({
         id: `format:${id}`,
         severity: 'info',
@@ -603,10 +605,10 @@ export function smartCheck(state: AppState): SmartCheckReport {
         title: `${name}: ${plural(tp.rules.deviations.length, 'Regelwert angepasst', 'Regelwerte angepasst')}`,
         detail:
           tp.rules.deviations.map((d) => (d.key === 'tiebreakers' ? `${d.label} geändert` : `${d.label}: ${d.to} statt ${d.from}`)).join('; ') +
-          (touchesBrochure ? '. Darunter sind Werte, die die Broschüre festlegt.' : '.'),
+          (touchesBrochure ? `. Darunter sind Werte, die die Vorlage „${tp.rules.ruleset.name}“ festlegt.` : '.'),
       });
     }
-    if (tp.rules.customClass) {
+    if (tp.rules.customClass && !tp.rules.ruleset.freeClasses) {
       findings.push({
         id: `class:${id}`,
         severity: 'info',

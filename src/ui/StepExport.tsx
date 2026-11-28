@@ -1,7 +1,8 @@
 import { DocsPanel, VotesPanel } from './DocsPanel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../state/store';
-import { Bib, Icon, Panel, Segmented, SourceChip, StepHead, Switch, tColor } from './kit';
+import { Bib, Icon, Panel, Segmented, StepHead, Switch, tColor } from './kit';
+import { OriginChip } from './OriginChip';
 import { CheckDraw, ProgressRing, SpotCard } from './fx';
 import { FocusEntry } from './FocusEntry';
 import { LivePanel } from '../live/LivePanel';
@@ -11,7 +12,7 @@ import { planRows, shortTeam, type PlanRow } from '../engine/view';
 import { resultSlots, resultState, runningText, teamName, type Resolved, type TableRow } from '../engine/plan';
 import { jtNorm } from '../engine/core/standings-core.js';
 import { simulateResults } from '../engine/simulate';
-import { BROCHURE, PARAM_LABELS, coreScoring, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
+import { PARAM_LABELS, basisOf, coreScoring, playTimeLabel, pointsLabel, tiebreakLabel } from '../engine/rules';
 import { FORMAT_LABELS } from '../engine/formats';
 import { fmtTime } from '../engine/time';
 import { buildPdf, pdfFileName } from '../pdf/buildPdf';
@@ -398,7 +399,7 @@ function GroupTable({ tp, res, g }: { tp: TournamentPlan; res: Resolved; g: numb
         </p>
       ))}
       {deciders.length > 1 && (
-        <div className="mt-3 rounded-[14px] p-3.5" style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent)' }}>
+        <div className="mt-3 rounded-[14px] p-3.5" style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent-ink)' }}>
           <p className="text-sm font-semibold">{tied.length > 1 ? `* Gleichstand nach allen Kriterien. Es entscheidet: ${sport.manualLabel}.` : `Reihenfolge nach ${sport.manualLabel} eingetragen.`}</p>
           <p className="mb-2.5 text-sm text-ink-2">{tied.length > 1 ? 'Trage die Reihenfolge ein, 1 steht vorn.' : 'Du kannst die Reihenfolge hier ändern, 1 steht vorn.'}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -543,18 +544,14 @@ function Legend({ tp, open }: { tp: TournamentPlan; open: boolean }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{tp.label}</span>
         </span>
-        <span className="chip chip-src hidden sm:inline-flex">
-          Abschnitt {r.sport.section}, Seite {r.sport.page}
-        </span>
+        <span className="chip chip-src hidden sm:inline-flex">{r.ruleset.document ? `Abschnitt ${r.sport.section}, Seite ${r.sport.page}` : r.ruleset.name}</span>
         <span className="shrink-0 text-ink-3 transition-transform duration-300 group-open:rotate-180">
           <Icon name="down" size={18} />
         </span>
       </summary>
       <div className="pb-4 pl-[2.3rem] text-sm">
         <p className="sm:hidden">
-          <span className="chip chip-src">
-            Abschnitt {r.sport.section}, Seite {r.sport.page}
-          </span>
+          <span className="chip chip-src">{r.ruleset.document ? `Abschnitt ${r.sport.section}, Seite ${r.sport.page}` : r.ruleset.name}</span>
         </p>
         <p className="mt-1 text-ink-2">
           {FORMAT_LABELS[tp.structure.format]}. Spielzeit {playTimeLabel(r)}
@@ -577,7 +574,7 @@ function Legend({ tp, open }: { tp: TournamentPlan; open: boolean }) {
         )}
         {check.length > 0 && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <SourceChip meta={{ source: 'pruefbar' }} />
+            <OriginChip meta={{ source: 'pruefbar' }} />
             <span className="text-ink-2">{check.map((k) => PARAM_LABELS[k]).join(', ')}</span>
           </p>
         )}
@@ -707,7 +704,7 @@ function ExportPanel() {
           />
         </div>
         <Switch label="Eingetragene Ergebnisse übernehmen" checked={o.includeResults} onChange={(includeResults) => set({ includeResults })} hint={hasResults ? 'Die Ergebnisse aus der Vorschau stehen bereits im PDF.' : 'Noch sind keine Ergebnisse eingetragen; das PDF bleibt leer.'} />
-        <Switch label="Regel- und Wertungshinweise anhängen" checked={o.includeRules} onChange={(includeRules) => set({ includeRules })} hint="Spielzeit, Punkte und Wertungsreihenfolge je Sportart nach der Broschüre." />
+        <Switch label="Regel- und Wertungshinweise anhängen" checked={o.includeRules} onChange={(includeRules) => set({ includeRules })} hint="Spielzeit, Punkte und Wertungsreihenfolge je Turnier, mit Herkunft jedes Werts." />
       </div>
 
       <div className="hairline mt-5 flex flex-col items-stretch gap-x-5 gap-y-3 pt-5 sm:flex-row sm:items-center">
@@ -883,7 +880,10 @@ export function StepExport({ notify }: { notify: (msg: string, undo?: boolean) =
           <VotesPanel />
           <Panel reveal title="Wertung auf einen Blick">
             <p className="mb-2 text-sm text-ink-2">
-              Grundlage: {BROCHURE.title}, Stand {BROCHURE.asOf}. Diese Hinweise stehen auch im PDF.
+              {basisOf(plans.map((tp) => tp.rules))
+                .rulesets.map((rs) => (rs.document ? `Vorlage „${rs.name}“: ${rs.document.title}, Stand ${rs.document.asOf}.` : `${rs.long}: übliche Werte, an die Ausschreibung angepasst.`))
+                .join(' ')}{' '}
+              Diese Hinweise stehen auch im PDF.
             </p>
             <div>
               {plans.map((tp, k) => (

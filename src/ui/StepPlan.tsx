@@ -88,7 +88,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
         {/* Urteil und Anzeigetafel: das größte Feld */}
         <section className="panel rise overflow-hidden p-5 sm:p-7 lg:col-span-8" style={{ '--i': 1 } as CSSProperties}>
           <div className="flex items-start gap-4">
-            <span key={String(fits)} className="pop mt-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ background: fits ? 'var(--accent)' : 'color-mix(in srgb, var(--bad) 14%, transparent)', color: fits ? 'var(--on-accent)' : 'var(--bad)', boxShadow: fits ? '0 10px 26px -10px var(--accent)' : 'none' }}>
+            <span key={String(fits)} className="pop mt-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ background: fits ? 'var(--accent)' : 'color-mix(in srgb, var(--bad) 14%, transparent)', color: fits ? 'var(--on-accent)' : 'var(--bad)', boxShadow: fits ? 'inset 0 0 0 1px var(--accent-edge, transparent), 0 10px 26px -10px var(--accent)' : 'none' }}>
               {fits ? <CheckDraw size={30} /> : <Icon name="alert" size={30} />}
             </span>
             <div className="min-w-0" aria-live="polite" aria-atomic="true">
@@ -172,7 +172,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
                       <span className="num font-semibold" style={{ color: s.fits ? 'var(--ok)' : 'var(--ink)' }}>
                         {s.effect}
                       </span>
-                      <span className={`chip ${s.deviates ? 'chip-check' : 'chip-src'}`}>{s.deviates ? 'ändert einen Broschürenwert' : 'ohne Regeländerung'}</span>
+                      <span className={`chip ${s.deviates ? 'chip-check' : 'chip-src'}`}>{s.deviates ? 'ändert einen Wert der Vorlage' : 'ohne Regeländerung'}</span>
                     </p>
                   </div>
                   <button

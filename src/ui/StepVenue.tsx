@@ -3,14 +3,14 @@ import { useStore } from '../state/store';
 import { Bib, Icon, Panel, Segmented, Select, Slider, StepHead, Stepper, TextInput, tColor, type Option } from './kit';
 import { Intro, fieldsLabel, presetFacts } from './Intro';
 import { Court, CourtGlyph, courtSpec } from './Courts';
-import { sportChangeNote } from './StepTeams';
+import { rulesetChangeNote, rulesetOptions, sportChangeNote, sportOptionsFor } from './StepTeams';
 import { selectTournament, withTransition } from './uiState';
 import { dayFrame } from '../engine/scheduler';
 import { fmtDate, fmtDur, fmtTime } from '../engine/time';
-import { BROCHURE, GENDER_LABEL, SPORTS, SPORT_ORDER } from '../engine/rules';
+import { GENDER_CHOICE, GENDER_LABEL, gendersFor, sportName } from '../engine/rules';
 import { MAX_TOURNAMENTS, PRESETS } from '../engine/presets';
 import { FORMAT_LABELS, MAX_TEAMS, MIN_TEAMS } from '../engine/formats';
-import type { Gender, SportId, TournamentPlan, Venue } from '../engine/types';
+import type { RulesetFrame, RulesetId, TournamentPlan, Venue } from '../engine/types';
 
 const allowedOn = (tp: TournamentPlan, c: number) => !tp.cfg.courts || !tp.cfg.courts.length || tp.cfg.courts.includes(c);
 
@@ -34,7 +34,7 @@ function IntroBar({ onOpen, notify }: { onOpen: () => void; notify: (msg: string
   const options: Option<string>[] = presetFacts().map((f) => ({
     value: f.p.id,
     label: f.p.name,
-    hint: `${f.sports.map((x) => SPORTS[x].name).join(' und ')}, ${fieldsLabel(f.courts)}, ${f.games} Spiele`,
+    hint: `${f.p.group === 'Beispiele' ? '' : 'Vorlage JTFO: '}${f.sports.map((x) => sportName(x)).join(' und ')}, ${fieldsLabel(f.courts)}, ${f.games} Spiele`,
     icon: <CourtGlyph sport={f.sports[0]} size={22} />,
   }));
   return (
@@ -185,20 +185,19 @@ function DayBar({ venue }: { venue: Venue }) {
 /* Turnierkarten                                                       */
 /* ------------------------------------------------------------------ */
 
-const GENDERS: Gender[] = ['m', 'w', 'mixed'];
-
 function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: string) => void; i: number }) {
   const { state, dispatch } = useStore();
   const t = tp.cfg;
-  const mod = SPORTS[t.sport];
+  const rs = tp.rules.ruleset;
+  const mod = tp.rules.sport;
   const known = !!tp.rules.cls;
-  const allowed = tp.rules.cls ? tp.rules.cls.genders : GENDERS;
+  const allowed = gendersFor(tp.rules);
   const patch = (p: Partial<typeof t>) => dispatch({ type: 'tournament', id: t.id, patch: p });
   const spec = courtSpec(t.sport, t.classId, t.gender);
 
-  const sportOptions: Option<SportId>[] = SPORT_ORDER.map((s) => ({ value: s, label: SPORTS[s].name, hint: `Abschnitt ${SPORTS[s].section}`, icon: <CourtGlyph sport={s} size={22} /> }));
   const classOptions: Option<string>[] = mod.classes.map((c) => ({ value: c.id, label: c.id, hint: `${c.years}, ${c.program}` }));
-  if (!known) classOptions.push({ value: t.classId, label: t.classId || 'ohne Namen', hint: 'eigene Klasse, nicht in der Broschüre' });
+  if (!known && !rs.freeClasses) classOptions.push({ value: t.classId, label: t.classId || 'ohne Namen', hint: 'eigene Klasse, nicht in der Ausschreibung' });
+  const subline = [t.classId.trim(), GENDER_LABEL[t.gender]].filter(Boolean).join(' ') || 'offen';
 
   return (
     <li className="panel rise flex min-w-0 flex-col p-4 sm:p-5" style={{ '--i': i } as CSSProperties}>
@@ -207,7 +206,7 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
         <div className="min-w-0 flex-1">
           <h4 className="panel-h truncate">{mod.name}</h4>
           <p className="truncate text-sm text-ink-2">
-            {t.classId || 'ohne Klasse'} {GENDER_LABEL[t.gender]}, {t.teams.length} Teams
+            {subline}, {t.teams.length} Teams
           </p>
         </div>
         <button
@@ -234,23 +233,38 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
 
       <div className="mt-4 grid gap-3">
         <Select
+          id={`t-rules-${t.id}`}
+          label="Regeln"
+          value={rs.id}
+          options={rulesetOptions}
+          onChange={(ruleset: RulesetId) => {
+            const note = rulesetChangeNote(t, ruleset);
+            patch({ ruleset });
+            if (note) notify(note);
+          }}
+        />
+        <Select
           id={`t-sport-${t.id}`}
           label="Sportart"
           value={t.sport}
-          options={sportOptions}
+          options={sportOptionsFor(rs.id)}
           onChange={(sport) => {
             const note = sportChangeNote(state, t, sport);
             patch({ sport });
             if (note) notify(note);
           }}
         />
-        <Select id={`t-class-${t.id}`} label="Wettkampfklasse" value={t.classId} options={classOptions} onChange={(classId) => patch({ classId })} />
+        {rs.freeClasses ? (
+          <TextInput id={`t-class-${t.id}`} label="Klasse oder Wettbewerb" value={t.classId} onChange={(classId) => patch({ classId })} placeholder="z. B. Herren, U12, Firmenteams …" />
+        ) : (
+          <Select id={`t-class-${t.id}`} label="Wettkampfklasse" value={t.classId} options={classOptions} onChange={(classId) => patch({ classId })} />
+        )}
         <div className="min-w-0">
-          <span className="field-label">Geschlecht</span>
+          <span className="field-label">{rs.freeClasses ? 'Wettbewerb' : 'Geschlecht'}</span>
           {allowed.length > 1 ? (
-            <Segmented label="Geschlecht" className="w-full" value={t.gender} onChange={(gender) => patch({ gender })} options={allowed.map((g) => ({ value: g, label: GENDER_LABEL[g] }))} />
+            <Segmented label={rs.freeClasses ? 'Wettbewerb' : 'Geschlecht'} className="w-full" value={t.gender} onChange={(gender) => patch({ gender })} options={allowed.map((g) => ({ value: g, label: GENDER_CHOICE[g] }))} />
           ) : (
-            <div className="input text-ink-2">{GENDER_LABEL[allowed[0]]}</div>
+            <div className="input text-ink-2">{GENDER_CHOICE[allowed[0]]}</div>
           )}
         </div>
       </div>
@@ -267,7 +281,7 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
 
       <p className="mt-3 text-sm text-ink-3">
         {FORMAT_LABELS[tp.structure.format]}.{' '}
-        {known ? `Jahrgänge ${tp.rules.cls?.years}.` : `${t.classId || 'Diese Klasse'} ist in der Broschüre für ${mod.name} nicht ausgeschrieben; es gelten die Standardwerte.`}
+        {rs.freeClasses ? `Regeln: ${rs.name}, alles anpassbar.` : known ? `${rs.name}: Jahrgänge ${tp.rules.cls?.years}.` : `${t.classId || 'Diese Klasse'} ist in der Vorlage „${rs.name}“ für ${mod.name} nicht ausgeschrieben; es gelten die Standardwerte.`}
       </p>
 
       <button
@@ -291,7 +305,10 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
   const { state, dispatch, plans } = useStore();
   const v = state.venue;
   const setV = (patch: Partial<Venue>) => dispatch({ type: 'venue', patch });
-  const isBrochureFrame = v.start === BROCHURE.framework.arrival && v.end === BROCHURE.framework.end && v.setupMin === 30 && v.openingMin === 10;
+  // Bringt eine Vorlage einen Rahmenzeitplan mit (JTFO), lässt er sich mit einem Klick übernehmen.
+  const frameOf = plans.find((tp) => tp.rules.ruleset.frame)?.rules.ruleset;
+  const frame: RulesetFrame | undefined = frameOf?.frame;
+  const isFrame = !!frame && v.start === frame.arrival && v.end === frame.end && v.setupMin === 30 && v.openingMin === 10;
   const full = state.tournaments.length >= MAX_TOURNAMENTS;
 
   // Einführung: beim ersten Besuch sichtbar; danach merkt sich das Gerät, dass sie gesehen wurde.
@@ -353,10 +370,12 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
           i={4}
           title="Tagesrahmen"
           action={
-            <button type="button" className="btn btn-ghost btn-sm" disabled={isBrochureFrame} onClick={() => setV({ start: BROCHURE.framework.arrival, end: BROCHURE.framework.end, setupMin: 30, openingMin: 10 })}>
-              <Icon name="reset" size={16} />
-              Rahmenzeitplan der Broschüre
-            </button>
+            frame ? (
+              <button type="button" className="btn btn-ghost btn-sm" disabled={isFrame} onClick={() => setV({ start: frame.arrival, end: frame.end, setupMin: 30, openingMin: 10 })}>
+                <Icon name="reset" size={16} />
+                Rahmenzeitplan der Broschüre
+              </button>
+            ) : undefined
           }
         >
           <DayBar venue={v} />
@@ -371,7 +390,9 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
             <Slider id="v-res" label="Reserve am Tagesende" value={v.reserveMin} min={0} max={90} step={5} onChange={(reserveMin) => setV({ reserveMin })} />
           </div>
           <p className="mt-3 text-sm text-ink-3">
-            Rahmen der Broschüre: Anreise bis {BROCHURE.framework.arrival} Uhr, Eröffnung {BROCHURE.framework.opening} Uhr, Wettkampf von {BROCHURE.framework.firstMatch} bis {BROCHURE.framework.end} Uhr einschließlich Siegerehrung.
+            {frame
+              ? `Rahmen der Vorlage „${frameOf?.name}“: Anreise bis ${frame.arrival} Uhr, Eröffnung ${frame.opening} Uhr, Wettkampf von ${frame.firstMatch} bis ${frame.end} Uhr einschließlich Siegerehrung.`
+              : 'Aufbau, Eröffnung und Siegerehrung gehen von der Hallenzeit ab; der Rest gehört den Spielen.'}
           </p>
         </Panel>
       </div>
@@ -394,7 +415,7 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
           {!full && (
             <li className="min-w-0">
               <button type="button" onClick={() => dispatch({ type: 'addTournament' })} className="btn flex h-full min-h-[11rem] w-full flex-col gap-2 text-ink-2" style={{ borderRadius: 'var(--r-3)', border: '1.5px dashed var(--line-strong)', whiteSpace: 'normal' }}>
-                <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: 'inset 0 0 0 1px var(--accent-edge, transparent)' }}>
                   <Icon name="plus" size={22} />
                 </span>
                 <span className="font-semibold text-ink">Turnier hinzufügen</span>

@@ -68,7 +68,7 @@ export function SpotCard({ as: Tag = 'div', tilt = 4, className, children, ...re
 /* Fortschrittsring                                                    */
 /* ------------------------------------------------------------------ */
 
-export function ProgressRing({ value, size = 44, stroke = 4, color = 'var(--accent)', children, label }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode; label: string }) {
+export function ProgressRing({ value, size = 44, stroke = 4, color = 'var(--accent-ink)', children, label }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode; label: string }) {
   const v = Math.max(0, Math.min(1, value));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -131,10 +131,11 @@ export function CountUp({ value, format = (n) => String(Math.round(n)), duration
 }
 
 /* ------------------------------------------------------------------ */
-/* Konfetti: einmal, kurz, in den fünf Farben                          */
+/* Konfetti: einmal, kurz, in den Markenfarben                         */
 /* ------------------------------------------------------------------ */
 
-const CONFETTI = ['#0081c8', '#fcb131', '#00a651', '#ee334e', '#f1f4f9'];
+// Türkis, Orange, Kreide – keine Farbreihe eines Verbands oder Wettbewerbs
+const CONFETTI = ['#22ddbe', '#00756a', '#f26a1b', '#ff9a5c', '#f1f4f6'];
 
 export function confetti(origin?: Element | null) {
   if (typeof document === 'undefined' || reducedMotion()) return;

@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="claude:viewport-fit-sides" content="cover" />
-    <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#060a12" media="(prefers-color-scheme: dark)" />
-    <title>JTFO Turnierplaner</title>
+    <meta name="theme-color" content="#f1f4f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060b14" media="(prefers-color-scheme: dark)" />
+    <title>Spielstand – Der Turnierplaner</title>
+    <meta name="description" content="Spielstand – Der Turnierplaner: Turniere anlegen, planen und leiten, mit Live-Ständen fürs Handy." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cstyle%3E.t%7Bfill:%230B1320%7D.p%7Bfill:%23FFFFFF%7D.d%7Bfill:%2322DDBE%7D%40media (prefers-color-scheme:dark)%7B.t%7Bfill:%2322DDBE%7D.p%7Bfill:%230B1320%7D.d%7Bfill:%23F26A1B%7D%7D%3C/style%3E%3Crect width='512' height='512' rx='112' class='t'/%3E%3Crect x='64' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='316' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='216' y='154' width='80' height='80' rx='18' class='d'/%3E%3Crect x='216' y='278' width='80' height='80' rx='18' class='d'/%3E%3C/svg%3E" />
     <script>
       try {
         var t = localStorage.getItem('jtfo-turnierplaner:theme');
@@ -14,60 +16,80 @@
       } catch (e) {}
     </script>
     <style>
-      /* Layout: Glasleiste oben, darunter ruhige Arbeitsflächen auf einem Grund aus weichem Hallenlicht in den fünf olympischen Farben. */
+      /* Marke „Spielstand“: Nacht und Kreide, Türkis als Marke, Orange als Akzent für Live und Hinweise (siehe brand/README.md). Glasleiste oben, ruhige Arbeitsflächen, weiches warmes Hallenlicht. */
       :root {
-        /* Grund und Flächen */
-        --bg: #f3f5f9;
-        --bg-2: #e8ecf4;
+        /* Grund und Flächen: Kreide und Papier */
+        --bg: #f1f4f6;
+        --bg-2: #e4e9ed;
         --surface-1: #ffffff;
-        --surface-2: #f4f6fa;
-        --surface-3: #e9edf5;
+        --surface-2: #f5f7f9;
+        --surface-3: #e8edf1;
         --thumb: #ffffff;
-        --line: rgba(10, 15, 26, 0.1);
-        --line-strong: rgba(10, 15, 26, 0.2);
+        --line: rgba(11, 19, 32, 0.1);
+        --line-strong: rgba(11, 19, 32, 0.2);
         /* Rand von Bedienelementen: mindestens 3:1 zur Fläche */
-        --control: rgba(10, 15, 26, 0.45);
-        /* Schrift */
-        --ink: #0a0f1a;
-        --ink-2: #434e65;
-        --ink-3: #5b6780;
-        /* Der eine Akzent: olympisches Gelb */
-        --accent: #fcb131;
-        --on-accent: #1a1200;
-        --accent-ink: #855600;
-        --accent-soft: rgba(252, 177, 49, 0.22);
-        --focus: #0a0f1a;
-        --strong: #0a0f1a;
+        --control: rgba(11, 19, 32, 0.45);
+        /* Schrift: Nacht, Schiefer */
+        --ink: #0b1320;
+        --ink-2: #46536b;
+        --ink-3: #56627a;
+        /* Marke Türkis: Hauptknöpfe, aktive Auswahl, Logo, Links. Fläche immer mit Schrift in Nacht (10,8:1);
+           im Hellen mit feiner Kante, weil Türkis auf Weiß nur 1,7:1 hat. Als Text die tiefe Variante. */
+        --accent: #22ddbe;
+        --on-accent: #0b1320;
+        --accent-ink: #00756a;
+        --accent-soft: #d8f6f0;
+        --accent-edge: #0e9f8a;
+        /* Akzent Orange: Tor/Korb, „läuft“, Live, Hinweise „vor Ort prüfen“, Fokus */
+        --hot: #f26a1b;
+        --on-hot: #0b1320;
+        --hot-ink: #b8400e;
+        --hot-soft: #fde3d3;
+        /* „läuft“ und Live tragen Orange */
+        --live: var(--hot);
+        --on-live: var(--on-hot);
+        --live-ink: var(--hot-ink);
+        --live-soft: var(--hot-soft);
+        --focus: #ea5b0c;
+        --strong: #0b1320;
         --on-strong: #ffffff;
-        /* Zustände */
-        --ok: #00803d;
-        --warn: #955800;
-        --bad: #c81e3a;
-        /* Turnierfarben: Blau, Rot, Grün, Schwarz */
-        --t1: #0067a3;
-        --t2: #c41a36;
-        --t3: #007538;
-        --t4: #161c2a;
+        /* Zustände: in Ordnung (Türkis tief), Hinweis (Orange tief), Konflikt (Rot, immer mit Symbol) */
+        --ok: #00756a;
+        --warn: var(--hot-ink);
+        --bad: #c4313f;
+        /* Kennfarben der Turniere: Ozean, Beere, Flieder, Graphit */
+        --t1: #1d5fbf;
+        --t2: #b4236b;
+        --t3: #6d4fe0;
+        --t4: #4b5563;
         --on-t: #ffffff;
         /* Glas */
         --glass: rgba(255, 255, 255, 0.72);
         --glass-line: rgba(255, 255, 255, 0.9);
-        --glass-edge: rgba(10, 15, 26, 0.09);
+        --glass-edge: rgba(11, 19, 32, 0.09);
         --glass-hi: rgba(255, 255, 255, 0.95);
-        /* Spielfeld */
-        --court: #c3daf0;
-        --court-2: #b6d1eb;
-        --court-line: #2b5c93;
-        /* Hallenlicht */
-        --glow-blue: rgba(0, 129, 200, 0.2);
-        --glow-yellow: rgba(252, 177, 49, 0.3);
-        --glow-green: rgba(0, 166, 81, 0.14);
-        --glow-red: rgba(238, 51, 78, 0.13);
+        /* Spielfeld: kühler Hallenboden */
+        --court: #d3e3e3;
+        --court-2: #c5dada;
+        --court-line: #1f4f53;
+        /* Hallenlicht: Türkis und ein warmer Hauch Orange */
+        --glow-1: rgba(34, 221, 190, 0.2);
+        --glow-2: rgba(242, 106, 27, 0.09);
+        --glow-3: rgba(34, 221, 190, 0.1);
+        /* ältere Namen, auf die Markenfarben umgelegt */
+        --glow-blue: var(--glow-1);
+        --glow-yellow: var(--glow-3);
+        --glow-green: var(--glow-3);
+        --glow-red: var(--glow-2);
         --noise: 0.05;
+        /* Bildmarke "Die Tafel": dunkle Kachel, helle Felder, Doppelpunkt in Türkis */
+        --brand-tile: #0b1320;
+        --brand-field: #ffffff;
+        --brand-dot: #22ddbe;
         /* Ebenen */
-        --e1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(10, 15, 26, 0.05), 0 10px 28px -14px rgba(10, 15, 26, 0.16);
-        --e2: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 5px rgba(10, 15, 26, 0.06), 0 20px 44px -18px rgba(10, 15, 26, 0.26);
-        --e3: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 14px rgba(10, 15, 26, 0.1), 0 36px 80px -24px rgba(10, 15, 26, 0.4);
+        --e1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(11, 19, 32, 0.05), 0 10px 28px -14px rgba(11, 19, 32, 0.16);
+        --e2: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 5px rgba(11, 19, 32, 0.06), 0 20px 44px -18px rgba(11, 19, 32, 0.26);
+        --e3: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 14px rgba(11, 19, 32, 0.1), 0 36px 80px -24px rgba(11, 19, 32, 0.4);
         /* Radien */
         --r-1: 10px;
         --r-2: 14px;
@@ -92,45 +114,54 @@
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #060a12;
-          --bg-2: #03060b;
-          --surface-1: #0d1320;
-          --surface-2: #141c2c;
-          --surface-3: #1d2739;
-        --thumb: #2a364c;
+          --bg: #060b14;
+          --bg-2: #03070e;
+          --surface-1: #0d1522;
+          --surface-2: #131d2d;
+          --surface-3: #1c2738;
+          --thumb: #2a364c;
           --line: rgba(255, 255, 255, 0.08);
           --line-strong: rgba(255, 255, 255, 0.18);
           --control: rgba(255, 255, 255, 0.4);
-          --ink: #f1f4f9;
-          --ink-2: #a9b4c8;
-          --ink-3: #8491a8;
-          --accent: #fcb131;
-          --on-accent: #1a1200;
-          --accent-ink: #fcb131;
-          --accent-soft: rgba(252, 177, 49, 0.15);
-          --focus: #fcb131;
-          --strong: #f1f4f9;
-          --on-strong: #060a12;
-          --ok: #35d07f;
-          --warn: #ffb454;
-          --bad: #ff6f85;
-          --t1: #3fa9e8;
-          --t2: #ff5c74;
-          --t3: #2fce7c;
-          --t4: #e7ebf3;
-          --on-t: #060a12;
-          --glass: rgba(15, 22, 36, 0.6);
+          --ink: #f1f4f6;
+          --ink-2: #a8b5c7;
+          --ink-3: #8693a8;
+          /* Türkis ist im Dunklen Fläche und Textfarbe zugleich */
+          --accent: #22ddbe;
+          --on-accent: #0b1320;
+          --accent-ink: #22ddbe;
+          --accent-soft: #0f3a3a;
+          --accent-edge: transparent;
+          --hot: #f26a1b;
+          --on-hot: #0b1320;
+          --hot-ink: #ff7a33;
+          --hot-soft: #3b1c0c;
+          --focus: #f26a1b;
+          --strong: #f1f4f6;
+          --on-strong: #060b14;
+          --ok: #22ddbe;
+          --warn: var(--hot-ink);
+          --bad: #ff8b93;
+          --t1: #7fb2ff;
+          --t2: #ff7eb6;
+          --t3: #b8abff;
+          --t4: #c5cedb;
+          --on-t: #0b1320;
+          --glass: rgba(13, 21, 34, 0.6);
           --glass-line: rgba(255, 255, 255, 0.12);
           --glass-edge: rgba(0, 0, 0, 0.45);
           --glass-hi: rgba(255, 255, 255, 0.16);
-          --court: #0e2942;
-          --court-2: #0b2238;
+          --court: #0e2629;
+          --court-2: #0b1f22;
           --court-line: rgba(255, 255, 255, 0.66);
-          --glow-blue: rgba(0, 129, 200, 0.3);
-          --glow-yellow: rgba(252, 177, 49, 0.13);
-          --glow-green: rgba(0, 166, 81, 0.15);
-          --glow-red: rgba(238, 51, 78, 0.13);
+          --glow-1: rgba(34, 221, 190, 0.13);
+          --glow-2: rgba(242, 106, 27, 0.1);
+          --glow-3: rgba(34, 221, 190, 0.06);
           --noise: 0.08;
+          /* im Dunklen: Kachel Türkis, Felder Nacht, Doppelpunkt Orange */
+          --brand-tile: #22ddbe;
+          --brand-field: #0b1320;
+          --brand-dot: #f26a1b;
           --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
           --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
           --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);
@@ -138,45 +169,54 @@
         }
       }
       :root[data-theme='dark'] {
-        --bg: #060a12;
-        --bg-2: #03060b;
-        --surface-1: #0d1320;
-        --surface-2: #141c2c;
-        --surface-3: #1d2739;
+        --bg: #060b14;
+        --bg-2: #03070e;
+        --surface-1: #0d1522;
+        --surface-2: #131d2d;
+        --surface-3: #1c2738;
         --thumb: #2a364c;
         --line: rgba(255, 255, 255, 0.08);
         --line-strong: rgba(255, 255, 255, 0.18);
         --control: rgba(255, 255, 255, 0.4);
-        --ink: #f1f4f9;
-        --ink-2: #a9b4c8;
-        --ink-3: #8491a8;
-        --accent: #fcb131;
-        --on-accent: #1a1200;
-        --accent-ink: #fcb131;
-        --accent-soft: rgba(252, 177, 49, 0.15);
-        --focus: #fcb131;
-        --strong: #f1f4f9;
-        --on-strong: #060a12;
-        --ok: #35d07f;
-        --warn: #ffb454;
-        --bad: #ff6f85;
-        --t1: #3fa9e8;
-        --t2: #ff5c74;
-        --t3: #2fce7c;
-        --t4: #e7ebf3;
-        --on-t: #060a12;
-        --glass: rgba(15, 22, 36, 0.6);
+        --ink: #f1f4f6;
+        --ink-2: #a8b5c7;
+        --ink-3: #8693a8;
+        /* Türkis ist im Dunklen Fläche und Textfarbe zugleich */
+        --accent: #22ddbe;
+        --on-accent: #0b1320;
+        --accent-ink: #22ddbe;
+        --accent-soft: #0f3a3a;
+        --accent-edge: transparent;
+        --hot: #f26a1b;
+        --on-hot: #0b1320;
+        --hot-ink: #ff7a33;
+        --hot-soft: #3b1c0c;
+        --focus: #f26a1b;
+        --strong: #f1f4f6;
+        --on-strong: #060b14;
+        --ok: #22ddbe;
+        --warn: var(--hot-ink);
+        --bad: #ff8b93;
+        --t1: #7fb2ff;
+        --t2: #ff7eb6;
+        --t3: #b8abff;
+        --t4: #c5cedb;
+        --on-t: #0b1320;
+        --glass: rgba(13, 21, 34, 0.6);
         --glass-line: rgba(255, 255, 255, 0.12);
         --glass-edge: rgba(0, 0, 0, 0.45);
         --glass-hi: rgba(255, 255, 255, 0.16);
-        --court: #0e2942;
-        --court-2: #0b2238;
+        --court: #0e2629;
+        --court-2: #0b1f22;
         --court-line: rgba(255, 255, 255, 0.66);
-        --glow-blue: rgba(0, 129, 200, 0.3);
-        --glow-yellow: rgba(252, 177, 49, 0.13);
-        --glow-green: rgba(0, 166, 81, 0.15);
-        --glow-red: rgba(238, 51, 78, 0.13);
+        --glow-1: rgba(34, 221, 190, 0.13);
+        --glow-2: rgba(242, 106, 27, 0.1);
+        --glow-3: rgba(34, 221, 190, 0.06);
         --noise: 0.08;
+        /* im Dunklen: Kachel Türkis, Felder Nacht, Doppelpunkt Orange */
+        --brand-tile: #22ddbe;
+        --brand-field: #0b1320;
+        --brand-dot: #f26a1b;
         --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
         --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
         --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);

@@ -7,7 +7,6 @@
  */
 import type { AppState, MatchDef, RawResult, TournamentPlan } from './types';
 import { planTournaments, resolvePlan, resultSlots } from './plan';
-import { SPORTS } from './rules';
 import { rng } from './time';
 
 type Rand = () => number;
@@ -116,7 +115,7 @@ function simAgg(tp: TournamentPlan, m: MatchDef, sa: number, sb: number, r: Rand
   const ko = m.phase === 'ko';
   const need = Math.max(1, p.setsToWin);
   const max = need * 2 - 1;
-  const base = SPORTS[tp.rules.sport.id].defaults.setPoints || 15;
+  const base = tp.rules.sport.defaults.setPoints || 15;
   // Vorrunde: Kurzsätze; Finalrunde: bis 21, sofern nichts anderes eingestellt ist
   const target = Math.max(5, ko && p.setPoints === base && base === 15 ? 21 : p.setPoints || 15);
   const pa = edge(sa, sb);

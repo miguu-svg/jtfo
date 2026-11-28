@@ -1,13 +1,14 @@
 import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { StoreProvider, useHistory, useStore } from './state/store';
-import { Icon } from './ui/kit';
+import { BrandMark, Icon } from './ui/kit';
+import { ThemeSwitch } from './ui/ThemeSwitch';
 import { StepVenue } from './ui/StepVenue';
 import { StepTeams } from './ui/StepTeams';
 import { StepPlan } from './ui/StepPlan';
 import { StepExport } from './ui/StepExport';
 import { CommandPalette } from './ui/CommandPalette';
 import { LiveSync } from './live/LivePanel';
-import { clearToast, notify, openPalette, pauseToast, reducedMotion, resumeToast, setTheme, useTheme, useToast, withTransition, type ThemeChoice } from './ui/uiState';
+import { clearToast, notify, openPalette, pauseToast, reducedMotion, resumeToast, useToast, withTransition } from './ui/uiState';
 import { fmtDur, fmtTime } from './engine/time';
 
 const STEPS = [
@@ -16,18 +17,6 @@ const STEPS = [
   { short: 'Planung', long: 'Planung und Prüfung' },
   { short: 'Vorschau, PDF', long: 'Vorschau und PDF' },
 ];
-
-/** Fünf Bahnen in den olympischen Farben – das Zeichen der App. */
-function Lanes({ size = 26 }: { size?: number }) {
-  const colors = ['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'];
-  return (
-    <span className="inline-flex shrink-0 items-end gap-[3px]" style={{ height: size, transform: 'skewX(-12deg)' }} aria-hidden="true">
-      {colors.map((c, i) => (
-        <span key={i} className="block w-[5px] rounded-full" style={{ height: '100%', background: c }} />
-      ))}
-    </span>
-  );
-}
 
 function StatusPill() {
   const { schedule, plans } = useStore();
@@ -43,20 +32,6 @@ function StatusPill() {
   );
 }
 
-const THEME_NEXT: Record<ThemeChoice, ThemeChoice> = { system: 'light', light: 'dark', dark: 'system' };
-const THEME_ICON: Record<ThemeChoice, string> = { system: 'monitor', light: 'sun', dark: 'moon' };
-const THEME_LABEL: Record<ThemeChoice, string> = { system: 'wie das System', light: 'hell', dark: 'dunkel' };
-
-function ThemeToggle() {
-  const theme = useTheme();
-  return (
-    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Darstellung: ${THEME_LABEL[theme]}. Wechseln zu ${THEME_LABEL[THEME_NEXT[theme]]}`} title={`Darstellung: ${THEME_LABEL[theme]}`} onClick={() => setTheme(THEME_NEXT[theme])}>
-      <span key={theme} className="pop inline-flex">
-        <Icon name={THEME_ICON[theme]} size={18} />
-      </span>
-    </button>
-  );
-}
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -135,13 +110,18 @@ function Shell() {
       <header className="gutter sticky z-40 pt-3" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="wrap glass glass-bar relative overflow-hidden" style={{ borderRadius: 'var(--r-4)', boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
           <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <Lanes />
-              <div className="min-w-0">
-                <h1 className="display truncate text-[1.6rem] sm:text-[1.85rem]">Turnierplaner</h1>
-                <p className="-mt-0.5 hidden truncate text-[0.8125rem] text-ink-2 sm:block">Jugend trainiert für Olympia &amp; Paralympics, Schulsportbroschüre 2026/27</p>
-              </div>
-            </div>
+            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. */}
+            <h1 className="min-w-0">
+              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-3 rounded-[12px] pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
+                <span className="brand-link-mark inline-flex">
+                  <BrandMark size={34} />
+                </span>
+                <span className="min-w-0">
+                  <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>
+                  <span className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block">Der Turnierplaner</span>
+                </span>
+              </a>
+            </h1>
             <div className="flex shrink-0 items-center gap-2">
               <StatusPill />
               <button type="button" className="btn btn-ghost btn-sm" onClick={openPalette} aria-label="Suchen und springen" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
@@ -149,7 +129,7 @@ function Shell() {
                 <span className="hidden md:inline">Suchen</span>
                 <span className="kbd hidden md:inline-flex">{isMac ? '⌘ K' : 'Strg K'}</span>
               </button>
-              <ThemeToggle />
+              <ThemeSwitch />
             </div>
           </div>
 
@@ -172,7 +152,7 @@ function Shell() {
                       className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] px-2.5 py-1.5 text-left sm:px-3.5 ${active ? 'max-sm:border max-sm:border-line max-sm:bg-thumb' : 'hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
                       style={active ? { boxShadow: 'var(--e1)' } : undefined}
                     >
-                      <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'none' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
+                      <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-edge, transparent)' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
                         {done ? <Icon name="check" size={15} strokeWidth={3} /> : i + 1}
                       </span>
                       <span className={`min-w-0 truncate text-[0.9375rem] font-semibold ${active ? '' : 'max-sm:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
@@ -185,7 +165,7 @@ function Shell() {
               })}
             </ol>
           </nav>
-          <div className="scroll-progress absolute inset-x-0 bottom-0 h-[2px]" style={{ background: 'var(--accent)' }} aria-hidden="true" />
+          <div className="scroll-progress absolute inset-x-0 bottom-0 h-[2px]" style={{ background: 'var(--accent-ink)' }} aria-hidden="true" />
         </div>
       </header>
 
@@ -291,7 +271,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
       <div className="gutter relative flex min-h-[100dvh] items-center justify-center py-10">
         <div className="backdrop" aria-hidden="true" />
         <div className="panel relative z-10 max-w-lg p-7 sm:p-9">
-          <Lanes size={30} />
+          <BrandMark size={40} />
           <h1 className="display mt-5 text-[2.4rem]">Hier ist etwas schiefgegangen.</h1>
           <p className="mt-3 text-ink-2">Die Anzeige konnte nicht aufgebaut werden. Deine Eingaben liegen weiterhin auf diesem Gerät. Lade die Seite neu; hilft das nicht, starte mit dem Beispiel neu.</p>
           <p className="mt-3 rounded-[10px] bg-surface-2 px-3 py-2 text-sm text-ink-3">{this.state.error.message}</p>

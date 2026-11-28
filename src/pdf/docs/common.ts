@@ -5,6 +5,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
 import type { ScheduleItem, Venue, Vote } from '../../engine/types';
 import { fmtDate } from '../../engine/time';
+import { APP_NAME, basisOf } from '../../engine/rules';
 import { prepare } from '../model';
 import type { MatchRow, PdfInput, Prepared, TourModel } from '../model';
 import { C, Sheet } from '../sheet';
@@ -36,7 +37,10 @@ export interface Doc {
   opts: DocOptions;
 }
 
-export const BROCHURE_FOOT = 'Wertung nach Schulsportbroschüre Brandenburg 2026/27';
+/** Fußzeile: Wertungsgrundlage der enthaltenen Turniere. */
+export const footOf = (doc: Pick<Doc, 'input'>): string => winAnsi(basisOf(doc.input.plans.map((tp) => tp.rules)).footer);
+/** Kopfzeile rechts: Name der Vorlage, wenn alle Turniere danach laufen, sonst der Name der Anwendung. */
+export const programOf = (doc: Pick<Doc, 'input'>): string => winAnsi(basisOf(doc.input.plans.map((tp) => tp.rules)).header);
 
 export async function openDoc(input: DocInput, opts: DocOptions, subject: string): Promise<Doc> {
   const pdf = await PDFDocument.create();
@@ -44,10 +48,11 @@ export async function openDoc(input: DocInput, opts: DocOptions, subject: string
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const title = winAnsi(input.venue.title) || 'Turnier';
   pdf.setTitle(`${title} – ${subject}`);
-  pdf.setSubject(`Jugend trainiert für Olympia & Paralympics, ${fmtDate(input.venue.date, false)}, ${winAnsi(input.venue.hall)}`);
-  pdf.setKeywords(['JTFO', subject]);
-  pdf.setCreator('JTFO-Turnierplaner');
-  pdf.setProducer('JTFO-Turnierplaner (pdf-lib)');
+  const basis = basisOf(input.plans.map((tp) => tp.rules));
+  pdf.setSubject(winAnsi(`${basis.header}, ${fmtDate(input.venue.date, false)}, ${input.venue.hall}`));
+  pdf.setKeywords([subject, ...basis.rulesets.map((r) => winAnsi(r.name))]);
+  pdf.setCreator(winAnsi(APP_NAME));
+  pdf.setProducer(winAnsi(`${APP_NAME} (pdf-lib)`));
   pdf.setLanguage('de-DE');
   const prep = prepare(input, { mode: 'print', orientation: opts.orientation ?? 'portrait', includeResults: true, includeRules: false });
   return { pdf, regular, bold, prep, input, opts };

@@ -8,11 +8,12 @@ import { planTournaments, resolvePlan, resultText, runningText, teamName, type R
 import { buildSchedule } from '../engine/scheduler';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
-import { coreScoring } from '../engine/rules';
+import { basisOf, coreScoring } from '../engine/rules';
 import { fmtDate, fmtTime } from '../engine/time';
 import { Bib, Icon, Segmented, Select, tColor, type Option } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
+import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { FlashContext, FlipScore, hitWord, liveResults, useFlashes, useRowGlide, useScoreChanges } from './ticker';
 
 export type BoardMode = 'live' | 'stale' | 'preview';
@@ -38,7 +39,7 @@ function outcome(row: PlanRow, state: AppState): number | null {
 }
 
 function ModeBadge({ mode, updatedAt }: { mode: BoardMode; updatedAt?: number }) {
-  const color = mode === 'live' ? 'var(--ok)' : mode === 'stale' ? 'var(--warn)' : 'var(--ink-3)';
+  const color = mode === 'live' ? 'var(--live)' : mode === 'stale' ? 'var(--warn)' : 'var(--ink-3)';
   const text = mode === 'live' ? 'Live' : mode === 'stale' ? 'Keine Verbindung' : 'Vorschau';
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold" role="status">
@@ -348,7 +349,17 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
           {announce}
         </p>
 
-        <p className="mt-6 text-center text-sm text-ink-3">Wertung nach der Schulsportbroschüre Brandenburg 2026/27. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
+        {!embedded && (
+
+          <div className="mt-6 flex justify-center">
+
+            <ThemeSwitch labels />
+
+          </div>
+
+        )}
+
+        <p className="mt-6 text-center text-sm text-ink-3">{basisOf(view.plans.map((tp) => tp.rules)).footer}. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
       </div>
     </div>
   );

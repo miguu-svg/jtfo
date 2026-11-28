@@ -1,4 +1,6 @@
 /**
+ * Regelwerk „Jugend trainiert für Olympia & Paralympics, Brandenburg 2026/27" (Vorlage).
+ *
  * Regelmodule je Sportart – Quelle: "Schulsport im Land Brandenburg, Schuljahr 2026/2027"
  * (Schulsportbroschüre, Stand 18.09.2026, bildungsserver.berlin-brandenburg.de/jtfo).
  *
@@ -9,7 +11,7 @@
  * Ein Modul = eine Sportart. Neue Sportarten oder ein neues Schuljahr werden hier gepflegt,
  * ohne dass Planung, Wertung oder PDF angefasst werden müssen.
  */
-import type { ParamMeta, RuleParams, SportId, SportModule } from '../types';
+import type { ParamMeta, RuleParams, Ruleset, SportId, SportModule } from '../types';
 
 const B = (ref: string, note?: string): ParamMeta => ({ source: 'broschuere', ref, note });
 const P = (note: string): ParamMeta => ({ source: 'pruefbar', note });
@@ -494,8 +496,7 @@ export const volleyball: SportModule = {
   courtHint: 'Ein Feld im Plan steht für ein Netz. Auf Kleinfeldern (U14: 6 x 6 m, U16: 7 x 7 m) passen mehrere Netze in einen Hallenteil.',
 };
 
-export const SPORTS: Record<SportId, SportModule> = { badminton, basketball, handball, zweifelderball, fussball, volleyball };
-export const SPORT_ORDER: SportId[] = ['badminton', 'basketball', 'handball', 'zweifelderball', 'fussball', 'volleyball'];
+const SPORTS: Record<SportId, SportModule> = { badminton, basketball, handball, zweifelderball, fussball, volleyball };
 
 /** Quelle aller Module. */
 export const BROCHURE = {
@@ -513,4 +514,18 @@ export const BROCHURE = {
     groupsFrom: 6,
     note: 'In den Mannschaftsspielen wird ab sechs Mannschaften in zwei Staffeln gespielt. Nach der Vorrunde ermitteln Halbfinalspiele die Finalgegner.',
   },
+};
+
+export const JTFO_BB_2026: Ruleset = {
+  id: 'jtfo-bb-2026',
+  name: 'Jugend trainiert für Olympia',
+  long: 'Jugend trainiert für Olympia & Paralympics, Brandenburg 2026/27',
+  description: 'Werte, Klassen und Wertung nach der Schulsportbroschüre Brandenburg 2026/27. Was die Broschüre offen lässt, ist zum Prüfen markiert.',
+  basis: 'Wertung nach Schulsportbroschüre Brandenburg 2026/27',
+  document: { title: BROCHURE.title, short: BROCHURE.short, url: BROCHURE.url, asOf: BROCHURE.asOf },
+  freeClasses: false,
+  classSuggestions: [],
+  frame: BROCHURE.framework,
+  groupsFrom: BROCHURE.framework.groupsFrom,
+  sports: SPORTS,
 };

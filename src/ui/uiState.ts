@@ -33,8 +33,20 @@ function store<T>(initial: T) {
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const THEME_KEY = 'jtfo-turnierplaner:theme';
 
-/** Was die Umgebung vorgibt (z. B. ein einbettender Viewer), bevor die App etwas setzt. */
-const hostTheme = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
+/**
+ * Was die Umgebung vorgibt (z. B. ein einbettender Viewer), bevor die App etwas setzt.
+ * Hat das Startskript in index.html die gespeicherte Wahl schon gesetzt, ist das keine Vorgabe der Umgebung.
+ */
+const hostTheme = (() => {
+  if (typeof document === 'undefined') return undefined;
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem('jtfo-turnierplaner:theme');
+  } catch {
+    /* ohne Speicher */
+  }
+  return stored === 'light' || stored === 'dark' ? undefined : document.documentElement.dataset.theme;
+})();
 
 function readTheme(): ThemeChoice {
   try {
@@ -57,7 +69,7 @@ function applyTheme(t: ThemeChoice) {
   // Die Browserleiste folgt der Wahl, nicht nur dem System.
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const forDark = (m.media || '').includes('dark');
-    m.content = t === 'system' ? (forDark ? '#060a12' : '#f3f5f9') : t === 'dark' ? '#060a12' : '#f3f5f9';
+    m.content = t === 'system' ? (forDark ? '#060b14' : '#f1f4f6') : t === 'dark' ? '#060b14' : '#f1f4f6';
   });
 }
 

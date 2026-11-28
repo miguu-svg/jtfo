@@ -93,8 +93,8 @@ export function Timeline({ venue, schedule, rows, focus, onFocus }: { venue: Ven
 
             {/* Nach dem spätesten Spielende beginnt die Siegerehrung */}
             <div className="absolute inset-y-0" style={{ left: x(f.latestEnd), width: Math.max(0, x(t1) - x(f.latestEnd)), background: 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent) 0 8px, transparent 8px 16px)' }} />
-            <div className="absolute inset-y-0 z-10" style={{ left: x(f.latestEnd), borderLeft: '2.5px solid var(--accent)' }}>
-              <span className="num absolute -top-[28px] left-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
+            <div className="absolute inset-y-0 z-10" style={{ left: x(f.latestEnd), borderLeft: '2.5px solid var(--accent-ink)' }}>
+              <span className="num absolute -top-[28px] left-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: 'inset 0 0 0 1px var(--accent-edge, transparent)' }}>
                 Schluss {fmtTime(f.latestEnd)}
               </span>
             </div>

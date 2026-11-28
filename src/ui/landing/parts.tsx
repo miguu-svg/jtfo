@@ -3,17 +3,33 @@ import type { CSSProperties, ReactNode } from 'react';
 import { fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
 import { resultText, teamName } from '../../engine/plan';
-import { Bib, tColor } from '../kit';
+import markLight from '../../../brand/logo-mark.svg';
+import markDark from '../../../brand/logo-mark-dark.svg';
 import type { Sample } from './sample';
 
-/** Fünf Bahnen in den fünf Farben: das Zeichen des Planers (keine Ringe). */
-export function Lanes({ size = 26 }: { size?: number }) {
-  const colors = ['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'];
+/** Kennfarbe eines Turniers in Grafiken der Startseite (eigene Palette, siehe landing.css). */
+export const kColor = (index: number) => `var(--lp-k${(index % 4) + 1})`;
+
+/** Bildmarke „Spielstand": Anzeigetafel-Kachel aus brand/ (hell und dunkel), nur eingebunden. */
+export function BrandMark({ size = 30 }: { size?: number }) {
   return (
-    <span className="inline-flex shrink-0 items-end gap-[3px]" style={{ height: size, transform: 'skewX(-12deg)' }} aria-hidden="true">
-      {colors.map((c, i) => (
-        <span key={i} className="block w-[5px] rounded-full" style={{ height: '100%', background: c }} />
-      ))}
+    <span className="lp-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <img src={markLight} alt="" width={size} height={size} className="lp-mark-light" />
+      <img src={markDark} alt="" width={size} height={size} className="lp-mark-dark" />
+    </span>
+  );
+}
+
+/** Trikot mit Turniernummer in der Kennfarbe. */
+export function Shirt({ index, size = 30, label }: { index: number; size?: number; label?: string }) {
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={label ?? `Turnier ${index + 1}`}>
+      <svg viewBox="0 0 36 36" width={size} height={size} aria-hidden="true">
+        <path d="M9 3h5c0 3 1.8 4.6 4 4.6S22 6 22 3h5v8.5c-1.6.6-2.5 2-2.5 3.8V33h-13V15.3c0-1.8-.9-3.2-2.5-3.8z" fill={kColor(index)} />
+      </svg>
+      <span className="display absolute" style={{ color: 'var(--lp-on-k)', fontSize: size * 0.42, top: size * 0.4 }}>
+        {index + 1}
+      </span>
     </span>
   );
 }
@@ -52,7 +68,7 @@ export function MiniTimeline({ sample, to, stagger, className = '', label }: { s
                 .filter((r) => r.item.court === c)
                 .map((r) => {
                   const late = r.item.end > schedule.latestEnd;
-                  const style = { left: pct(r.item.start), width: `${((r.item.end - r.item.start) / span) * 100}%`, background: tColor(r.tp.index), ...(stagger ? { '--a': (stagger[0] + ((r.nr - 1) / Math.max(1, rows.length - 1)) * (stagger[1] - stagger[0])).toFixed(3) } : {}) } as CSSProperties;
+                  const style = { left: pct(r.item.start), width: `${((r.item.end - r.item.start) / span) * 100}%`, background: kColor(r.tp.index), ...(stagger ? { '--a': (stagger[0] + ((r.nr - 1) / Math.max(1, rows.length - 1)) * (stagger[1] - stagger[0])).toFixed(3) } : {}) } as CSSProperties;
                   return <b key={r.m.id} className={`lpt-block ${stagger ? 'lpk lpk-drop' : ''} ${late ? 'is-late' : ''}`} style={style} />;
                 })}
             </div>
@@ -95,7 +111,7 @@ export function PaperFan({ sample }: { sample: Sample }) {
         <span className="lp-paper-big">{team}</span>
         <span className="lp-paper-logo" />
       </Paper>
-      <Paper kind="Karte" title={`Spiel ${first?.nr ?? 1}`} className="lp-fan-2">
+      <Paper kind="A6" title={`Spiel ${first?.nr ?? 1}`} className="lp-fan-2">
         <span className="lp-paper-match">
           {first ? shortTeam(first.pair.a) : 'Heim'} <em>gegen</em> {first ? shortTeam(first.pair.b) : 'Gast'}
         </span>
@@ -110,7 +126,7 @@ export function PaperFan({ sample }: { sample: Sample }) {
         {sample.rows.slice(0, 7).map((r) => (
           <span key={r.m.id} className="lp-paper-row">
             <b>{fmtTime(r.item.start)}</b>
-            <i style={{ background: tColor(r.tp.index) }} />
+            <i style={{ background: kColor(r.tp.index) }} />
             <span>
               {shortTeam(r.pair.a)} – {shortTeam(r.pair.b)}
             </span>
@@ -158,7 +174,7 @@ export function RankTable({ sample, tIndex, group, title }: { sample: Sample; tI
     <div className="lp-rank">
       <div className="lp-rank-head">
         <span className="flex min-w-0 items-center gap-2">
-          <Bib index={tIndex} size={24} label={tp.label} />
+          <Shirt index={tIndex} size={24} label={tp.label} />
           <span className="truncate font-semibold">{title}</span>
         </span>
         <span className="lp-rank-cols" aria-hidden="true">

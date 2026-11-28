@@ -6,7 +6,8 @@ import { join } from 'node:path';
 const dist = 'dist';
 const out = 'dist-artifact';
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
-const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? 'JTFO Turnierplaner';
+const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? 'Spielstand – Der Turnierplaner';
+const icon = /<link rel="icon"[^>]*>/.exec(html)?.[0] ?? '';
 const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
 
 mkdirSync(join(out, 'assets'), { recursive: true });
@@ -21,6 +22,7 @@ writeFileSync(js, readFileSync(js, 'utf8').replaceAll('\uFFFD', '\\uFFFD'));
 const themeScript = `<script>try{var t=localStorage.getItem('jtfo-turnierplaner:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>`;
 
 const page = `<title>${title}</title>
+${icon}
 <meta name="claude:viewport-fit-sides" content="cover">
 ${themeScript}
 <style>${style}</style>
