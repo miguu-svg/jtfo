@@ -5,39 +5,39 @@
    (--in, --p, --out vom Scrollen; --s vom Film).
    ===================================================================== */
 /* ---------- Farben der Startseite ----------
-   Akzent „Anstoß" (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
-   Türkis für „läuft/Live" (--lp-live) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
+   Marke Türkis (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
+   Orange für „läuft/Live" und Akzente (--lp-live) und vier Kennfarben für Turniere in Grafiken (--lp-k1..4).
    Alles andere sind Neutraltöne. Später werden diese Variablen auf die Tokens der App gelegt.
    Die Bausteine des Planers (Knöpfe, Chips, Ticker) lesen --accent und --t1..4; innerhalb der
    Startseite zeigen diese auf die eigenen Werte. */
 .lp {
-  --lp-accent: #ffb224;
+  --lp-accent: #22ddbe;
   --lp-on-accent: #0b1320;
-  --lp-accent-ink: #8f5200;
-  --lp-live: #00756a;
+  --lp-accent-ink: #00756a;
+  --lp-live: #b8400e;
   --lp-k1: #1d5fbf;
   --lp-k2: #b4236b;
-  --lp-k3: #0f766e;
+  --lp-k3: #6d4fe0;
   --lp-k4: #4b5563;
   --lp-on-k: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .lp {
-    --lp-accent-ink: #ffb224;
-    --lp-live: #22ddbe;
+    --lp-accent-ink: #22ddbe;
+    --lp-live: #ff7a33;
     --lp-k1: #7fb2ff;
     --lp-k2: #ff7eb6;
-    --lp-k3: #3fe0c5;
+    --lp-k3: #b8abff;
     --lp-k4: #c5cedb;
     --lp-on-k: #0b1320;
   }
 }
 :root[data-theme='dark'] .lp {
-  --lp-accent-ink: #ffb224;
-  --lp-live: #22ddbe;
+  --lp-accent-ink: #22ddbe;
+  --lp-live: #ff7a33;
   --lp-k1: #7fb2ff;
   --lp-k2: #ff7eb6;
-  --lp-k3: #3fe0c5;
+  --lp-k3: #b8abff;
   --lp-k4: #c5cedb;
   --lp-on-k: #0b1320;
 }
@@ -56,6 +56,8 @@
   --glow-yellow: color-mix(in srgb, var(--lp-accent) 22%, transparent);
   --glow-green: color-mix(in srgb, var(--lp-live) 8%, transparent);
   --glow-red: color-mix(in srgb, var(--ink) 3%, transparent);
+  /* Türkis auf Weiß hat nur 1,7:1 – im Hellen bekommen türkise Flächen eine feine Kante */
+  --lp-accent-edge: inset 0 0 0 1px #0e9f8a;
   --lp-max: 1320px;
   --lp-pad: clamp(16px, 4vw, 48px);
   position: relative;
@@ -1420,10 +1422,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* die Anzeige ist immer dunkel: Stand in Anstoß */
+/* die Anzeige ist immer dunkel: Stand in Türkis */
 .lp-screen-row b {
   font-size: 2.6rem;
-  color: #ffb224;
+  color: #22ddbe;
 }
 .lp-live-helper {
   flex-direction: column;
