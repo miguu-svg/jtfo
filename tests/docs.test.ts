@@ -234,3 +234,76 @@ describe.runIf(!!OUT)('Beispiel-PDFs', () => {
     keep('doorsigns_stress.pdf', await buildDoc('doorsigns', inputOf(big), { tId: big.tournaments[0].id }));
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Klemmbrett                                                          */
+/* ------------------------------------------------------------------ */
+
+/** Turnier mit 8 Mannschaften jeder gegen jeden: 28 Spiele auf einem Blatt. */
+function eightRoundRobin(sport: 'fussball' | 'volleyball'): AppState {
+  const base = preset('verein8');
+  const t = { ...newTournament(sport, 'Herren', 'm', 8), format: 'rr' as const, ruleset: base.tournaments[0].ruleset };
+  return { ...base, tournaments: [t], results: {}, manual: {} };
+}
+
+describe('Klemmbrett', () => {
+  it('hat je Turnier genau ein Blatt, für alle Beispiele mit und ohne Ergebnisse', async () => {
+    for (const p of PRESETS) {
+      for (const withResults of [false, true]) {
+        const input = inputOf(p.build(), withResults);
+        const bytes = await buildDoc('clipboard', input, { liveUrl: 'https://example.org/?live=ABC234' });
+        expect(await pages(bytes), `${p.id} ${withResults}`).toBe(input.plans.length);
+        if (withResults) keep(`clipboard_${p.id}.pdf`, bytes);
+      }
+    }
+  });
+
+  it('bleibt auch bei 8 Mannschaften jeder gegen jeden und bei Satzspielen auf einem Blatt', async () => {
+    for (const sport of ['fussball', 'volleyball'] as const) {
+      const state = eightRoundRobin(sport);
+      const input = inputOf(state, true);
+      expect(input.plans[0].structure.matches.length).toBe(28);
+      const bytes = await buildDoc('clipboard', input, { liveUrl: 'https://example.org/?live=ABC234', orgLogo: PNG });
+      expect(await pages(bytes), sport).toBe(1);
+      keep(`clipboard_8rr_${sport}.pdf`, bytes);
+    }
+  });
+
+  it('zeigt nur das gewählte Turnier', async () => {
+    const state = preset('basket2');
+    const input = inputOf(state);
+    const bytes = await buildDoc('clipboard', input, { tId: state.tournaments[1].id });
+    expect(await pages(bytes)).toBe(1);
+  });
+
+  it('bettet das Logo des Veranstalters ein und übersteht ein kaputtes Logo', async () => {
+    const input = inputOf(preset('verein8'));
+    expect(await imageCount(await buildDoc('clipboard', input, {}))).toBe(0);
+    expect(await imageCount(await buildDoc('clipboard', input, { orgLogo: PNG }))).toBe(1);
+    // kaputte oder fremde Angaben: ohne Logo, aber ohne Fehler
+    for (const bad of ['data:image/png;base64,AAAA', 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', 'https://example.org/logo.png']) {
+      const bytes = await buildDoc('clipboard', input, { orgLogo: bad });
+      expect(await pages(bytes)).toBe(1);
+      expect(await imageCount(bytes)).toBe(0);
+    }
+    // auch Spielplan, Protokoll und Kabinenschilder tragen es
+    for (const kind of ['schedule', 'report', 'doorsigns'] as DocKind[]) {
+      expect(await imageCount(await buildDoc(kind, input, { orgLogo: PNG })), kind).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('enthält den QR-Code nur mit Adresse und heißt …_Klemmbrett.pdf', async () => {
+    const input = inputOf(preset('verein8'));
+    const withQr = await buildDoc('clipboard', input, { liveUrl: 'https://example.org/?live=ABC234' });
+    const without = await buildDoc('clipboard', input, {});
+    // ein QR-Code besteht aus vielen Rechtecken: die Datei wird deutlich größer
+    expect(withQr.length).toBeGreaterThan(without.length + 1500);
+    expect(docFileName('clipboard', input.venue)).toMatch(/_Klemmbrett\.pdf$/);
+  });
+
+  it('schreibt für ein leeres Turnier keine leere Datei', async () => {
+    const state = preset('verein8');
+    const input = inputOf({ ...state, tournaments: [] });
+    expect(await pages(await buildDoc('clipboard', input, {}))).toBe(1);
+  });
+});

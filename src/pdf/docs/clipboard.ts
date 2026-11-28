@@ -42,7 +42,7 @@ function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], cont: boole
     const qTop = top - 11;
     drawQr(sh.page, url, right - QR_SIZE, qTop, QR_SIZE, { quiet: 2, dark: C.ink, border: C.line });
     sh.text('Ergebnisse live', right - QR_SIZE / 2, qTop - QR_SIZE - 9, { size: 7.5, bold: true, align: 'c' });
-    sh.text(shortUrl(url), right - QR_SIZE / 2, qTop - QR_SIZE - 17, { size: 5.8, color: C.muted, align: 'c', maxW: QR_SIZE + 26, minSize: 4.5 });
+    sh.text(shortUrl(url), right - QR_SIZE - 14, qTop - QR_SIZE - 17, { size: 5.8, color: C.muted, align: 'c', maxW: QR_SIZE + 28, minSize: 4.5 });
     right -= QR_SIZE + 12;
     rightBottom = qTop - QR_SIZE - 20;
   }
@@ -93,9 +93,10 @@ interface TCol {
 function tableCols(tm: TourModel, width: number, fs: number, sh: Sheet): TCol[] {
   const sport = tm.tp.rules.sport;
   const lv = sport.levels[0];
-  const u = fs * 2.6;
+  const lvName = lv ? winAnsi(lv.name) : 'Tore';
+  const u = Math.max(fs * 2.1, sh.widthOf('Beg.', fs * 0.8, true) + 4);
   const defs: TCol[] = [
-    { key: 'rk', label: 'Pl.', w: fs * 2.6 },
+    { key: 'rk', label: 'Pl.', w: fs * 2.3 },
     { key: 'nm', label: 'Mannschaft', w: 0 },
     { key: 'sp', label: sport.scoring === 'agg' ? 'Beg.' : 'Sp', w: u },
     { key: 'w', label: 'S', w: u },
@@ -103,28 +104,39 @@ function tableCols(tm: TourModel, width: number, fs: number, sh: Sheet): TCol[] 
   if (tm.tp.rules.params.allowDraw) defs.push({ key: 'd', label: 'U', w: u });
   defs.push(
     { key: 'l', label: 'N', w: u },
-    { key: 'v0', label: lv ? winAnsi(lv.name) : 'Tore', w: Math.max(fs * 5, sh.widthOf(lv ? winAnsi(lv.name) : 'Tore', fs * 0.8, true) + 6) },
-    { key: 'd0', label: 'Diff.', w: fs * 3.6 },
-    { key: 'pts', label: 'Pkt.', w: fs * 3.8 },
+    { key: 'v0', label: lvName, w: Math.max(fs * 4.6, sh.widthOf(lvName, fs * 0.8, true) + 6) },
+    { key: 'd0', label: 'Diff.', w: fs * 3.2 },
+    { key: 'pts', label: 'Pkt.', w: fs * 3.2 },
   );
-  const fixed = defs.reduce((s, d) => s + d.w, 0);
-  return defs.map((d) => (d.key === 'nm' ? { ...d, w: Math.max(40, width - fixed) } : d));
+  const fixed = defs.reduce((sum, d) => sum + d.w, 0);
+  return defs.map((d) => (d.key === 'nm' ? { ...d, w: width - fixed } : d));
 }
 
-/** Höhe aller Tabellen eines Turniers bei Schriftgröße fs (zwei Staffeln nebeneinander). */
-function tablesHeight(tm: TourModel, fs: number): number {
+const tableRowH = (fs: number) => Math.max(14, fs * 1.85);
+const headRowH = (fs: number) => fs * 1.75;
+/** Mindestbreite der Namensspalte, damit Schulnamen lesbar bleiben. */
+const MIN_NAME_W = 92;
+
+/** Zwei Staffeln nebeneinander, wenn die Namen dann noch Platz haben; sonst untereinander. */
+function sideBySide(sh: Sheet, tm: TourModel, fs: number): boolean {
+  if (tm.core.groups.length < 2) return false;
+  const half = (sh.width - COL_GAP) / 2;
+  return (tableCols(tm, half, fs, sh).find((c) => c.key === 'nm')?.w ?? 0) >= MIN_NAME_W;
+}
+
+/** Höhe aller Tabellen eines Turniers bei Schriftgröße fs. */
+function tablesHeight(sh: Sheet, tm: TourModel, fs: number): number {
   const rowH = tableRowH(fs);
   const groups = tm.core.groups;
+  const step = sideBySide(sh, tm, fs) ? 2 : 1;
+  const label = groups.length > 1 ? fs * 1.5 : 0;
   let h = 0;
-  for (let g = 0; g < groups.length; g += 2) {
-    const rows = Math.max(groups[g].length, groups[g + 1]?.length ?? 0);
-    const label = groups.length > 1 ? fs * 1.5 : 0;
-    h += label + headRowH(fs) + rows * rowH + (g + 2 < groups.length ? GAP : 0);
+  for (let g = 0; g < groups.length; g += step) {
+    const rows = Math.max(...groups.slice(g, g + step).map((t) => t.length));
+    h += label + headRowH(fs) + rows * rowH + (g + step < groups.length ? GAP : 0);
   }
   return h;
 }
-const tableRowH = (fs: number) => Math.max(14, fs * 1.85);
-const headRowH = (fs: number) => fs * 1.75;
 
 function drawTable(sh: Sheet, tm: TourModel, g: number, x: number, top: number, width: number, fs: number): number {
   const cols = tableCols(tm, width, fs, sh);
@@ -140,23 +152,23 @@ function drawTable(sh: Sheet, tm: TourModel, g: number, x: number, top: number, 
   let cx = x;
   cols.forEach((c) => {
     const base = y - hh / 2 - fs * 0.28;
-    if (c.key === 'nm') sh.text(c.label, cx + 3, base, { size: fs * 0.8, bold: true, color: C.petrol });
-    else sh.text(c.label, cx + c.w / 2, base, { size: fs * 0.8, bold: true, color: C.petrol, align: 'c', maxW: c.w - 2 });
+    if (c.key === 'nm') sh.text(c.label, cx + 3, base, { size: fs * 0.8, bold: true, color: C.petrol, maxW: c.w - 4 });
+    else sh.text(c.label, cx, base, { size: fs * 0.8, bold: true, color: C.petrol, align: 'c', maxW: c.w });
     cx += c.w;
   });
   y -= hh;
-  const teams = tm.core.groups[g];
   const yTop = y;
-  teams.forEach((_, i) => {
+  const any = tm.res.tables[g]?.some((r) => r.sp > 0) ?? false;
+  tm.core.groups[g].forEach((_, i) => {
     const base = y - rowH / 2 - fs * 0.34;
     let tx = x;
     cols.forEach((c) => {
-      // Ohne Ergebnis bleiben Zahlen leer: zum Eintragen von Hand. Die Mannschaften stehen immer drin.
+      // Ohne Ergebnis bleiben die Zahlen leer: zum Eintragen von Hand. Die Mannschaften stehen immer drin.
       const raw = tm.cells[`t${tm.ti}_g${g}r${i}_${c.key}`] ?? '';
-      const value = c.key === 'nm' || tm.res.tables[g]?.some((r) => r.sp > 0) ? raw : '';
+      const value = c.key === 'nm' || any ? raw : '';
       if (value) {
-        if (c.key === 'nm') sh.text(value, tx + 3, base, { size: fs, maxW: c.w - 6, minSize: Math.max(5.5, fs * 0.8) });
-        else sh.text(value.replace(/\*$/, ''), tx + c.w / 2, base, { size: fs, bold: c.key === 'pts' || c.key === 'rk', align: 'c', maxW: c.w - 2 });
+        if (c.key === 'nm') sh.text(value, tx + 3, base, { size: fs, maxW: c.w - 6, minSize: Math.max(5.5, fs * 0.78) });
+        else sh.text(value.replace(/\*$/, ''), tx, base, { size: fs, bold: c.key === 'pts' || c.key === 'rk', align: 'c', maxW: c.w, minSize: 5 });
       }
       tx += c.w;
     });
@@ -175,13 +187,52 @@ function drawTable(sh: Sheet, tm: TourModel, g: number, x: number, top: number, 
 
 function drawTables(sh: Sheet, tm: TourModel, fs: number): void {
   const groups = tm.core.groups;
-  const two = groups.length > 1;
+  const two = sideBySide(sh, tm, fs);
+  const step = two ? 2 : 1;
   const w = two ? (sh.width - COL_GAP) / 2 : sh.width;
-  for (let g = 0; g < groups.length; g += 2) {
+  for (let g = 0; g < groups.length; g += step) {
     const top = sh.y;
     const h1 = drawTable(sh, tm, g, sh.left, top, w, fs);
     const h2 = two && g + 1 < groups.length ? drawTable(sh, tm, g + 1, sh.left + w + COL_GAP, top, w, fs) : 0;
-    sh.y = top - Math.max(h1, h2) - (g + 2 < groups.length ? GAP : 0);
+    sh.y = top - Math.max(h1, h2) - (g + step < groups.length ? GAP : 0);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Restplatz: Endplatzierung und Notizen                               */
+/* ------------------------------------------------------------------ */
+
+/** Füllt freien Platz unten: Endplatzierung zum Eintragen (bzw. eingetragen) und Notizzeilen. */
+function drawExtras(sh: Sheet, tm: TourModel): void {
+  const places = tm.res.places;
+  const rowH = 17;
+  const cols = places.length > 6 ? 3 : places.length > 3 ? 2 : 1;
+  const per = Math.ceil(places.length / cols);
+  const placesH = places.length ? GAP + SECTION_H + per * rowH : 0;
+  if (places.length && sh.y - placesH >= sh.bottom + 4) {
+    sh.y -= GAP;
+    section(sh, 'Endplatzierung', tm.res.played === tm.res.total && tm.res.total > 0 ? undefined : 'zum Eintragen');
+    const cw = sh.width / cols;
+    const top = sh.y;
+    places.forEach((p, i) => {
+      const x = sh.left + Math.floor(i / per) * cw;
+      const r = i % per;
+      const base = top - r * rowH - 12;
+      sh.text(`${p.p}.`, x + 18, base, { size: 9.5, bold: true, color: C.petrol, align: 'r' });
+      if (p.t >= 0) sh.text(tm.core.tn[p.t], x + 24, base, { size: 9.5, bold: p.p <= 3, maxW: cw - 34 });
+      sh.hline(x + 22, x + cw - 10, top - (r + 1) * rowH + 2, C.line, 0.5);
+    });
+    sh.y = top - per * rowH;
+  }
+  // Notizen, solange mindestens zwei Zeilen Platz haben
+  const lineH = 18;
+  const room = Math.floor((sh.y - GAP - SECTION_H - sh.bottom - 6) / lineH);
+  if (room < 2) return;
+  sh.y -= GAP;
+  section(sh, 'Notizen', 'Verwarnungen, Verletzungen, Abweichungen vom Plan');
+  for (let i = 0; i < Math.min(room, 8); i++) {
+    sh.y -= lineH;
+    sh.hline(sh.left, sh.right, sh.y, C.line, 0.5);
   }
 }
 
@@ -214,7 +265,7 @@ function findFit(sh: Sheet, tm: TourModel, lines: Line[], avail: number, oneCour
   const canShrink = lines.some((l) => l.row.pairs.length > 1);
   for (let fs = MAX_FS; fs >= minFs - 0.001; fs -= 0.25) {
     const tableFs = Math.min(9.5, Math.max(7, fs * 0.95));
-    const schedAvail = avail - SECTION_H - (tm.core.groups.length ? SECTION_H + GAP + tablesHeight(tm, tableFs) : 0);
+    const schedAvail = avail - SECTION_H - (tm.core.groups.length ? SECTION_H + GAP + tablesHeight(sh, tm, tableFs) : 0);
     if (schedAvail <= 0) continue;
     let best: Layout | null = null;
     for (const compact of canShrink && fs < 8 ? [false, true] : [false]) {
@@ -238,6 +289,8 @@ function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   const lines = makeLines(doc, tm.rows);
   sh.section = winAnsi(tm.tp.label);
   sh.newPage();
+  // jedes Turnier beginnt mit vollem Kopf ganz oben (keine schmale Laufzeile)
+  sh.y = sh.H - sh.mt;
   drawHead(doc, sh, tm, lines, false);
 
   if (lines.length === 0) {
@@ -258,6 +311,7 @@ function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
       section(sh, tm.core.groups.length > 1 ? 'Tabellen' : 'Tabelle', tm.hasResults ? 'Stand der eingetragenen Ergebnisse' : 'zum Mitschreiben');
       drawTables(sh, tm, fit.tableFs);
     }
+    drawExtras(sh, tm);
     return;
   }
 
@@ -290,7 +344,7 @@ function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   sh.y -= GAP;
   if (tm.core.groups.length) {
     const tableFs = 8;
-    if (sh.y - SECTION_H - tablesHeight(tm, tableFs) < sh.bottom) {
+    if (sh.y - SECTION_H - tablesHeight(sh, tm, tableFs) < sh.bottom) {
       sh.newPage();
       sh.y = sh.H - sh.mt;
       drawHead(doc, sh, tm, lines, true);

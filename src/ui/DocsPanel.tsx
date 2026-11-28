@@ -8,9 +8,9 @@ import { Bib, Icon, Panel, Segmented, Select } from './kit';
 import { notify } from './uiState';
 import { saveFile } from './download';
 import { buildDoc, docFileName, type DocKind } from '../pdf/docs';
-import { logoKey, removeLogo, setLogoFromFile, useLogos } from './logos';
+import { logoKey, removeLogo, setLogoFromFile, useLogos, useOrgLogo } from './logos';
 import { hasKeeper, tallyVotes } from '../live/inbox';
-import { liveVoteLink, useLive } from '../live/liveStore';
+import { liveLink, liveVoteLink, useLive } from '../live/liveStore';
 import { teamName } from '../engine/plan';
 
 const OFF: CSSProperties = { opacity: 0.42, cursor: 'not-allowed' };
@@ -94,6 +94,7 @@ export function DocsPanel() {
   const { state, plans, schedule, resolved } = useStore();
   const live = useLive();
   const logos = useLogos();
+  const orgLogo = useOrgLogo();
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [only, setOnly] = useState<string>('all');
   const [busy, setBusy] = useState<DocKind | null>(null);
@@ -117,6 +118,12 @@ export function DocsPanel() {
   const liveOn = !!live.session;
 
   const rows: DocRow[] = [
+    {
+      kind: 'clipboard',
+      icon: 'list',
+      title: 'Klemmbrett: Spielplan, Tabelle und QR-Code',
+      hint: `Je Turnier ein A4-Blatt mit Spielplan, Tabelle zum Mitschreiben und Endplatzierung. ${liveOn ? 'Mit QR-Code zur Handy-Ansicht.' : 'Mit QR-Code, solange Live läuft.'}${orgLogo ? ' Mit deinem Logo.' : ''}`,
+    },
     { kind: 'schedule', icon: 'rows', title: 'Spielplan auf einer Seite', hint: 'Alle Spiele mit Zeit, Feld und Kästchen für das Ergebnis, eingepasst auf ein A4-Blatt.' },
     { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code zur Wahl der besten Spielerin, des besten Spielers und Torwarts.' : 'Vier Karten je Blatt, eine je Spiel, mit Feldern für Schule und Rückennummer der Besten. Für den Abstimm-QR-Code vorher „Live schalten“.' },
     { kind: 'doorsigns', icon: 'flag', title: 'Kabinenschilder', hint: withLogo ? `Ein Blatt je Mannschaft, ${withLogo} von ${schools.length} mit Logo.` : 'Ein Blatt je Mannschaft. Mit Logo, sobald du eines hochgeladen hast.' },
@@ -132,7 +139,7 @@ export function DocsPanel() {
       const bytes = await buildDoc(
         kind,
         { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [] },
-        { orientation, tId, logos, voteUrl: liveOn ? (nr) => liveVoteLink(nr) : undefined },
+        { orientation, tId, logos, orgLogo: orgLogo || undefined, voteUrl: liveOn ? (nr: number) => liveVoteLink(nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
       );
       const name = docFileName(kind, state.venue);
       const out = await saveFile(name, bytes);
@@ -203,7 +210,7 @@ export function DocsPanel() {
             <span className="min-w-0 break-words">{status.text}</span>
           </>
         ) : (
-          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
+          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Klemmbrett, Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
         )}
       </p>
     </Panel>
