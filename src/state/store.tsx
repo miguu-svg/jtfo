@@ -190,10 +190,10 @@ function dropKeys<T>(map: Record<string, T> | undefined, tId: string): Record<st
   return out;
 }
 /** Zwischenstände und Stimmen eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
-function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness'> {
+function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness' | 'cardNotes'> {
   const awards = s.awards ? { ...s.awards } : s.awards;
   if (awards) delete awards[tId];
-  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards, fairness: dropKeys(s.fairness, tId) };
+  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards, fairness: dropKeys(s.fairness, tId), cardNotes: dropKeys(s.cardNotes, tId) };
 }
 
 function reduce(s: AppState, a: Action): AppState {
@@ -239,7 +239,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'tournament': {
       let results = s.results;
       let manual = s.manual;
-      let extras: Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness'> = { running: s.running, votes: s.votes, awards: s.awards, fairness: s.fairness };
+      let extras: Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness' | 'cardNotes'> = { running: s.running, votes: s.votes, awards: s.awards, fairness: s.fairness, cardNotes: s.cardNotes };
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
@@ -301,7 +301,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'results':
       return { ...s, results: a.results, running: {} };
     case 'clearResults':
-      return { ...s, results: {}, manual: {}, running: {}, fairness: {} };
+      return { ...s, results: {}, manual: {}, running: {}, fairness: {}, cardNotes: {} };
     case 'running': {
       const running = { ...(s.running ?? {}) };
       if (a.raw === null) delete running[a.matchId];
@@ -381,7 +381,7 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
 
 /** Gespeicherten Stand auf den aktuellen Aufbau bringen (fehlende Felder, Regelwerk älterer Stände). */
 export function migrateState(s: AppState): AppState {
-  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {}, fairness: s.fairness && typeof s.fairness === 'object' ? s.fairness : {} };
+  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {}, fairness: s.fairness && typeof s.fairness === 'object' ? s.fairness : {}, cardNotes: s.cardNotes && typeof s.cardNotes === 'object' ? s.cardNotes : {} };
 }
 
 function load(): AppState {

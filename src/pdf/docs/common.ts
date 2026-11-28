@@ -24,6 +24,8 @@ export interface DocOptions {
   orientation?: 'portrait' | 'landscape';
   /** Schiedsrichterkarten: Adresse der Abstimmung je Spielnummer. Fehlt sie, gibt es keinen QR-Code. */
   voteUrl?: (matchNr: number) => string;
+  /** Schiedsrichterkarten: Adresse des Spielberichts je Spiel (geht vor voteUrl). */
+  reportUrl?: (matchId: string, matchNr: number) => string;
   /** Kabinenschilder: logoKey(Schulname) -> data:-URL (PNG oder JPEG). */
   logos?: Record<string, string>;
   /** Nur dieses Turnier (Karten, Schilder, Protokoll, Klemmbrett); null oder fehlend = alle. */

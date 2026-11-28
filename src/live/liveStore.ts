@@ -5,7 +5,8 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState } from '../engine/types';
 import { toLiveState } from './snapshot';
-import { appBase, helperUrl, liveInfo, loadSession, newPin, newSession, pullInbox, pushLive, saveSession, screenUrl, stopLive, viewerUrl, voteUrl, type InboxItem, type LiveSession } from './sync';
+import { appBase, helperUrl, liveInfo, loadSession, newPin, newSession, pullInbox, pushLive, reportUrl, saveSession, screenUrl, stopLive, viewerUrl, voteUrl, type InboxItem, type LiveSession } from './sync';
+import { cardToken } from './cardToken';
 
 export interface LiveStatus {
   /** null = noch nicht geprüft */
@@ -77,6 +78,12 @@ export const liveHelperLink = (): string => {
 export const liveVoteLink = (matchNr?: number): string => {
   const t = target();
   return t ? voteUrl(t, matchNr) : '';
+};
+
+/** Adresse des Spielberichts für die Schiedsrichterkarte; '' ohne laufende Übertragung. */
+export const liveReportLink = (matchId: string, matchNr: number): string => {
+  const t = target();
+  return t && status.session ? reportUrl(t, matchNr, cardToken(status.session.key, matchId)) : '';
 };
 
 /** Neue Helfer-PIN: Die alte gilt ab der nächsten Übertragung nicht mehr. */

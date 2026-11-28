@@ -10,7 +10,7 @@ import { saveFile } from './download';
 import { buildDoc, docFileName, type DocKind } from '../pdf/docs';
 import { logoKey, removeLogo, setLogoFromFile, useLogos, useOrgLogo } from './logos';
 import { hasKeeper, tallyVotes } from '../live/inbox';
-import { liveLink, liveVoteLink, useLive } from '../live/liveStore';
+import { liveLink, liveReportLink, useLive } from '../live/liveStore';
 import { teamName } from '../engine/plan';
 
 const OFF: CSSProperties = { opacity: 0.42, cursor: 'not-allowed' };
@@ -125,7 +125,7 @@ export function DocsPanel() {
       hint: `Je Turnier ein A4-Blatt mit Spielplan, Tabelle zum Mitschreiben und Endplatzierung. ${liveOn ? 'Mit QR-Code zur Handy-Ansicht.' : 'Mit QR-Code, solange Live läuft.'}${orgLogo ? ' Mit deinem Logo.' : ''}`,
     },
     { kind: 'schedule', icon: 'rows', title: 'Spielplan auf einer Seite', hint: 'Alle Spiele mit Zeit, Feld und Kästchen für das Ergebnis, eingepasst auf ein A4-Blatt.' },
-    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code zur Wahl der besten Spielerin, des besten Spielers und Torwarts.' : 'Vier Karten je Blatt, eine je Spiel, mit Feldern für Schule und Rückennummer der Besten. Für den Abstimm-QR-Code vorher „Live schalten“.' },
+    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code: Der Schiedsrichter meldet Ergebnis, Fairness und die Besten per Handy, ohne PIN; jede Karte gilt nur für ihr Spiel.' : 'Vier Karten je Blatt, eine je Spiel: Ergebnis, Fairness und die Besten zum Ausfüllen. Mit „Live schalten“ kommt ein QR-Code für den Spielbericht per Handy dazu.' },
     { kind: 'doorsigns', icon: 'flag', title: 'Kabinenschilder', hint: withLogo ? `Ein Blatt je Mannschaft, ${withLogo} von ${schools.length} mit Logo.` : 'Ein Blatt je Mannschaft. Mit Logo, sobald du eines hochgeladen hast.' },
     { kind: 'report', icon: 'trophy', title: 'Abschlussprotokoll', hint: `Endplatzierung, Tabellen, alle Ergebnisse, Auszeichnungen und Unterschriften. ${played} von ${total} Spielen gewertet.` },
   ];
@@ -139,7 +139,7 @@ export function DocsPanel() {
       const bytes = await buildDoc(
         kind,
         { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [] },
-        { orientation, tId, logos, orgLogo: orgLogo || undefined, voteUrl: liveOn ? (nr: number) => liveVoteLink(nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
+        { orientation, tId, logos, orgLogo: orgLogo || undefined, reportUrl: liveOn ? (matchId: string, nr: number) => liveReportLink(matchId, nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
       );
       const name = docFileName(kind, state.venue);
       const out = await saveFile(name, bytes);

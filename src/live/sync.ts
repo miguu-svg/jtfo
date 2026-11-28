@@ -20,10 +20,25 @@ export interface LiveSession {
 }
 
 /** Was Helfer und Abstimmende an die Turnierleitung schicken. */
-export type InboxItem = { seq: number; at: number; kind: 'score'; matchId: string; raw: RawResult; final: boolean } | { seq: number; at: number; kind: 'vote'; vote: Vote };
+export type InboxItem =
+  | { seq: number; at: number; kind: 'score'; matchId: string; raw: RawResult; final: boolean }
+  | { seq: number; at: number; kind: 'vote'; vote: Vote }
+  | { seq: number; at: number; kind: 'report'; matchId: string; matchNr: number; token: string; raw: RawResult | null; fairness: (number | null)[]; best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>; note: string };
+
+/** Was der Schiedsrichter über die Karte meldet. */
+export interface CardReport {
+  matchId: string;
+  matchNr: number;
+  token: string;
+  /** Endstand; null = kein Ergebnis gemeldet */
+  raw: RawResult | null;
+  fairness: (number | null)[];
+  best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>;
+  note: string;
+}
 
 /** Welche Seite die Adresse verlangt: Handy-Ansicht, Vollbild, Helfer-Eingabe oder Abstimmung. */
-export type Route = { kind: 'live' | 'screen' | 'helper' | 'vote'; code: string; match?: number } | { kind: 'screen-local' };
+export type Route = { kind: 'live' | 'screen' | 'helper' | 'vote'; code: string; match?: number } | { kind: 'report'; code: string; match: number; token: string } | { kind: 'screen-local' };
 
 export interface LiveEnvelope {
   rev: number;
@@ -98,11 +113,23 @@ export function voteUrl(session: Target, matchNr?: number): string {
   return `${session.base}?vote=${session.code}${matchNr ? `&m=${matchNr}` : ''}`;
 }
 
+/** Spielbericht von der Schiedsrichterkarte: Code, Spielnummer und Kartenschlüssel. */
+export function reportUrl(session: Target, matchNr: number, token: string): string {
+  return `${session.base}?bericht=${session.code}&m=${matchNr}&k=${token}`;
+}
+
 /** Liest aus der Adresse, welche Sonderansicht gemeint ist; null = der Planer selbst. */
 export function routeFromLocation(): Route | null {
   if (typeof location === 'undefined') return null;
   const q = new URLSearchParams(location.search);
   if (q.get('screen') === 'local') return { kind: 'screen-local' };
+  const rep = q.get('bericht');
+  if (rep) {
+    const code = rep.trim().toUpperCase();
+    const m = Number(q.get('m'));
+    const token = (q.get('k') ?? '').trim().toLowerCase();
+    if (CODE.test(code) && Number.isInteger(m) && m >= 1 && m <= 400 && /^[0-9a-f]{12}$/.test(token)) return { kind: 'report', code, match: m, token };
+  }
   const kinds: [string, 'live' | 'screen' | 'helper' | 'vote'][] = [
     ['live', 'live'],
     ['screen', 'screen'],
@@ -266,6 +293,11 @@ export function postScore(base: string, code: string, pin: string, score: { matc
   return post(base, code, { kind: 'score', ...score }, pin);
 }
 
+/** Schickt den Spielbericht von der Schiedsrichterkarte. */
+export function postReport(base: string, code: string, report: CardReport): Promise<PostResult> {
+  return post(base, code, { kind: 'report', ...report });
+}
+
 /** Gibt eine Stimme ab; dieselbe Kennung (id) ersetzt eine frühere Stimme. */
 export function postVote(base: string, code: string, vote: Omit<Vote, 'at'>): Promise<PostResult> {
   return post(base, code, { kind: 'vote', vote });
@@ -276,6 +308,9 @@ function isInboxItem(x: unknown): x is InboxItem {
   const i = x as Record<string, unknown>;
   if (typeof i.seq !== 'number' || typeof i.at !== 'number') return false;
   if (i.kind === 'score') return typeof i.matchId === 'string' && Array.isArray(i.raw) && i.raw.length <= 12 && i.raw.every((v) => v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 999)) && typeof i.final === 'boolean';
+  if (i.kind === 'report') {
+    return typeof i.matchId === 'string' && typeof i.matchNr === 'number' && typeof i.token === 'string' && (i.raw === null || Array.isArray(i.raw)) && Array.isArray(i.fairness) && !!i.best && typeof i.best === 'object';
+  }
   if (i.kind === 'vote') {
     const v = i.vote as Record<string, unknown> | null;
     return !!v && typeof v === 'object' && typeof v.id === 'string' && typeof v.tId === 'string' && (v.cat === 'player' || v.cat === 'keeper') && typeof v.team === 'number' && typeof v.no === 'number' && typeof v.at === 'number';

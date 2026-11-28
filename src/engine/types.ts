@@ -292,6 +292,8 @@ export interface AppState {
   awards?: Record<string, Partial<Record<AwardCat, Award>>>;
   /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft], 1 = sehr fair bis 5 = unfair */
   fairness?: Record<string, (number | null)[]>;
+  /** matchId -> Bemerkung aus dem Spielbericht der Schiedsrichterkarte */
+  cardNotes?: Record<string, string>;
 }
 
 /* ------------------------------------------------------------------ */

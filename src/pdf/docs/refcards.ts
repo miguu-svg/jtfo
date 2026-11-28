@@ -140,7 +140,9 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
   y -= 8;
 
   // Auszeichnungen: von Hand eintragen oder per Handy abstimmen
-  const url = doc.opts.voteUrl ? doc.opts.voteUrl(row.nr) : '';
+  // Mit laufender Übertragung: QR-Code zum Spielbericht per Handy (Ergebnis, Fairness, Beste)
+  const report = doc.opts.reportUrl ? doc.opts.reportUrl(row.m.id, row.nr) : '';
+  const url = report || (doc.opts.voteUrl ? doc.opts.voteUrl(row.nr) : '');
   const qr = url ? 76 : 0;
   const aw = w - (qr ? qr + 10 : 0);
   const blockTop = y;
@@ -148,7 +150,7 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
   if (hasKeeper(row.tp.cfg.sport)) used += awardRow(sh, 'Beste Torhüterin / bester Torwart', x, y - used, aw);
   if (qr) {
     drawQr(sh.page, url, right - qr, blockTop + 2, qr, { quiet: 2, dark: C.ink });
-    sh.text('Per Handy abstimmen', right - qr / 2, blockTop - qr - 5, { size: 6.5, bold: true, align: 'c' });
+    sh.text(report ? 'Spielbericht per Handy' : 'Per Handy abstimmen', right - qr / 2, blockTop - qr - 5, { size: 6.5, bold: true, align: 'c' });
     used = Math.max(used, qr + 12);
   }
   y -= used + 4;
