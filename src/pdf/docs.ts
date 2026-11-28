@@ -2,6 +2,7 @@
  * Druckdokumente rund um den Turniertag:
  *
  *   schedule   Spielplan auf einer A4-Seite
+ *   clipboard  Klemmbrett: je Turnier Spielplan, Tabelle(n) und QR-Code auf einem Blatt
  *   refcards   Schiedsrichterkarten (vier je Blatt), auf Wunsch mit QR-Code zur Abstimmung
  *   doorsigns  Kabinenschilder, je Mannschaft ein Blatt quer, mit Logo der Schule
  *   report     Abschlussprotokoll mit Platzierungen, Tabellen, Ergebnissen und Auszeichnungen
@@ -12,6 +13,7 @@
 import type { Venue } from '../engine/types';
 import { openDoc } from './docs/common';
 import type { DocInput, DocKind, DocOptions } from './docs/common';
+import { drawClipboard } from './docs/clipboard';
 import { drawDoorSigns } from './docs/doorsigns';
 import { drawRefCards } from './docs/refcards';
 import { drawReport } from './docs/report';
@@ -31,7 +33,7 @@ const SUBJECT: Record<DocKind, string> = {
 export async function buildDoc(kind: DocKind, input: DocInput, opts: DocOptions = {}): Promise<Uint8Array> {
   const doc = await openDoc(input, opts, SUBJECT[kind]);
   if (kind === 'schedule') drawSchedule(doc);
-  else if (kind === 'clipboard') drawSchedule(doc); // Platzhalter: eigenes Blatt folgt
+  else if (kind === 'clipboard') drawClipboard(doc);
   else if (kind === 'refcards') drawRefCards(doc);
   else if (kind === 'doorsigns') await drawDoorSigns(doc);
   else drawReport(doc);

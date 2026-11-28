@@ -1,4 +1,5 @@
-import { DocsPanel, VotesPanel } from './DocsPanel';
+import { DocsPanel } from './DocsPanel';
+import { AwardsPanel } from './AwardsPanel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../state/store';
 import { Bib, Icon, Panel, Segmented, StepHead, Switch, tColor } from './kit';
@@ -877,7 +878,7 @@ export function StepExport({ notify }: { notify: (msg: string, undo?: boolean) =
           {plans.map((tp, k) => (
             <TournamentResult key={tp.cfg.id} tp={tp} res={resolved[tp.index]} rows={rows} i={3 + k} reveal={k > 0} />
           ))}
-          <VotesPanel />
+          <AwardsPanel />
           <Panel reveal title="Wertung auf einen Blick">
             <p className="mb-2 text-sm text-ink-2">
               {basisOf(plans.map((tp) => tp.rules))

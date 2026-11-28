@@ -7,32 +7,11 @@ import { fmtDate } from '../../engine/time';
 import { logoKey } from '../../ui/logos';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { emptyPage, programOf, tColor, toursFor } from './common';
+import { drawLogo, embedImage, emptyPage, programOf, tColor, toursFor } from './common';
 import type { Doc } from './common';
 
-/** data:-URL -> Bytes; null, wenn es keine eingebettete PNG- oder JPEG-Datei ist. */
-function decodeDataUrl(url: string): { mime: string; bytes: Uint8Array } | null {
-  const m = /^data:(image\/(?:png|jpe?g));base64,([A-Za-z0-9+/=\s]+)$/i.exec(url);
-  if (!m) return null;
-  try {
-    const bin = atob(m[2].replace(/\s+/g, ''));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return { mime: m[1].toLowerCase(), bytes };
-  } catch {
-    return null;
-  }
-}
-
 async function embedLogo(doc: Doc, url: string | undefined): Promise<PDFImage | null> {
-  if (!url) return null;
-  const d = decodeDataUrl(url);
-  if (!d) return null;
-  try {
-    return d.mime === 'image/png' ? await doc.pdf.embedPng(d.bytes) : await doc.pdf.embedJpg(d.bytes);
-  } catch {
-    return null; // beschädigte Datei: Schild ohne Logo
-  }
+  return embedImage(doc.pdf, url); // beschädigte Datei: Schild ohne Logo
 }
 
 /** Größte Schrift, bei der der Name in höchstens drei Zeilen in die Fläche passt. */
@@ -96,7 +75,9 @@ export async function drawDoorSigns(doc: Doc): Promise<void> {
       sh.text(winAnsi(tm.tp.label), m + 24, footTop - 31, { size: 24, bold: true, maxW: W - 2 * m - 24, minSize: 14 });
       const sub = [winAnsi(v.hall), tm.core.groups.length > 1 ? staffel(tm.core.groups, tm.core.gn, t) : ''].filter(Boolean).join('  ·  ');
       if (sub) sh.text(sub, m + 24, footTop - 52, { size: 13, color: C.muted, maxW: W - 2 * m - 24 });
-      sh.text(programOf(doc), W - m, 30, { size: 8, color: C.muted, align: 'r' });
+      // unten rechts klein das Logo des Veranstalters, daneben der Programmname
+      const ow = drawLogo(sh, doc.orgLogo, W - m, 52, 110, 34);
+      sh.text(programOf(doc), W - m - (ow ? ow + 12 : 0), 30, { size: 8, color: C.muted, align: 'r' });
 
       // Schulname: so groß wie möglich, mittig in der freien Fläche
       const areaTop = rowTop - rowH - 6;
