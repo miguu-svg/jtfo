@@ -1,6 +1,6 @@
 /**
  * Schiedsrichterkarten: vier Karten je A4-Blatt (A6), eine je Spiel.
- * Mit Feldern für das Ergebnis, den Sieger, die beste Spielerin / den besten Spieler
+ * Mit Feldern für das Ergebnis, den Sieger, die Fairness je Mannschaft, die beste Spielerin / den besten Spieler
  * (bei Sportarten mit Tor auch Torhüterin / Torwart) und – wenn eine Abstimmung läuft – einem QR-Code.
  */
 import { hasKeeper } from '../../live/inbox';
@@ -29,6 +29,30 @@ function writeLine(sh: Sheet, label: string, x: number, base: number, lineTo: nu
 }
 
 /** "Schule ______  Nr. [  ]" */
+/**
+ * Fairness je Mannschaft: Note 1 (sehr fair) bis 5 (unfair) zum Ankreuzen.
+ * Gibt die verbrauchte Höhe zurück.
+ */
+function fairnessBlock(sh: Sheet, names: string[], x: number, top: number, right: number): number {
+  sh.text('Fairness', x, top - 8, { size: 8, bold: true });
+  const hintX = x + sh.widthOf('Fairness', 8, true) + 6;
+  sh.text('Note ankreuzen: 1 sehr fair bis 5 unfair', hintX, top - 8, { size: 6.5, color: C.muted, maxW: right - hintX });
+  const box = 12;
+  const gap = 5;
+  const gridW = 5 * box + 4 * gap;
+  const gx = right - gridW;
+  names.forEach((name, i) => {
+    const rowTop = top - 14 - i * (box + 5);
+    sh.text(name, x, rowTop - box + 3, { size: 8, maxW: gx - x - 8, minSize: 6 });
+    for (let n = 0; n < 5; n++) {
+      const bx = gx + n * (box + gap);
+      sh.rect(bx, rowTop, box, box, { fill: C.white, stroke: C.ink, lw: 0.6 });
+      sh.text(String(n + 1), bx + box / 2, rowTop - box + 3.2, { size: 6, color: C.muted, align: 'c' });
+    }
+  });
+  return 14 + names.length * (box + 5) + 2;
+}
+
 function awardRow(sh: Sheet, title: string, x: number, top: number, w: number): number {
   sh.text(title, x, top - 8, { size: 8, bold: true, maxW: w });
   const base = top - 27;
@@ -107,6 +131,11 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
 
   writeLine(sh, 'Sieger', x, y - 6, right, 8);
   y -= 18;
+  sh.hline(x, right, y, C.hair, 0.6);
+  y -= 8;
+
+  // Fairness je Mannschaft (bei offener Paarung: leere Zeilen zum Eintragen)
+  y -= fairnessBlock(sh, [a, b].map((s) => (s.open ? 'Mannschaft:' : s.name)), x, y, right);
   sh.hline(x, right, y, C.hair, 0.6);
   y -= 8;
 
