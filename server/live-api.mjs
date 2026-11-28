@@ -250,7 +250,7 @@ export function createLiveApi(options = {}) {
         return seq;
       }
       await shared.set(inboxKey(code), /** @type {any} */ (next), Math.ceil(ttlMs / 1000));
-      await new Promise((r) => setTimeout(r, 40 + Math.floor(Math.random() * 80)));
+      await new Promise((r) => setTimeout(r, 120 + Math.floor(Math.random() * 120)));
       const check = await loadInbox(code);
       const found = check.items.find((i) => i.mark === mark);
       if (found) return /** @type {number} */ (found.seq);

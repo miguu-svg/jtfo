@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { AppState } from '../engine/types';
-import { planTournaments, resolvePlan, resultText, teamName, type Resolved } from '../engine/plan';
+import { planTournaments, resolvePlan, resultText, runningText, teamName, type Resolved } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
@@ -57,6 +57,8 @@ function ModeBadge({ mode, updatedAt }: { mode: BoardMode; updatedAt?: number })
 function Match({ row, state, compact }: { row: PlanRow; state: AppState; compact?: boolean }) {
   const out = outcome(row, state);
   const text = resultText(row.tp, row.m, state.results[row.m.id]);
+  // Zwischenstand vom Feld: gilt, solange kein Endstand eingetragen ist
+  const live = text ? '' : runningText(row.tp, state.running?.[row.m.id]);
   const open = row.pair.ai < 0 || row.pair.bi < 0;
   const side = (name: string, won: boolean) => <span style={{ overflowWrap: 'anywhere' }} className={`block ${won ? 'font-semibold text-ink' : out !== null ? 'text-ink-2' : open ? 'text-ink-2' : 'font-medium text-ink'}`}>{name}</span>;
   return (
@@ -67,11 +69,12 @@ function Match({ row, state, compact }: { row: PlanRow; state: AppState; compact
         {side(row.pair.a, out === 1)}
         {side(row.pair.b, out === -1)}
         <span className="block truncate text-[0.8125rem] text-ink-3">
+          {live && <span className="mr-1.5 font-semibold text-accent-ink">läuft,</span>}
           {row.courtLabel}, {row.m.phase === 'ko' ? row.m.label : row.tp.short}
         </span>
       </span>
-      <span className="display num shrink-0 text-right text-[1.45rem]" style={{ color: text ? 'var(--ink)' : 'var(--ink-3)' }}>
-        {text ? text.split(' (')[0] : '–:–'}
+      <span className="display num shrink-0 text-right text-[1.45rem]" style={{ color: text ? 'var(--ink)' : live ? 'var(--accent-ink)' : 'var(--ink-3)' }}>
+        {text ? text.split(' (')[0] : live ? live.split(' (')[0] : '–:–'}
       </span>
       {text.includes('(') && <span className="col-span-4 mt-0.5 truncate pl-[calc(3.9rem+30px+1.5rem)] text-[0.8125rem] text-ink-3">{text.slice(text.indexOf('(') + 1, -1)}</span>}
     </div>
@@ -87,7 +90,8 @@ function NowView({ state, rows, courts }: { state: AppState; rows: PlanRow[]; co
     <div className="flex flex-col gap-4">
       {Array.from({ length: courts }, (_, c) => {
         const here = rows.filter((r) => r.item.court <= c && c < r.item.court + r.item.span);
-        const running = today ? here.find((r) => r.item.start <= now && now < r.item.end && !done(r)) : undefined;
+        // "läuft": ein Helfer meldet einen Zwischenstand, sonst entscheidet die Uhr
+        const running = here.find((r) => !done(r) && runningText(r.tp, state.running?.[r.m.id])) ?? (today ? here.find((r) => r.item.start <= now && now < r.item.end && !done(r)) : undefined);
         const current = running ?? here.find((r) => !done(r));
         const next = current ? here.find((r) => r.item.start > current.item.start && !done(r)) : undefined;
         return (

@@ -11,7 +11,8 @@ import { saveFile } from '../ui/download';
 import { buildQrPoster, qrPosterFileName } from '../pdf/qrPoster';
 import { Qr } from './Qr';
 import { LiveBoard } from './LiveView';
-import { checkLive, endLive, liveLink, pollInbox, sendLive, setPublicBase, startLive, useLive } from './liveStore';
+import { checkLive, endLive, liveHelperLink, liveLink, liveScreenLink, liveVoteLink, pollInbox, renewPin, sendLive, setPublicBase, startLive, useLive } from './liveStore';
+import { localScreenUrl } from './sync';
 import { applyInbox } from './inbox';
 
 const stamp = (ms: number) => {
@@ -117,17 +118,17 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** Der QR-Code groß: für Beamer, Bildschirm am Eingang oder zum Abfotografieren. */
-function QrSheet({ link, title, sub, onClose }: { link: string; title: string; sub: string; onClose: () => void }) {
+function QrSheet({ link, title, sub, hint = 'Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.', onClose }: { link: string; title: string; sub: string; hint?: string; onClose: () => void }) {
   return (
-    <Sheet label="QR-Code für den Live-Stand" onClose={onClose}>
+    <Sheet label={`QR-Code: ${title}`} onClose={onClose}>
       <div className="panel flex w-[min(92vw,34rem)] flex-col items-center gap-4 p-6 text-center sm:p-8">
         <CloseButton onClose={onClose} />
         <div>
           <h3 className="display text-[2.2rem]">{title}</h3>
           <p className="text-ink-2">{sub}</p>
         </div>
-        <Qr value={link} size="min(72vw, 54vh, 22rem)" label={`QR-Code zum Live-Stand: ${link}`} />
-        <p className="text-[1.0625rem] font-semibold">Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.</p>
+        <Qr value={link} size="min(72vw, 54vh, 22rem)" label={`QR-Code: ${link}`} />
+        <p className="text-[1.0625rem] font-semibold">{hint}</p>
         <p className="num break-all text-sm text-ink-2">{link}</p>
       </div>
     </Sheet>
@@ -149,10 +150,112 @@ function PreviewSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Öffnet die Anzeige für Beamer oder Fernseher in einem eigenen Fenster, das sich auf den zweiten Bildschirm ziehen lässt. */
+function openLocalScreen() {
+  const w = window.open(localScreenUrl(), 'jtfo-vollbild', 'popup,width=1280,height=720');
+  if (!w) notify('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.', false);
+}
+
+/** Schaltfläche, die eine Adresse kopiert und das kurz bestätigt. */
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      style={{ minHeight: 44 }}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          window.setTimeout(() => setDone(false), 2200);
+        } catch {
+          notify(`Kopieren nicht möglich. Die Adresse lautet: ${text}`, false);
+        }
+      }}
+    >
+      <Icon name={done ? 'check' : 'file'} size={16} />
+      <span aria-live="polite">{done ? 'Kopiert' : label}</span>
+    </button>
+  );
+}
+
+/** Was außer der Handy-Ansicht über die Übertragung läuft: Vollbild, Helfer am Feld, Abstimmung. */
+function LiveExtras({ onQr }: { onQr: (q: { link: string; title: string; sub: string; hint: string }) => void }) {
+  const { state } = useStore();
+  const live = useLive();
+  const pin = live.session?.pin ?? '';
+  const votes = state.votes?.length ?? 0;
+  const tile = 'inset flex min-w-0 flex-col gap-2 p-4';
+  return (
+    <div className="hairline mt-6 grid gap-3 pt-5 lg:grid-cols-3">
+      <section className={tile} aria-labelledby="live-x-screen">
+        <h4 id="live-x-screen" className="flex items-center gap-2 font-semibold">
+          <Icon name="monitor" size={18} />
+          Vollbild für Beamer oder Fernseher
+        </h4>
+        <p className="text-sm text-ink-2">Spielstände, Spieltag und Tabellen groß für die Halle. Auf diesem Rechner als eigenes Fenster für den zweiten Bildschirm, auf einem anderen Gerät über den Link.</p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={openLocalScreen}>
+            Hier öffnen
+          </button>
+          <CopyButton text={liveScreenLink()} label="Link kopieren" />
+        </div>
+      </section>
+
+      <section className={tile} aria-labelledby="live-x-helper">
+        <h4 id="live-x-helper" className="flex items-center gap-2 font-semibold">
+          <Icon name="users" size={18} />
+          Helfer am Feld
+        </h4>
+        <p className="text-sm text-ink-2">Helferinnen und Helfer melden Zwischen- und Endstände ihres Feldes vom Handy. Sie brauchen den Link und diese PIN:</p>
+        <p className="display num text-[2rem] leading-none tracking-[0.12em]" aria-label={`Helfer-PIN ${pin.split('').join(' ')}`}>
+          {pin.slice(0, 3)} {pin.slice(3)}
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveHelperLink(), title: 'Spielstände melden', sub: `Helfer-PIN: ${pin.slice(0, 3)} ${pin.slice(3)}`, hint: 'Scannen, PIN eingeben, Feld wählen.' })}>
+            QR-Code
+          </button>
+          <CopyButton text={liveHelperLink()} label="Link kopieren" />
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              renewPin(state);
+              notify('Neue Helfer-PIN vergeben. Die alte gilt nicht mehr.', false);
+            }}
+          >
+            Neue PIN
+          </button>
+        </div>
+      </section>
+
+      <section className={tile} aria-labelledby="live-x-vote">
+        <h4 id="live-x-vote" className="flex items-center gap-2 font-semibold">
+          <Icon name="trophy" size={18} />
+          Abstimmung
+        </h4>
+        <p className="text-sm text-ink-2">Beste Spielerin, bester Spieler und Torwart mit Schule und Rückennummer. Der QR-Code steht auf jeder Schiedsrichterkarte; hier gibt es ihn auch für alle.</p>
+        <p className="text-sm font-semibold" role="status">
+          {votes === 0 ? 'Noch keine Stimme eingegangen.' : `${votes} ${votes === 1 ? 'Stimme' : 'Stimmen'} eingegangen. Die Auszählung steht weiter unten.`}
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveVoteLink(), title: 'Abstimmung', sub: 'Beste Spielerin, bester Spieler, bester Torwart', hint: 'Scannen, Schule und Rückennummer wählen.' })}>
+            QR-Code
+          </button>
+          <CopyButton text={liveVoteLink()} label="Link kopieren" />
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function LivePanel() {
   const { state } = useStore();
   const live = useLive();
   const [sheet, setSheet] = useState<'qr' | 'preview' | null>(null);
+  const [extraQr, setExtraQr] = useState<{ link: string; title: string; sub: string; hint: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
@@ -183,7 +286,7 @@ export function LivePanel() {
     setBusy(true);
     await endLive();
     setBusy(false);
-    notify('Übertragung beendet. Der QR-Code führt jetzt ins Leere.', false);
+    notify('Übertragung beendet. Alle QR-Codes dieser Übertragung führen jetzt ins Leere, auch gedruckte.', false);
   };
 
   // Aushang mit großem QR-Code: zum Ausdrucken und Aufhängen in der Halle
@@ -202,6 +305,13 @@ export function LivePanel() {
       Handy-Ansicht ansehen
     </button>
   );
+  // Das Vollbild auf diesem Rechner braucht keine Übertragung: Es liest den Stand direkt aus dem Browser.
+  const screenButton = (
+    <button type="button" className="btn btn-ghost btn-sm" onClick={openLocalScreen}>
+      <Icon name="monitor" size={16} />
+      Vollbild öffnen
+    </button>
+  );
 
   return (
     <Panel
@@ -209,7 +319,7 @@ export function LivePanel() {
       i={1}
       title={
         <span className="flex items-center gap-3">
-          Live aufs Handy
+          Live: Handy, Bildschirm, Helfer
           {on && (
             <span className="chip chip-check" role="status">
               läuft
@@ -217,7 +327,14 @@ export function LivePanel() {
           )}
         </span>
       }
-      action={on ? null : previewButton}
+      action={
+        on ? null : (
+          <span className="flex flex-wrap gap-2">
+            {screenButton}
+            {previewButton}
+          </span>
+        )
+      }
     >
       {live.available === null ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Live-Server wird gesucht …">
@@ -227,7 +344,7 @@ export function LivePanel() {
       ) : !live.available ? (
         <div>
           <p className="max-w-[64ch] text-ink-2">
-            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über den mitgelieferten Live-Server laufen. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
+            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über einen Live-Server laufen: online (zum Beispiel auf Vercel) oder mit dem mitgelieferten Server im WLAN der Halle. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
           </p>
           <details className="inset mt-4 px-4 py-3">
             <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold">
@@ -300,6 +417,12 @@ export function LivePanel() {
         </div>
       )}
 
+      {on && <LiveExtras onQr={setExtraQr} />}
+      {on && (
+        <p className="mt-3 text-sm text-ink-3">Die QR-Codes auf Aushang und Schiedsrichterkarten gelten, bis du „Live beenden“ wählst. Spielstände von Helfern und Stimmen kommen an, solange diese Seite geöffnet und online ist.</p>
+      )}
+
+      {extraQr && on && <QrSheet link={extraQr.link} title={extraQr.title} sub={extraQr.sub} hint={extraQr.hint} onClose={() => setExtraQr(null)} />}
       {sheet === 'qr' && on && <QrSheet link={link} title={state.venue.title || 'Turnier live'} sub={`${fmtDate(state.venue.date)}${state.venue.hall ? `, ${state.venue.hall}` : ''}`} onClose={() => setSheet(null)} />}
       {sheet === 'preview' && <PreviewSheet onClose={() => setSheet(null)} />}
     </Panel>
