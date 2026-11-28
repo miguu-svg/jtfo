@@ -3,6 +3,7 @@
  * Die Seite steht für sich (kein Zustand des Planers); alle Zahlen sind mit der Engine
  * aus den Beispielen gerechnet.
  */
+import { ThemeSwitch } from './ThemeSwitch';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './kit';
 import { Film, type FilmHandle } from './landing/Film';
@@ -78,9 +79,12 @@ export function Landing({ onOpen, returning = false }: { onOpen: () => void; ret
             <span className="lp-wordmark-sub">Der Turnierplaner</span>
           </span>
         </a>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}>
-          {openLabel}
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeSwitch className="max-sm:hidden" />
+          <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}>
+            {openLabel}
+          </button>
+        </div>
       </header>
 
       <main id="lp-inhalt" tabIndex={-1} className="relative z-10 outline-none">
@@ -151,7 +155,10 @@ export function Landing({ onOpen, returning = false }: { onOpen: () => void; ret
           </div>
           <footer className="lp-wrap lp-foot">
             <span>Mannschaften, Ergebnisse und Zeiten auf dieser Seite sind Beispieldaten.</span>
-            <span>Spielstand – Der Turnierplaner</span>
+            <span className="flex flex-wrap items-center gap-3">
+              <span>Spielstand – Der Turnierplaner</span>
+              <ThemeSwitch labels />
+            </span>
           </footer>
         </section>
       </main>

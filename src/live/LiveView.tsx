@@ -13,6 +13,7 @@ import { fmtDate, fmtTime } from '../engine/time';
 import { Bib, Icon, Segmented, Select, tColor, type Option } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
+import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { FlashContext, FlipScore, hitWord, liveResults, useFlashes, useRowGlide, useScoreChanges } from './ticker';
 
 export type BoardMode = 'live' | 'stale' | 'preview';
@@ -347,6 +348,16 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
         <p className="sr-only" role="status">
           {announce}
         </p>
+
+        {!embedded && (
+
+          <div className="mt-6 flex justify-center">
+
+            <ThemeSwitch labels />
+
+          </div>
+
+        )}
 
         <p className="mt-6 text-center text-sm text-ink-3">{basisOf(view.plans.map((tp) => tp.rules)).footer}. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
       </div>

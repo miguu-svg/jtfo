@@ -3,3 +3,10 @@
 
   ➜  Local:   http://localhost:5350/
   ➜  Network: use --host to expose
+5:32:00 PM [vite] (client) hmr update /src/styles.css
+5:32:00 PM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+5:32:00 PM [vite] (client) hmr update /src/ui/Landing.tsx, /src/styles.css
+5:32:04 PM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+5:32:11 PM [vite] (client) hmr update /src/ui/Landing.tsx, /src/styles.css
+5:32:11 PM [vite] (client) hmr update /src/live/LiveView.tsx, /src/styles.css
+5:32:41 PM [vite] (client) hmr update /src/App.tsx, /src/state/store.tsx, /src/ui/StepVenue.tsx, /src/ui/StepPlan.tsx, /src/ui/StepTeams.tsx, /src/ui/StepExport.tsx, /src/live/LivePanel.tsx, /src/ui/CommandPalette.tsx, /src/ui/fx.tsx, /src/live/ticker.tsx, /src/ui/Intro.tsx, /src/ui/DocsPanel.tsx, /src/ui/ThemeSwitch.tsx, /src/styles.css

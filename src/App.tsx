@@ -1,13 +1,14 @@
 import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { StoreProvider, useHistory, useStore } from './state/store';
 import { BrandMark, Icon } from './ui/kit';
+import { ThemeSwitch } from './ui/ThemeSwitch';
 import { StepVenue } from './ui/StepVenue';
 import { StepTeams } from './ui/StepTeams';
 import { StepPlan } from './ui/StepPlan';
 import { StepExport } from './ui/StepExport';
 import { CommandPalette } from './ui/CommandPalette';
 import { LiveSync } from './live/LivePanel';
-import { clearToast, notify, openPalette, pauseToast, reducedMotion, resumeToast, setTheme, useTheme, useToast, withTransition, type ThemeChoice } from './ui/uiState';
+import { clearToast, notify, openPalette, pauseToast, reducedMotion, resumeToast, useToast, withTransition } from './ui/uiState';
 import { fmtDur, fmtTime } from './engine/time';
 
 const STEPS = [
@@ -31,20 +32,6 @@ function StatusPill() {
   );
 }
 
-const THEME_NEXT: Record<ThemeChoice, ThemeChoice> = { system: 'light', light: 'dark', dark: 'system' };
-const THEME_ICON: Record<ThemeChoice, string> = { system: 'monitor', light: 'sun', dark: 'moon' };
-const THEME_LABEL: Record<ThemeChoice, string> = { system: 'wie das System', light: 'hell', dark: 'dunkel' };
-
-function ThemeToggle() {
-  const theme = useTheme();
-  return (
-    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Darstellung: ${THEME_LABEL[theme]}. Wechseln zu ${THEME_LABEL[THEME_NEXT[theme]]}`} title={`Darstellung: ${THEME_LABEL[theme]}`} onClick={() => setTheme(THEME_NEXT[theme])}>
-      <span key={theme} className="pop inline-flex">
-        <Icon name={THEME_ICON[theme]} size={18} />
-      </span>
-    </button>
-  );
-}
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -142,7 +129,7 @@ function Shell() {
                 <span className="hidden md:inline">Suchen</span>
                 <span className="kbd hidden md:inline-flex">{isMac ? '⌘ K' : 'Strg K'}</span>
               </button>
-              <ThemeToggle />
+              <ThemeSwitch />
             </div>
           </div>
 
