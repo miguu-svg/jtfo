@@ -262,7 +262,7 @@ function useCommands(): Command[] {
     });
     list.push({
       id: 'start',
-      group: 'Darstellung',
+      group: 'Über den Planer',
       title: 'Startseite ansehen',
       sub: 'Film und Überblick, was der Turnierplaner kann',
       icon: icon('play'),
