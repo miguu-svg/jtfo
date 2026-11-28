@@ -121,7 +121,7 @@ const isLive = (v: View, r: PlanRow) => !!v.scores.get(r.m.id)?.live;
 function Lanes() {
   const colors = ['#0081c8', '#fcb131', 'var(--ink)', '#00a651', '#ee334e'];
   return (
-    <svg className="sc-lanes" viewBox="0 0 40 28" aria-hidden="true">
+    <svg className="tv-lanes" viewBox="0 0 40 28" aria-hidden="true">
       {colors.map((c, i) => (
         <path key={i} d={`M${6 + i * 7} 26 L${10 + i * 7} 2`} stroke={c} strokeWidth="4.4" strokeLinecap="round" />
       ))}
@@ -132,7 +132,7 @@ function Lanes() {
 /** Leibchen in der Turnierfarbe; die Größe folgt der Schrift der Umgebung (em), damit es mit dem Bildschirm wächst. */
 function Bib({ index, label }: { index: number; size?: number; label?: string }) {
   return (
-    <span className="sc-bib" role="img" aria-label={label ?? `Turnier ${index + 1}`}>
+    <span className="tv-bib" role="img" aria-label={label ?? `Turnier ${index + 1}`}>
       <svg viewBox="0 0 36 36" aria-hidden="true">
         <path d="M9 3h5c0 3 1.8 4.6 4 4.6S22 6 22 3h5v8.5c-1.6.6-2.5 2-2.5 3.8V33h-13V15.3c0-1.8-.9-3.2-2.5-3.8z" fill={tColor(index)} />
       </svg>
@@ -150,9 +150,9 @@ function Clock() {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <time className="sc-clock display num" dateTime={`${pad(now.getHours())}:${pad(now.getMinutes())}`} aria-label={`Es ist ${now.getHours()} Uhr ${now.getMinutes()}`}>
+    <time className="tv-clock display num" dateTime={`${pad(now.getHours())}:${pad(now.getMinutes())}`} aria-label={`Es ist ${now.getHours()} Uhr ${now.getMinutes()}`}>
       {pad(now.getHours())}
-      <span className="sc-colon" aria-hidden="true">
+      <span className="tv-colon" aria-hidden="true">
         :
       </span>
       {pad(now.getMinutes())}
@@ -163,8 +163,8 @@ function Clock() {
 function Badge({ mode, updatedAt }: { mode: ScreenMode; updatedAt?: number }) {
   const stale = mode === 'stale';
   return (
-    <span className="sc-badge" data-tone={stale ? 'warn' : 'ok'} role="status">
-      <span className="sc-dot" aria-hidden="true">
+    <span className="tv-badge" data-tone={stale ? 'warn' : 'ok'} role="status">
+      <span className="tv-dot" aria-hidden="true">
         {!stale && <i />}
       </span>
       {stale ? `Keine Verbindung${updatedAt ? `, Stand ${stamp(updatedAt)} Uhr` : ''}` : 'Live'}
@@ -176,15 +176,15 @@ function Badge({ mode, updatedAt }: { mode: ScreenMode; updatedAt?: number }) {
 function Duel({ row, score, big }: { row: PlanRow; score: Score | null; big?: boolean }) {
   const open = row.pair.ai < 0 || row.pair.bi < 0;
   const side = (name: string, value: string | null, won: boolean, lost: boolean) => (
-    <div className="sc-side" data-won={won || undefined} data-lost={lost || undefined} data-open={open || undefined}>
-      <span className="sc-name">{big ? name : shortTeam(name)}</span>
-      <span className="sc-pts display num" data-live={score?.live || undefined}>
+    <div className="tv-side" data-won={won || undefined} data-lost={lost || undefined} data-open={open || undefined}>
+      <span className="tv-name">{big ? name : shortTeam(name)}</span>
+      <span className="tv-pts display num" data-live={score?.live || undefined}>
         {value ?? '–'}
       </span>
     </div>
   );
   return (
-    <div className="sc-duel">
+    <div className="tv-duel">
       {side(row.pair.a, score ? score.a : null, score?.out === 1, score?.out === -1)}
       {side(row.pair.b, score ? score.b : null, score?.out === -1, score?.out === 1)}
     </div>
@@ -211,11 +211,11 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
   const status = running ? 'läuft' : closed || !current ? 'beendet' : 'als Nächstes';
   const tone = running ? 'run' : closed || !current ? 'done' : 'next';
   return (
-    <section className="sc-court" data-state={tone} aria-label={`${name}: ${status}`}>
-      <header className="sc-court-head">
-        <h2 className="sc-court-name display">{name}</h2>
+    <section className="tv-court" data-state={tone} aria-label={`${name}: ${status}`}>
+      <header className="tv-court-head">
+        <h2 className="tv-court-name display">{name}</h2>
         {current && (
-          <span className="sc-court-meta">
+          <span className="tv-court-meta">
             <Bib index={current.tp.index} size={22} label={current.tp.label} />
             <span>
               {current.tp.short}
@@ -223,7 +223,7 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
             </span>
           </span>
         )}
-        <span className="sc-chip" data-tone={tone}>
+        <span className="tv-chip" data-tone={tone}>
           {running && <i aria-hidden="true" />}
           {tone === 'run' ? 'läuft' : tone === 'next' && current ? <span className="num">{fmtTime(current.item.start)} Uhr</span> : 'beendet'}
         </span>
@@ -231,19 +231,19 @@ function CourtCard({ view, state, court, now, today }: { view: View; state: AppS
       {current ? (
         <>
           <Duel row={current} score={score} big />
-          <p className="sc-court-foot">
-            {score?.detail ? <span className="sc-detail num">{score.detail}</span> : null}
+          <p className="tv-court-foot">
+            {score?.detail ? <span className="tv-detail num">{score.detail}</span> : null}
             {next ? (
-              <span className="sc-next">
+              <span className="tv-next">
                 Danach <b className="num">{fmtTime(next.item.start)}</b> {shortTeam(next.pair.a)} – {shortTeam(next.pair.b)}
               </span>
             ) : (
-              <span className="sc-next">{closed ? 'Alle Spiele auf diesem Feld sind gewertet' : 'Letztes Spiel auf diesem Feld'}</span>
+              <span className="tv-next">{closed ? 'Alle Spiele auf diesem Feld sind gewertet' : 'Letztes Spiel auf diesem Feld'}</span>
             )}
           </p>
         </>
       ) : (
-        <p className="sc-court-empty">Auf diesem Feld ist heute kein Spiel angesetzt.</p>
+        <p className="tv-court-empty">Auf diesem Feld ist heute kein Spiel angesetzt.</p>
       )}
     </section>
   );
@@ -270,18 +270,18 @@ function TablePage({ tp, res, groups }: { tp: TournamentPlan; res: Resolved; gro
   const ratio = tp.rules.sport.pointsAsRatio;
   const lines = groups.reduce((s, g) => s + res.tables[g].length + (tp.structure.groups.length > 1 ? 2.4 : 1.2), 0);
   return (
-    <div className="sc-tables" style={fit(lines)}>
+    <div className="tv-tables" style={fit(lines)}>
       {groups.map((g) => {
         const any = res.tables[g].some((r) => r.sp > 0);
         return (
-          <div key={g} className="sc-tablewrap">
+          <div key={g} className="tv-tablewrap">
             {tp.structure.groups.length > 1 && (
-              <h3 className="sc-group">
+              <h3 className="tv-group">
                 {tp.structure.groupNames[g]}
-                {res.done[g] && <span className="sc-tag">abgeschlossen</span>}
+                {res.done[g] && <span className="tv-tag">abgeschlossen</span>}
               </h3>
             )}
-            <table className="sc-table">
+            <table className="tv-table">
               <thead>
                 <tr>
                   <th className="l">Pl.</th>
@@ -296,17 +296,17 @@ function TablePage({ tp, res, groups }: { tp: TournamentPlan; res: Resolved; gro
                 {res.tables[g].map((r) => (
                   <tr key={r.t} data-top={any && r.rank === 1 ? true : undefined}>
                     <td className="l">
-                      <span className="sc-rank display num" style={any && r.rank === 1 ? { background: tColor(tp.index), color: 'var(--on-t)' } : undefined}>
+                      <span className="tv-rank display num" style={any && r.rank === 1 ? { background: tColor(tp.index), color: 'var(--on-t)' } : undefined}>
                         {any ? r.rank : '–'}
                       </span>
                     </td>
-                    <td className="l sc-team">{shortTeam(teamName(tp, r.t))}</td>
+                    <td className="l tv-team">{shortTeam(teamName(tp, r.t))}</td>
                     <td className="num">{r.sp}</td>
                     <td className="num">
                       {r.f[0]}:{r.a[0]}
                     </td>
                     <td className="num">{jtSigned(r.f[0] - r.a[0])}</td>
-                    <td className="sc-total display num">{ratio ? `${r.pts}:${r.pa}` : r.pts}</td>
+                    <td className="tv-total display num">{ratio ? `${r.pts}:${r.pa}` : r.pts}</td>
                   </tr>
                 ))}
               </tbody>
@@ -323,10 +323,10 @@ function GameRow({ row, view }: { row: PlanRow; view: View }) {
   const s = view.scores.get(row.m.id) ?? null;
   const open = row.pair.ai < 0 || row.pair.bi < 0;
   return (
-    <li className="sc-game" data-live={s?.live || undefined}>
-      <span className="sc-game-time display num">{fmtTime(row.item.start)}</span>
+    <li className="tv-game" data-live={s?.live || undefined}>
+      <span className="tv-game-time display num">{fmtTime(row.item.start)}</span>
       <Bib index={row.tp.index} size={26} label={row.tp.label} />
-      <span className="sc-game-pair" data-open={open || undefined}>
+      <span className="tv-game-pair" data-open={open || undefined}>
         <span data-won={s?.out === 1 || undefined} data-lost={s?.out === -1 || undefined}>
           {shortTeam(row.pair.a)}
         </span>
@@ -334,11 +334,11 @@ function GameRow({ row, view }: { row: PlanRow; view: View }) {
           {shortTeam(row.pair.b)}
         </span>
       </span>
-      <span className="sc-game-where">
+      <span className="tv-game-where">
         <span>{row.courtLabel}</span>
         <span>{roundOf(row) || row.tp.short}</span>
       </span>
-      <span className="sc-game-score display num" data-live={s?.live || undefined} data-empty={!s || undefined}>
+      <span className="tv-game-score display num" data-live={s?.live || undefined} data-empty={!s || undefined}>
         {s ? `${s.a}:${s.b}` : '–:–'}
         {s?.live && <small>läuft</small>}
       </span>
@@ -348,7 +348,7 @@ function GameRow({ row, view }: { row: PlanRow; view: View }) {
 
 function GamesPage({ rows, view }: { rows: PlanRow[]; view: View }) {
   return (
-    <ol className="sc-games" style={fit(rows.length)}>
+    <ol className="tv-games" style={fit(rows.length)}>
       {rows.map((r) => (
         <GameRow key={r.m.id} row={r} view={view} />
       ))}
@@ -357,24 +357,26 @@ function GamesPage({ rows, view }: { rows: PlanRow[]; view: View }) {
 }
 
 function FinalsPage({ tp, res, kos, view }: { tp: TournamentPlan; res: Resolved; kos: PlanRow[]; view: View }) {
-  const places = res.places.filter((p) => p.t >= 0);
+  // Die Platzierung erscheint erst, wenn der Sieger feststeht – nicht als halbe Liste während der Finalrunde.
+  const decided = res.places.some((p) => p.p === 1 && p.t >= 0);
+  const places = decided ? res.places.filter((p) => p.t >= 0) : [];
   const lines = kos.length * 2 + (places.length ? Math.ceil(places.length / 2) * 1.5 + 2 : 0);
   return (
-    <div className="sc-finals" style={fit(lines)}>
+    <div className="tv-finals" style={fit(lines)}>
       {kos.length > 0 && (
-        <ol className="sc-ko">
+        <ol className="tv-ko">
           {kos.map((r) => {
             const s = view.scores.get(r.m.id) ?? null;
             const open = r.pair.ai < 0 || r.pair.bi < 0;
             return (
-              <li key={r.m.id} className="sc-ko-row" data-final={r.m.isFinal || undefined}>
-                <span className="sc-ko-label">
+              <li key={r.m.id} className="tv-ko-row" data-final={r.m.isFinal || undefined}>
+                <span className="tv-ko-label">
                   {r.m.label}
                   <small className="num">
                     {fmtTime(r.item.start)} · {r.courtLabel}
                   </small>
                 </span>
-                <span className="sc-game-pair" data-open={open || undefined}>
+                <span className="tv-game-pair" data-open={open || undefined}>
                   <span data-won={s?.out === 1 || undefined} data-lost={s?.out === -1 || undefined}>
                     {shortTeam(r.pair.a)}
                   </span>
@@ -382,7 +384,7 @@ function FinalsPage({ tp, res, kos, view }: { tp: TournamentPlan; res: Resolved;
                     {shortTeam(r.pair.b)}
                   </span>
                 </span>
-                <span className="sc-game-score display num" data-live={s?.live || undefined} data-empty={!s || undefined}>
+                <span className="tv-game-score display num" data-live={s?.live || undefined} data-empty={!s || undefined}>
                   {s ? `${s.a}:${s.b}` : '–:–'}
                   {s?.live ? <small>läuft</small> : s?.detail && s.detail.includes('n. E.') ? <small>{s.detail}</small> : null}
                 </span>
@@ -392,15 +394,15 @@ function FinalsPage({ tp, res, kos, view }: { tp: TournamentPlan; res: Resolved;
         </ol>
       )}
       {places.length > 0 && (
-        <div className="sc-places-wrap">
-          {kos.length > 0 && <h3 className="sc-group">Endplatzierung</h3>}
-          <ol className="sc-places" data-solo={kos.length === 0 || undefined}>
+        <div className="tv-places-wrap">
+          {kos.length > 0 && <h3 className="tv-group">Endplatzierung</h3>}
+          <ol className="tv-places" data-solo={kos.length === 0 || undefined}>
             {places.map((p, i) => (
               <li key={i} data-podium={p.p <= 3 || undefined}>
-                <span className="sc-place display num" style={p.p === 1 ? { background: 'var(--accent)', color: 'var(--on-accent)' } : p.p <= 3 ? { background: tColor(tp.index), color: 'var(--on-t)' } : undefined}>
+                <span className="tv-place display num" style={p.p === 1 ? { background: 'var(--accent)', color: 'var(--on-accent)' } : p.p <= 3 ? { background: tColor(tp.index), color: 'var(--on-t)' } : undefined}>
                   {p.p}
                 </span>
-                <span className="sc-team">{shortTeam(teamName(tp, p.t))}</span>
+                <span className="tv-team">{shortTeam(teamName(tp, p.t))}</span>
               </li>
             ))}
           </ol>
@@ -446,7 +448,7 @@ function buildPages(view: View, state: AppState): Page[] {
     });
     const kos = view.rows.filter((r) => r.tp.cfg.id === tp.cfg.id && r.m.phase === 'ko');
     const koKnown = kos.some((r) => r.pair.ai >= 0 || r.pair.bi >= 0);
-    const anyPlace = res.places.some((p) => p.t >= 0);
+    const anyPlace = res.places.some((p) => p.p === 1 && p.t >= 0);
     if ((kos.length && koKnown) || anyPlace) {
       pages.push({
         key: `fin-${tp.cfg.id}`,
@@ -541,7 +543,7 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         // Liegt der Tastaturfokus in der Leiste, bleibt sie stehen
-        if (root.current?.querySelector('.sc-ctl')?.contains(document.activeElement)) return wake();
+        if (root.current?.querySelector('.tv-ctl')?.contains(document.activeElement)) return wake();
         setIdle(true);
       }, IDLE_MS);
     };
@@ -584,12 +586,12 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
   const density = courts === 1 ? 'xl' : courts === 2 ? 'l' : courts <= 4 ? 'm' : courts <= 6 ? 's' : 'xs';
 
   return (
-    <div ref={root} className="sc" data-idle={idle || undefined} data-fs={fs || undefined}>
-      <div className="sc-bg" aria-hidden="true" />
+    <div ref={root} className="tv" data-idle={idle || undefined} data-fs={fs || undefined}>
+      <div className="tv-bg" aria-hidden="true" />
 
-      <header className="sc-head">
+      <header className="tv-head">
         <Lanes />
-        <div className="sc-title">
+        <div className="tv-title">
           <h1 className="display">{state.venue.title || 'Turnier'}</h1>
           <p>
             {[fmtDate(state.venue.date), state.venue.hall].filter(Boolean).join(' · ')}
@@ -605,24 +607,24 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
         <Clock />
       </header>
 
-      <main className="sc-body">
-        <section className="sc-courts" data-density={density} data-cols={courts > 3 ? 2 : 1} style={{ '--court-rows': courts > 3 ? Math.ceil(courts / 2) : courts } as CSSProperties} aria-label="Auf den Feldern">
+      <main className="tv-body">
+        <section className="tv-courts" data-density={density} data-cols={courts > 3 ? 2 : 1} style={{ '--court-rows': courts > 3 ? Math.ceil(courts / 2) : courts } as CSSProperties} aria-label="Auf den Feldern">
           {Array.from({ length: courts }, (_, c) => (
             <CourtCard key={c} view={view} state={state} court={c} now={now} today={today} />
           ))}
         </section>
 
-        <section className="sc-stage" aria-label={page ? `${page.title}, ${page.kicker}` : 'Übersicht'} aria-live="off">
+        <section className="tv-stage" aria-label={page ? `${page.title}, ${page.kicker}` : 'Übersicht'} aria-live="off">
           {page ? (
             <>
-              <header className="sc-stage-head">
+              <header className="tv-stage-head">
                 {page.ti !== undefined && <Bib index={page.ti} size={40} label={page.title} />}
-                <div className="sc-stage-title">
+                <div className="tv-stage-title">
                   <h2 className="display">{page.title}</h2>
                   <p>{page.kicker}</p>
                 </div>
                 {pages.length > 1 && (
-                  <div className="sc-dots" aria-hidden="true">
+                  <div className="tv-dots" aria-hidden="true">
                     {pages.map((p, i) => (
                       <i key={p.key} data-on={i === index || undefined} />
                     ))}
@@ -630,38 +632,38 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
                 )}
               </header>
               {pages.length > 1 && (
-                <div className="sc-progress" aria-hidden="true">
+                <div className="tv-progress" aria-hidden="true">
                   <i key={`${page.key}-${paused}`} data-paused={paused || undefined} style={{ animationDuration: `${ROTATE_MS}ms` }} />
                 </div>
               )}
-              <div key={page.key} className="sc-page">
+              <div key={page.key} className="tv-page">
                 {page.body}
               </div>
             </>
           ) : (
-            <p className="sc-court-empty">Für diesen Tag sind noch keine Spiele geplant.</p>
+            <p className="tv-court-empty">Für diesen Tag sind noch keine Spiele geplant.</p>
           )}
         </section>
       </main>
 
-      <div className="sc-ctl" role="toolbar" aria-label="Anzeige steuern">
-        <button type="button" className="sc-btn" onClick={() => step(-1)} aria-label="Vorherige Seite" disabled={pages.length < 2}>
+      <div className="tv-ctl" role="toolbar" aria-label="Anzeige steuern">
+        <button type="button" className="tv-btn" onClick={() => step(-1)} aria-label="Vorherige Seite" disabled={pages.length < 2}>
           <Icon name="left" size={20} />
         </button>
-        <button type="button" className="sc-btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? 'Wechsel fortsetzen' : 'Wechsel anhalten'} disabled={pages.length < 2}>
+        <button type="button" className="tv-btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? 'Wechsel fortsetzen' : 'Wechsel anhalten'} disabled={pages.length < 2}>
           <Icon name={paused ? 'play' : 'pause'} size={20} />
           <span>{paused ? 'Weiter' : 'Anhalten'}</span>
         </button>
-        <button type="button" className="sc-btn" onClick={() => step(1)} aria-label="Nächste Seite" disabled={pages.length < 2}>
+        <button type="button" className="tv-btn" onClick={() => step(1)} aria-label="Nächste Seite" disabled={pages.length < 2}>
           <Icon name="right" size={20} />
         </button>
         {fsOk && !fs && (
-          <button type="button" className="sc-btn sc-btn-main" onClick={toggleFs}>
+          <button type="button" className="tv-btn tv-btn-main" onClick={toggleFs}>
             <Icon name="focus" size={20} />
             <span>Vollbild</span>
           </button>
         )}
-        <span className="sc-keys" aria-hidden="true">
+        <span className="tv-keys" aria-hidden="true">
           <kbd>F</kbd> Vollbild <kbd>Leertaste</kbd> anhalten <kbd>←</kbd>
           <kbd>→</kbd> blättern
         </span>
@@ -676,14 +678,14 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
 
 function Notice({ title, text, action }: { title: string; text: string; action?: { label: string; href: string } }) {
   return (
-    <div className="sc sc-notice">
-      <div className="sc-bg" aria-hidden="true" />
-      <div className="sc-notice-box" role="status">
+    <div className="tv tv-notice">
+      <div className="tv-bg" aria-hidden="true" />
+      <div className="tv-notice-box" role="status">
         <Lanes />
         <h1 className="display">{title}</h1>
         <p>{text}</p>
         {action && (
-          <a className="sc-btn sc-btn-main" href={action.href}>
+          <a className="tv-btn tv-btn-main" href={action.href}>
             {action.label}
           </a>
         )}
