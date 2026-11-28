@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { planTournaments } from '../src/engine/plan';
@@ -205,5 +205,32 @@ describe('Dateinamen', () => {
     const names = (['schedule', 'refcards', 'doorsigns', 'report'] as DocKind[]).map((k) => docFileName(k, venue));
     expect(names).toEqual(['Kreisfinale-Fussball_2026-10-07_Spielplan-A4.pdf', 'Kreisfinale-Fussball_2026-10-07_Schiedsrichterkarten.pdf', 'Kreisfinale-Fussball_2026-10-07_Kabinenschilder.pdf', 'Kreisfinale-Fussball_2026-10-07_Abschlussprotokoll.pdf']);
     expect(docFileName('report', { ...venue, date: '' })).toContain('ohne-Datum');
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Beispiele zum Ansehen (nur mit DOCS_OUT=<Ordner>)                   */
+/* ------------------------------------------------------------------ */
+
+describe.runIf(!!OUT)('Beispiel-PDFs', () => {
+  it('schreibt je Dokument ein fertiges Beispiel', async () => {
+    const basket = preset('basket2');
+    const handball = preset('handball1');
+    const ht = handball.tournaments[0];
+    const votes: Vote[] = [
+      { id: 'a', tId: ht.id, cat: 'player', team: 0, no: 7, at: 1 },
+      { id: 'b', tId: ht.id, cat: 'player', team: 0, no: 7, at: 2 },
+      { id: 'c', tId: ht.id, cat: 'player', team: 1, no: 11, at: 3 },
+      { id: 'd', tId: ht.id, cat: 'keeper', team: 2, no: 1, at: 4 },
+      { id: 'e', tId: ht.id, cat: 'keeper', team: 2, no: 1, at: 5 },
+    ];
+    const logoFile = path.join(OUT as string, 'logo.png');
+    const logos = existsSync(logoFile) ? { [logoKey(basket.tournaments[0].teams[0])]: `data:image/png;base64,${readFileSync(logoFile).toString('base64')}` } : {};
+    keep('Beispiel_Spielplan-A4.pdf', await buildDoc('schedule', inputOf(basket, true)));
+    keep('Beispiel_Schiedsrichterkarten.pdf', await buildDoc('refcards', inputOf(handball), { voteUrl: (nr) => `https://jtfo.vercel.app/?vote=ABC234&m=${nr}` }));
+    keep('Beispiel_Kabinenschilder.pdf', await buildDoc('doorsigns', inputOf(basket), { logos }));
+    keep('Beispiel_Abschlussprotokoll.pdf', await buildDoc('report', inputOf(handball, true, votes)));
+    const big = stress();
+    keep('doorsigns_stress.pdf', await buildDoc('doorsigns', inputOf(big), { tId: big.tournaments[0].id }));
   });
 });

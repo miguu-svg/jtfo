@@ -5,6 +5,7 @@
 import { hasKeeper, tallyVotes } from '../../live/inbox';
 import { resultText } from '../../engine/plan';
 import { fmtDate, fmtTime } from '../../engine/time';
+import { shortTeam } from '../../engine/view';
 import type { Vote } from '../../engine/types';
 import type { TourModel } from '../model';
 import { C, Sheet } from '../sheet';
@@ -144,9 +145,9 @@ function results(doc: Doc, sh: Sheet, tm: TourModel): void {
         sh.text(row.item ? fmtTime(row.item.start) : '', x + 18, base, { size: 7, color: C.muted });
         const resW = Math.min(cw * 0.42, Math.max(34, sh.widthOf(text || 'offen', 8, true) + 4));
         const pairW = cw - 44 - resW - 4;
-        const names = `${a.name} – ${b.name}`;
+        const names = `${shortTeam(a.name)} – ${shortTeam(b.name)}`;
         sh.text(names, x + 44, base, { size: 8, maxW: pairW, color: a.open || b.open ? C.muted : C.ink });
-        sh.text(text || 'offen', x + cw, base, { size: 8, bold: !!text, color: text ? C.ink : C.muted, align: 'r', maxW: resW, minSize: 5.5 });
+        sh.text(text || 'offen', x + cw - resW, base, { size: 8, bold: !!text, color: text ? C.ink : C.muted, align: 'r', maxW: resW, minSize: 5.5 });
         sh.hline(x, x + cw, top - (r + 1) * rowH, C.hair, 0.4);
       }
     }
