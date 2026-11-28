@@ -301,6 +301,17 @@ function ResultRow({ row }: { row: PlanRow }) {
           <FairNote matchId={row.m.id} side={1} team={row.pair.b} />
         </span>
       )}
+      {state.cardNotes?.[row.m.id] && (
+        <span className="col-span-full flex items-start gap-2 rounded-[12px] px-3 py-2 text-sm" style={{ background: 'var(--hot-soft, var(--surface-2))' }}>
+          <span className="mt-px shrink-0" style={{ color: 'var(--hot-ink, var(--ink-2))' }}>
+            <Icon name="file" size={16} />
+          </span>
+          <span className="min-w-0">
+            <span className="font-semibold">Bemerkung aus dem Spielbericht: </span>
+            <span className="break-words">{state.cardNotes[row.m.id]}</span>
+          </span>
+        </span>
+      )}
     </li>
   );
 }
