@@ -126,6 +126,16 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
 
   // Unterschrift am unteren Kartenrand
   const foot = oy - CH + PAD;
+
+  // Der Platz dazwischen gehört den Bemerkungen
+  const notesBottom = foot + 38;
+  if (y - notesBottom >= 44) {
+    sh.hline(x, right, y, C.hair, 0.6);
+    sh.text('Bemerkungen', x, y - 12, { size: 8, bold: true });
+    const hintX = x + sh.widthOf('Bemerkungen', 8, true) + 6;
+    sh.text('Verwarnungen, Verletzungen, Proteste', hintX, y - 12, { size: 6.5, color: C.muted, maxW: right - hintX });
+    for (let ly = y - 32; ly >= notesBottom; ly -= 18) sh.hline(x, right, ly, C.line, 0.5);
+  }
   writeLine(sh, 'Unterschrift Schiedsgericht', x, foot + 16, right, 7.5);
   sh.text('Karte nach dem Spiel bei der Turnierleitung abgeben.', x, foot + 2, { size: 6, color: C.muted, maxW: w });
 }
