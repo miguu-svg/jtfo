@@ -12,6 +12,7 @@ import { optimizePlan } from '../engine/smartcheck';
 import { simulateResults } from '../engine/simulate';
 import { fmtDur, fmtTime } from '../engine/time';
 import type { ScheduleResult } from '../engine/types';
+import { localScreenUrl } from '../live/sync';
 
 interface Command {
   id: string;
@@ -229,6 +230,47 @@ function useCommands(): Command[] {
       icon: icon('download'),
       keywords: 'herunterladen download drucken export datei ausfüllbar interaktiv',
       run: () => goStep(3, () => document.getElementById('pdf-export')?.scrollIntoView({ block: 'start' })),
+    });
+    list.push({
+      id: 'docs',
+      group: 'PDF',
+      title: 'Dokumente zum Drucken',
+      sub: 'Spielplan auf einer Seite, Schiedsrichterkarten, Kabinenschilder, Abschlussprotokoll',
+      icon: icon('print'),
+      keywords: 'drucken ausdrucken a4 schiedsrichter karten kabine schilder logo protokoll abschluss',
+      run: () => goStep(3, () => document.getElementById('dokumente')?.scrollIntoView({ block: 'start' })),
+    });
+    list.push({
+      id: 'screen',
+      group: 'Live',
+      title: 'Vollbild für Beamer oder Fernseher öffnen',
+      sub: 'Spielstände, Spieltag und Tabellen in einem eigenen Fenster für den zweiten Bildschirm',
+      icon: icon('monitor'),
+      keywords: 'vollbild bildschirm beamer fernseher tv stadion anzeige extern übertragung',
+      run: () => {
+        if (!window.open(localScreenUrl(), 'jtfo-vollbild', 'popup,width=1280,height=720')) notify('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite.', false);
+      },
+    });
+    list.push({
+      id: 'live',
+      group: 'Live',
+      title: 'Live: Handy, Helfer am Feld, Abstimmung',
+      sub: 'QR-Code für Zuschauer, PIN für Helfer, Wahl der besten Spielerin und des besten Spielers',
+      icon: icon('users'),
+      keywords: 'live qr code handy helfer pin spielstand melden abstimmung voten bester spieler torwart',
+      run: () => goStep(3, () => document.getElementById('live')?.scrollIntoView({ block: 'start' })),
+    });
+    list.push({
+      id: 'start',
+      group: 'Über den Planer',
+      title: 'Startseite ansehen',
+      sub: 'Film und Überblick, was der Turnierplaner kann',
+      icon: icon('play'),
+      keywords: 'startseite website landing film video erklärung überblick',
+      run: () => {
+        window.location.hash = '#start';
+        window.scrollTo({ top: 0 });
+      },
     });
 
     if (history.canUndo) {

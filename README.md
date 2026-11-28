@@ -179,6 +179,40 @@ oder als Aushang-PDF). Handys im selben WLAN oder Hotspot rufen den Stand alle z
 
 Dateien: `server/live-server.mjs`, `server/live-api.mjs`, `api/live/[code].js`, `src/live/`.
 
+## Dokumente zum Drucken
+
+Schritt 4 erzeugt neben dem Turnierplan-PDF vier Dokumente (`src/pdf/docs/`), alle auf dem Gerät:
+
+| Dokument | Inhalt |
+| --- | --- |
+| Spielplan auf einer Seite | Alle Spiele mit Zeit, Feld und Ergebniskästchen, eingepasst auf ein A4-Blatt (hoch oder quer). Spalten und Schriftgröße wählt das Programm; erst ab sehr vielen Spielen gibt es eine zweite Seite. |
+| Schiedsrichterkarten | Vier Karten je Blatt, eine je Spiel: Ergebnisfelder passend zur Sportart, Sieger, Unterschrift, Felder für Schule und Rückennummer der besten Spielerin / des besten Spielers (bei Handball und Fußball auch Torwart). Läuft der Live-Modus, steht ein QR-Code zur Abstimmung auf jeder Karte. |
+| Kabinenschilder | Ein Blatt quer je Mannschaft mit großem Schulnamen und, falls hochgeladen, dem Logo der Schule. Logos bleiben im Browser (`src/ui/logos.ts`). |
+| Abschlussprotokoll | Endplatzierung, Abschlusstabellen, alle Ergebnisse, Auszeichnungen aus der Abstimmung, besondere Vorkommnisse, Unterschriften. Unvollständige Turniere sind gekennzeichnet. |
+
+## Vollbild, Helfer am Feld, Abstimmung
+
+Alle drei hängen am Live-Modus (siehe oben) und kommen über die Adresse:
+
+| Adresse | Ansicht |
+| --- | --- |
+| `?screen=local` | Vollbild für Beamer oder Fernseher am selben Rechner. Liest den Stand direkt aus dem Browser, braucht keinen Server und kein Internet. Öffnet sich als eigenes Fenster für den zweiten Bildschirm. |
+| `?screen=CODE` | Dasselbe auf einem anderen Gerät, gespeist vom Live-Server. |
+| `?helfer=CODE` | Helferinnen und Helfer melden Zwischen- und Endstände ihres Feldes. Zugang mit der sechsstelligen PIN aus dem Live-Kasten. |
+| `?vote=CODE&m=12` | Abstimmung: Schule und Rückennummer für die beste Spielerin / den besten Spieler und den Torwart. Eine Stimme je Gerät und Spiel, änderbar. |
+| `?live=CODE` | Handy-Ansicht für Zuschauer (wie bisher), zeigt jetzt auch laufende Zwischenstände. |
+
+Spielstände und Stimmen landen in einem Eingangskorb auf dem Live-Server; die App der Turnierleitung
+holt ihn alle fünf Sekunden ab und übernimmt die Einträge. Sie bleibt damit die einzige Quelle für
+Tabellen und Platzierungen – und muss dafür geöffnet und online sein. Ein Zwischenstand zählt nicht
+für die Tabelle; erst der bestätigte Endstand wird zum Ergebnis.
+
+## Startseite
+
+`#start` zeigt die Startseite mit Erklärfilm und Scroll-Erzählung (`src/ui/Landing.tsx`,
+`src/ui/landing/`), `#planer` den Planer. Ohne Zusatz sehen neue Geräte die Startseite; wer den
+Planer schon benutzt hat, landet direkt darin.
+
 ## Regel- und Wertungsmatrix
 
 | Sportart | Abschnitt | Spielzeit | Punkte | Wertungsreihenfolge |

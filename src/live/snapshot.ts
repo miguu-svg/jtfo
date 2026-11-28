@@ -16,6 +16,8 @@ export interface LiveState {
   results: Record<string, RawResult>;
   manual: Record<string, Record<number, number>>;
   plan: PlanOptions;
+  /** matchId -> Zwischenstand eines laufenden Spiels */
+  running?: Record<string, RawResult>;
 }
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -32,6 +34,13 @@ export function toLiveState(s: AppState): LiveState {
     const raw = s.results[id];
     if (!Array.isArray(raw) || !raw.some((v) => v !== null && v !== undefined)) return;
     results[id] = raw.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+  });
+
+  const running: Record<string, RawResult> = {};
+  Object.keys(s.running ?? {}).forEach((id) => {
+    const raw = (s.running ?? {})[id];
+    if (!matchIds.has(id) || !Array.isArray(raw)) return;
+    running[id] = raw.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
   });
 
   const manual: Record<string, Record<number, number>> = {};
@@ -54,6 +63,7 @@ export function toLiveState(s: AppState): LiveState {
     results,
     manual,
     plan: { ...s.plan },
+    running,
   };
 }
 
@@ -68,6 +78,8 @@ export function fromLiveState(l: LiveState): AppState {
     manual: clone(l.manual),
     plan: { ...DEFAULT_PLAN, ...l.plan },
     pdf: { ...DEFAULT_PDF },
+    running: clone(l.running ?? {}),
+    votes: [],
   };
 }
 
@@ -160,5 +172,6 @@ export function isLiveState(x: unknown): x is LiveState {
   if (!Array.isArray(x.tournaments) || x.tournaments.length > 4 || !x.tournaments.every(isTournament)) return false;
   const ids = x.tournaments.map((t) => t.id);
   if (new Set(ids).size !== ids.length) return false;
+  if (x.running !== undefined && !isResults(x.running)) return false;
   return isResults(x.results) && isManual(x.manual) && isPlan(x.plan);
 }

@@ -84,7 +84,9 @@ describe('Live-API', () => {
     const big = await api.handle('PUT', '/api/live/ABC234', { 'x-live-key': KEY }, JSON.stringify({ state: { v: 1, venue: {}, tournaments: [], pad: 'x'.repeat(700) } }));
     expect(big.status).toBe(413);
     expect(api.tooLarge().status).toBe(413);
-    expect((await api.handle('POST', '/api/live/ABC234', { 'x-live-key': KEY }, body())).status).toBe(405);
+    expect((await api.handle('PATCH', '/api/live/ABC234', { 'x-live-key': KEY }, body())).status).toBe(405);
+    // POST ist der Rückkanal; ohne laufende Übertragung gibt es nichts, wohin er senden könnte
+    expect((await api.handle('POST', '/api/live/ABC234', {}, JSON.stringify({ kind: 'vote' }))).status).toBe(404);
     expect((await api.handle('GET', '/woanders', {})).status).toBe(404);
     expect(api.size).toBe(0);
   });

@@ -130,4 +130,18 @@ export function resultText(tp: TournamentPlan, m: MatchDef, raw: RawResult | und
   return raw[0] === raw[1] && raw[2] != null && raw[3] != null ? `${base} (${raw[2]}:${raw[3]} n. E.)` : base;
 }
 
+/** Zwischenstand eines laufenden Spiels als Text, z. B. "12:9" oder "25:20, 13:9" (Sätze). Leer, wenn nichts eingetragen ist. */
+export function runningText(tp: TournamentPlan, raw: RawResult | undefined): string {
+  if (!raw || !raw.some((v) => v !== null && v !== undefined)) return '';
+  const pair = (i: number) => `${raw[i] ?? 0}:${raw[i + 1] ?? 0}`;
+  const t = tp.rules.sport.scoring;
+  if (t === 'sets') {
+    const sets: string[] = [];
+    for (let i = 0; i + 1 < raw.length; i += 2) if (raw[i] != null || raw[i + 1] != null) sets.push(pair(i));
+    return sets.join(', ');
+  }
+  if (t === 'agg') return pair(0);
+  return raw[2] != null || raw[3] != null ? `${pair(0)} (${pair(2)} n. E.)` : pair(0);
+}
+
 export type { Resolved, TableRow, CoreTournament } from './core/standings-core';
