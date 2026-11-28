@@ -38,16 +38,17 @@ interface Draft {
 const NOTE_MAX = 400;
 const CAT_TITLE: Record<Cat, string> = { player: 'Beste Spielerin / bester Spieler', keeper: 'Beste Torhüterin / bester Torwart' };
 const EMPTY_BEST: Best = { team: null, no: '', name: '' };
-const draftKey = (code: string, match: number) => `jtfo-turnierplaner:bericht:${code}:${match}`;
+/** Je Karte: Der Kartenschlüssel hängt am Spiel, ein neuer Plan mit derselben Spielnummer beginnt leer. */
+const draftKey = (code: string, match: number, token: string) => `jtfo-turnierplaner:bericht:${code}:${match}:${token}`;
 
 function emptyDraft(raw: RawResult): Draft {
   return { raw, fairness: [null, null], best: { player: { ...EMPTY_BEST }, keeper: { ...EMPTY_BEST } }, note: '', sent: '', sentAt: 0 };
 }
 
 /** Gespeicherten Entwurf lesen; alles Unplausible fällt auf leer zurück. */
-function loadDraft(code: string, match: number): Draft | null {
+function loadDraft(code: string, match: number, token: string): Draft | null {
   try {
-    const raw = store.get('local', draftKey(code, match));
+    const raw = store.get('local', draftKey(code, match, token));
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<Draft>;
     const num = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : null);
@@ -205,7 +206,7 @@ function BestPick({ cat, row, value, onChange, error }: { cat: Cat; row: PlanRow
 /* ------------------------------------------------------------------ */
 
 export function ReportApp({ code, match, token }: { code: string; match: number; token: string }) {
-  const [draft, setDraftState] = useState<Draft | null>(() => loadDraft(code, match));
+  const [draft, setDraftState] = useState<Draft | null>(() => loadDraft(code, match, token));
   const [view, setView] = useState<'form' | 'done'>(() => (draft?.sent ? 'done' : 'form'));
   // Nach dem Senden regelmäßig nachsehen, ob die Turnierleitung den Bericht übernommen hat
   const { state, phase, refresh } = useLiveState(code, view === 'done' ? 5000 : null);
@@ -214,7 +215,7 @@ export function ReportApp({ code, match, token }: { code: string; match: number;
 
   const setDraft = (d: Draft) => {
     setDraftState(d);
-    store.set('local', draftKey(code, match), JSON.stringify(d));
+    store.set('local', draftKey(code, match, token), JSON.stringify(d));
   };
 
   // Erster Stand: Liegt schon ein Ergebnis vor, wird es vorbelegt
