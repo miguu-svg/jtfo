@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react';
-import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue } from '../engine/types';
+import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue, Award, AwardCat } from '../engine/types';
 import type { Resolved } from '../engine/plan';
 import { planTournaments, resolvePlan } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
@@ -31,6 +31,7 @@ export type Action =
   | { type: 'clearResults' }
   | { type: 'running'; matchId: string; raw: RawResult | null }
   | { type: 'clearVotes' }
+  | { type: 'award'; tId: string; cat: AwardCat; value: Award | null }
   /** Änderungen von außen (Helfer, Abstimmung): kein Rückgängig-Schritt */
   | { type: 'sync'; fn: (s: AppState) => AppState }
   | { type: 'manual'; tId: string; team: number; value: number | null }
@@ -109,6 +110,8 @@ function labelOf(a: Action): string {
       return 'Zwischenstand';
     case 'clearVotes':
       return 'Stimmen gelöscht';
+    case 'award':
+      return 'Auszeichnung';
     case 'manual':
       return 'Entscheid';
     case 'plan':
@@ -156,6 +159,8 @@ function coalesceKey(a: Action, s: AppState): string | null {
       return `result:${a.matchId}:${a.index}`;
     case 'manual':
       return `manual:${a.tId}:${a.team}`;
+    case 'award':
+      return a.value === null ? null : `award:${a.tId}:${a.cat}`;
     case 'plan':
       return `plan:${patchKey(a.patch)}`;
     case 'pdf':
@@ -182,8 +187,10 @@ function dropKeys<T>(map: Record<string, T> | undefined, tId: string): Record<st
   return out;
 }
 /** Zwischenstände und Stimmen eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
-function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes'> {
-  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId) };
+function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards'> {
+  const awards = s.awards ? { ...s.awards } : s.awards;
+  if (awards) delete awards[tId];
+  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards };
 }
 
 function reduce(s: AppState, a: Action): AppState {
@@ -229,7 +236,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'tournament': {
       let results = s.results;
       let manual = s.manual;
-      let extras: Pick<AppState, 'running' | 'votes'> = { running: s.running, votes: s.votes };
+      let extras: Pick<AppState, 'running' | 'votes' | 'awards'> = { running: s.running, votes: s.votes, awards: s.awards };
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
@@ -300,6 +307,12 @@ function reduce(s: AppState, a: Action): AppState {
     }
     case 'clearVotes':
       return { ...s, votes: [] };
+    case 'award': {
+      const forT = { ...((s.awards ?? {})[a.tId] ?? {}) };
+      if (a.value === null) delete forT[a.cat];
+      else forT[a.cat] = { team: a.value.team, no: a.value.no, name: a.value.name.slice(0, 60) };
+      return { ...s, awards: { ...(s.awards ?? {}), [a.tId]: forT } };
+    }
     case 'sync':
       return a.fn(s);
     case 'manual': {
@@ -356,7 +369,7 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
 
 /** Gespeicherten Stand auf den aktuellen Aufbau bringen (fehlende Felder, Regelwerk älterer Stände). */
 export function migrateState(s: AppState): AppState {
-  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [] };
+  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {} };
 }
 
 function load(): AppState {

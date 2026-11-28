@@ -22,6 +22,7 @@ export type { DocInput, DocKind, DocOptions } from './docs/common';
 
 const SUBJECT: Record<DocKind, string> = {
   schedule: 'Spielplan',
+  clipboard: 'Klemmbrett',
   refcards: 'Schiedsrichterkarten',
   doorsigns: 'Kabinenschilder',
   report: 'Abschlussprotokoll',
@@ -30,6 +31,7 @@ const SUBJECT: Record<DocKind, string> = {
 export async function buildDoc(kind: DocKind, input: DocInput, opts: DocOptions = {}): Promise<Uint8Array> {
   const doc = await openDoc(input, opts, SUBJECT[kind]);
   if (kind === 'schedule') drawSchedule(doc);
+  else if (kind === 'clipboard') drawSchedule(doc); // Platzhalter: eigenes Blatt folgt
   else if (kind === 'refcards') drawRefCards(doc);
   else if (kind === 'doorsigns') await drawDoorSigns(doc);
   else drawReport(doc);

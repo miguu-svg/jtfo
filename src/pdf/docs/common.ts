@@ -3,7 +3,7 @@
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
-import type { ScheduleItem, Venue, Vote } from '../../engine/types';
+import type { ScheduleItem, Venue, Vote, Award, AwardCat } from '../../engine/types';
 import { fmtDate } from '../../engine/time';
 import { APP_NAME, basisOf } from '../../engine/rules';
 import { prepare } from '../model';
@@ -11,10 +11,12 @@ import type { MatchRow, PdfInput, Prepared, TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
 
-export type DocKind = 'schedule' | 'refcards' | 'doorsigns' | 'report';
+export type DocKind = 'schedule' | 'clipboard' | 'refcards' | 'doorsigns' | 'report';
 
 export interface DocInput extends PdfInput {
   votes?: Vote[];
+  /** Von der Turnierleitung eingetragene Auszeichnungen (gehen vor der Abstimmung). */
+  awards?: Record<string, Partial<Record<AwardCat, Award>>>;
 }
 
 export interface DocOptions {
@@ -24,8 +26,12 @@ export interface DocOptions {
   voteUrl?: (matchNr: number) => string;
   /** Kabinenschilder: logoKey(Schulname) -> data:-URL (PNG oder JPEG). */
   logos?: Record<string, string>;
-  /** Nur dieses Turnier (Karten, Schilder, Protokoll); null oder fehlend = alle. */
+  /** Nur dieses Turnier (Karten, Schilder, Protokoll, Klemmbrett); null oder fehlend = alle. */
   tId?: string | null;
+  /** Logo des Veranstalters als data:-URL (PNG oder JPEG); erscheint im Kopf der Dokumente. */
+  orgLogo?: string;
+  /** Klemmbrett: Adresse der Handy-Ansicht für den QR-Code. Fehlt sie, gibt es keinen QR-Code. */
+  liveUrl?: string;
 }
 
 export interface Doc {
