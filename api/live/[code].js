@@ -17,8 +17,10 @@ const api = createLiveApi({
     set: (code, entry, ttl) => cache.set(code, entry, { ttl, name: 'jtfo-live' }),
     delete: (code) => cache.delete(code),
   },
-  // Viele Handys fragen alle zehn Sekunden: Das CDN beantwortet gleiche Anfragen vier Sekunden lang selbst.
-  cdnCacheSeconds: 4,
+  // Viele Handys fragen alle vier Sekunden: Das CDN beantwortet gleiche Anfragen zwei Sekunden lang selbst.
+  cdnCacheSeconds: 2,
+  // Live-Stände vom Feld lösen viele kleine Übertragungen aus
+  writesPerMinute: 120,
 });
 
 const send = (r, head) => new Response(head ? null : r.body, { status: r.status, headers: r.headers });

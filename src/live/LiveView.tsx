@@ -2,9 +2,9 @@
  * Die Ansicht fürs Handy: was läuft, was kommt, Ergebnisse und Tabellen.
  * LiveBoard zeigt einen Stand an (auch als Vorschau im Planer), LiveApp holt ihn laufend vom Live-Server.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { AppState } from '../engine/types';
-import { planTournaments, resolvePlan, resultText, runningText, teamName, type Resolved } from '../engine/plan';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { AppState, TournamentPlan } from '../engine/types';
+import { planTournaments, resolvePlan, resultText, runningText, teamName, type Resolved, type TableRow } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
@@ -13,6 +13,7 @@ import { fmtDate, fmtTime } from '../engine/time';
 import { Bib, Icon, Segmented, Select, tColor, type Option } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
+import { FlashContext, FlipScore, hitWord, liveResults, useFlashes, useRowGlide, useScoreChanges } from './ticker';
 
 export type BoardMode = 'live' | 'stale' | 'preview';
 type Tab = 'now' | 'games' | 'tables';
@@ -60,21 +61,29 @@ function Match({ row, state, compact }: { row: PlanRow; state: AppState; compact
   // Zwischenstand vom Feld: gilt, solange kein Endstand eingetragen ist
   const live = text ? '' : runningText(row.tp, state.running?.[row.m.id]);
   const open = row.pair.ai < 0 || row.pair.bi < 0;
-  const side = (name: string, won: boolean) => <span style={{ overflowWrap: 'anywhere' }} className={`block ${won ? 'font-semibold text-ink' : out !== null ? 'text-ink-2' : open ? 'text-ink-2' : 'font-medium text-ink'}`}>{name}</span>;
+  // gerade gefallen: Zeile leuchtet, die Mannschaft bekommt ein Schild
+  const hit = useFlashes().get(row.m.id);
+  const badge = <span className="goal-badge ml-2 align-middle">{hitWord(row.tp.cfg.sport)}</span>;
+  const side = (name: string, won: boolean, extra?: ReactNode) => (
+    <span style={{ overflowWrap: 'anywhere' }} className={`block ${won ? 'font-semibold text-ink' : out !== null ? 'text-ink-2' : open ? 'text-ink-2' : 'font-medium text-ink'}`}>
+      {name}
+      {extra}
+    </span>
+  );
   return (
-    <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3">
+    <div className={`grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 ${hit ? 'goal-row' : ''}`}>
       <span className={`display num ${compact ? 'w-[3.4rem] text-[1.25rem]' : 'w-[3.9rem] text-[1.45rem]'}`}>{fmtTime(row.item.start)}</span>
       <Bib index={row.tp.index} size={compact ? 26 : 30} label={row.tp.label} />
       <span className="min-w-0 leading-snug">
-        {side(row.pair.a, out === 1)}
-        {side(row.pair.b, out === -1)}
+        {side(row.pair.a, out === 1, hit === 'a' ? badge : null)}
+        {side(row.pair.b, out === -1, hit === 'b' ? badge : null)}
         <span className="block truncate text-[0.8125rem] text-ink-3">
           {live && <span className="mr-1.5 font-semibold text-accent-ink">läuft,</span>}
           {row.courtLabel}, {row.m.phase === 'ko' ? row.m.label : row.tp.short}
         </span>
       </span>
       <span className="display num shrink-0 text-right text-[1.45rem]" style={{ color: text ? 'var(--ink)' : live ? 'var(--accent-ink)' : 'var(--ink-3)' }}>
-        {text ? text.split(' (')[0] : live ? live.split(' (')[0] : '–:–'}
+        {text || live ? <FlipScore text={(text || live).split(' (')[0].split(', ').pop() as string} /> : '–:–'}
       </span>
       {text.includes('(') && <span className="col-span-4 mt-0.5 truncate pl-[calc(3.9rem+30px+1.5rem)] text-[0.8125rem] text-ink-3">{text.slice(text.indexOf('(') + 1, -1)}</span>}
     </div>
@@ -139,7 +148,53 @@ function GamesView({ state, rows, team }: { state: AppState; rows: PlanRow[]; te
   );
 }
 
-function TablesView({ state, rows, resolved, team }: { state: AppState; rows: PlanRow[]; resolved: Resolved[]; team: string }) {
+/** Staffeltabelle; rücken Mannschaften auf, gleiten die Zeilen an ihren neuen Platz. */
+function GroupTable({ tp, rows, team, short, playing }: { tp: TournamentPlan; rows: TableRow[]; team: string; short: string; playing: Set<number> }) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  useRowGlide(body, rows.map((r) => r.t).join(','));
+  const any = rows.some((r) => r.sp > 0);
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th className="l" style={{ width: 34 }}>
+            Pl.
+          </th>
+          <th className="l">Mannschaft</th>
+          <th>Sp</th>
+          <th>{short}</th>
+          <th>Pkt</th>
+        </tr>
+      </thead>
+      <tbody ref={body}>
+        {rows.map((r) => {
+          const mine = team === `${tp.cfg.id}|${r.t}`;
+          return (
+            <tr key={r.t} data-key={r.t} style={mine ? { background: 'var(--accent-soft)' } : undefined}>
+              <td className="l display text-[1.2rem]">{any ? r.rank : ''}</td>
+              <td className="l wrapcell font-semibold" style={{ minWidth: 0 }}>
+                {playing.has(r.t) && (
+                  <>
+                    <span className="live-dot" aria-hidden="true" />
+                    <span className="sr-only">spielt gerade: </span>
+                  </>
+                )}
+                {teamName(tp, r.t)}
+              </td>
+              <td>{r.sp}</td>
+              <td>
+                {r.f[0]}:{r.a[0]}
+              </td>
+              <td className="display text-[1.2rem]">{tp.rules.sport.pointsAsRatio ? `${r.pts}:${r.pa}` : r.pts}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function TablesView({ state, rows, resolved, liveTables, liveIds, team }: { state: AppState; rows: PlanRow[]; resolved: Resolved[]; liveTables: Resolved[]; liveIds: Set<string>; team: string }) {
   const plans = useMemo(() => planTournaments(state), [state]);
   return (
     <div className="flex flex-col gap-4">
@@ -148,51 +203,32 @@ function TablesView({ state, rows, resolved, team }: { state: AppState; rows: Pl
         const lv = tp.rules.sport.levels[0];
         const kos = rows.filter((r) => r.tp.cfg.id === tp.cfg.id && r.m.phase === 'ko');
         const anyPlace = res.places.some((p) => p.t >= 0);
+        // Mannschaften, deren Gruppenspiel gerade läuft und in der Tabelle mitzählt
+        const playing = new Set<number>();
+        rows.forEach((r) => {
+          if (r.tp.cfg.id !== tp.cfg.id || !liveIds.has(r.m.id)) return;
+          playing.add(r.pair.ai);
+          playing.add(r.pair.bi);
+        });
+        const isLive = playing.size > 0;
         return (
           <section key={tp.cfg.id} className="panel p-4">
             <h3 className="panel-h mb-3 flex items-center gap-2.5 text-[1.3rem]">
               <Bib index={tp.index} size={30} label={tp.label} />
               <span className="min-w-0 truncate">{tp.label}</span>
             </h3>
-            {tp.structure.groups.map((_, g) => {
-              const any = res.tables[g].some((r) => r.sp > 0);
-              return (
-                <div key={g} className="mb-4 last:mb-0">
-                  {tp.structure.groups.length > 1 && <h4 className="mb-1 font-semibold">{tp.structure.groupNames[g]}</h4>}
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th className="l" style={{ width: 34 }}>
-                          Pl.
-                        </th>
-                        <th className="l">Mannschaft</th>
-                        <th>Sp</th>
-                        <th>{lv.short}</th>
-                        <th>Pkt</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {res.tables[g].map((r) => {
-                        const mine = team === `${tp.cfg.id}|${r.t}`;
-                        return (
-                          <tr key={r.t} style={mine ? { background: 'var(--accent-soft)' } : undefined}>
-                            <td className="l display text-[1.2rem]">{any ? r.rank : ''}</td>
-                            <td className="l wrapcell font-semibold" style={{ minWidth: 0 }}>
-                              {teamName(tp, r.t)}
-                            </td>
-                            <td>{r.sp}</td>
-                            <td>
-                              {r.f[0]}:{r.a[0]}
-                            </td>
-                            <td className="display text-[1.2rem]">{tp.rules.sport.pointsAsRatio ? `${r.pts}:${r.pa}` : r.pts}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })}
+            {isLive && (
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-accent-ink" role="status">
+                <span className="live-dot" style={{ marginRight: 0 }} aria-hidden="true" />
+                Live-Tabelle: Laufende Spiele sind eingerechnet.
+              </p>
+            )}
+            {tp.structure.groups.map((_, g) => (
+              <div key={g} className="mb-4 last:mb-0">
+                {tp.structure.groups.length > 1 && <h4 className="mb-1 font-semibold">{tp.structure.groupNames[g]}</h4>}
+                <GroupTable tp={tp} rows={liveTables[tp.index].tables[g]} team={team} short={lv.short} playing={playing} />
+              </div>
+            ))}
             {kos.length > 0 && (
               <div className="hairline mt-3 pt-3">
                 <h4 className="mb-2 font-semibold">Finalrunde</h4>
@@ -255,8 +291,12 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
     const plans = planTournaments(state);
     const schedule = buildSchedule(state.venue, plans, state.plan);
     const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
-    return { plans, resolved, rows: planRows(state.venue, plans, schedule, resolved) };
+    // Live-Tabelle: Zwischenstände laufender Gruppenspiele zählen vorläufig mit; Finalrunde und Endplatzierung nicht.
+    const live = liveResults(state, plans);
+    const liveTables = live.liveIds.size ? plans.map((tp) => resolvePlan(tp, live.results, state.manual[tp.cfg.id])) : resolved;
+    return { plans, resolved, liveTables, liveIds: live.liveIds, rows: planRows(state.venue, plans, schedule, resolved) };
   }, [state]);
+  const { flashes, announce } = useScoreChanges(state, view.rows);
 
   const teamOptions: Option<string>[] = [{ value: '', label: 'alle Mannschaften' }, ...view.plans.flatMap((tp) => tp.cfg.teams.map((_, i) => ({ value: `${tp.cfg.id}|${i}`, label: teamName(tp, i), hint: tp.label, icon: <Bib index={tp.index} size={22} label={tp.label} /> })))];
   const played = view.resolved.reduce((s, r) => s + r.played, 0);
@@ -299,9 +339,14 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
 
         {tab !== 'now' && <Select id={`${id}-team`} label="Meine Mannschaft" className="mb-4" value={team} options={teamOptions} onChange={setTeam} />}
 
-        {tab === 'now' && <NowView state={state} rows={view.rows} courts={state.venue.courts} />}
-        {tab === 'games' && <GamesView state={state} rows={view.rows} team={team} />}
-        {tab === 'tables' && <TablesView state={state} rows={view.rows} resolved={view.resolved} team={team} />}
+        <FlashContext.Provider value={flashes}>
+          {tab === 'now' && <NowView state={state} rows={view.rows} courts={state.venue.courts} />}
+          {tab === 'games' && <GamesView state={state} rows={view.rows} team={team} />}
+          {tab === 'tables' && <TablesView state={state} rows={view.rows} resolved={view.resolved} liveTables={view.liveTables} liveIds={view.liveIds} team={team} />}
+        </FlashContext.Provider>
+        <p className="sr-only" role="status">
+          {announce}
+        </p>
 
         <p className="mt-6 text-center text-sm text-ink-3">Wertung nach der Schulsportbroschüre Brandenburg 2026/27. Angaben ohne Gewähr, maßgeblich ist die Turnierleitung.</p>
       </div>
@@ -350,9 +395,9 @@ function Notice({ title, text, action }: { title: string; text: string; action?:
   );
 }
 
-const POLL_MS = 10_000;
+const POLL_MS = 4000;
 
-/** Die Seite, die das Handy nach dem Scannen öffnet: holt den Stand alle zehn Sekunden. */
+/** Die Seite, die das Handy nach dem Scannen öffnet: holt den Stand alle vier Sekunden. */
 export function LiveApp({ code }: { code: string }) {
   const base = appBase();
   const [env, setEnv] = useState<LiveEnvelope | null>(null);

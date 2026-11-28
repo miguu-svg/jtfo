@@ -39,12 +39,12 @@ export function LiveSync() {
       if (live.phase === 'sending') return;
     }
     // gebündelt senden: beim schnellen Eintragen nicht jede Ziffer einzeln (der Server drosselt ab 30 Schreibzugriffen je Minute)
-    const id = window.setTimeout(() => sendLive(state), 1500);
+    const id = window.setTimeout(() => sendLive(state), 700);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running]);
 
-  // Rückkanal: Spielstände von Helfern und Stimmen alle fünf Sekunden abholen
+  // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen
   useEffect(() => {
     if (!code) return;
     const tick = () => {
@@ -52,7 +52,7 @@ export function LiveSync() {
       void pollInbox((items) => dispatch({ type: 'sync', fn: (s) => applyInbox(s, items) }));
     };
     tick();
-    const id = window.setInterval(tick, 5000);
+    const id = window.setInterval(tick, 3000);
     return () => window.clearInterval(id);
   }, [code, dispatch]);
 

@@ -35,7 +35,7 @@ const INBOX_KEEP = 300;
  * @property {number} [maxBytes]         größter Body in Bytes (Standard 256 KB)
  * @property {number} [ttlMs]            Verfall nach der letzten Änderung (Standard 24 h)
  * @property {number} [maxCodes]         höchstens so viele Codes gleichzeitig (Standard 200)
- * @property {number} [writesPerMinute]  Schreibzugriffe je Minute und Code (Standard 30)
+ * @property {number} [writesPerMinute]  Schreibzugriffe je Minute und Code (Standard 90)
  * @property {number} [createsPerMinute] neue Codes je Minute insgesamt (Standard 20)
  * @property {string} [dataFile]         optional: Datei, in der der Stand Neustarts überlebt
  * @property {string[]} [urls]           Adressen, unter denen der Server im WLAN erreichbar ist
@@ -106,7 +106,7 @@ export function createLiveApi(options = {}) {
   const maxBytes = options.maxBytes ?? 256 * 1024;
   const ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1000;
   const maxCodes = options.maxCodes ?? 200;
-  const writesPerMinute = options.writesPerMinute ?? 30;
+  const writesPerMinute = options.writesPerMinute ?? 90;
   const createsPerMinute = options.createsPerMinute ?? 20;
   const dataFile = options.dataFile;
   const now = options.now ?? Date.now;

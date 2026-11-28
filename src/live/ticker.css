@@ -1,0 +1,112 @@
+/* Live-Ticker: Ziffern klappen um, wenn sich ein Stand ändert; die Tabelle rückt sichtbar nach. */
+.flipc {
+  position: relative;
+  display: inline-block;
+  perspective: 240px;
+}
+.flipc > span {
+  display: inline-block;
+  backface-visibility: hidden;
+}
+.flipc-in {
+  transform-origin: 50% 100%;
+  animation: flipc-in 560ms var(--spring-soft, ease-out) both;
+}
+.flipc-out {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0;
+  animation: flipc-out 240ms ease-in both;
+}
+@keyframes flipc-in {
+  from {
+    transform: rotateX(92deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes flipc-out {
+  to {
+    transform: rotateX(-92deg);
+    opacity: 0;
+  }
+}
+
+/* Gerade gefallen: die Zeile leuchtet dreimal auf, das Schild bleibt ein paar Sekunden stehen */
+.goal-row {
+  position: relative;
+}
+.goal-row::before {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  opacity: 0;
+  pointer-events: none;
+  animation: goal-glow 1.1s ease-out 3;
+}
+@keyframes goal-glow {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.goal-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: goal-pop 420ms var(--spring, ease-out) both;
+}
+@keyframes goal-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+/* Punkt vor einer Mannschaft, deren Spiel gerade läuft */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 60%, transparent);
+  vertical-align: middle;
+}
+/* Tabellenzeilen gleiten an ihren neuen Platz (die Verschiebung setzt das Skript) */
+.row-move {
+  transition: transform 620ms var(--spring-soft, ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipc-in,
+  .goal-badge {
+    animation: none;
+  }
+  .flipc-out {
+    display: none;
+  }
+  .goal-row::before {
+    animation: none;
+    opacity: 0.7;
+  }
+  .row-move {
+    transition: none;
+  }
+}
