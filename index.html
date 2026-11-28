@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#060b14" media="(prefers-color-scheme: dark)" />
     <title>Spielstand – Der Turnierplaner</title>
     <meta name="description" content="Spielstand – Der Turnierplaner: Turniere anlegen, planen und leiten, mit Live-Ständen fürs Handy." />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cstyle%3E.t%7Bfill:%230B1320%7D.p%7Bfill:%23FFFFFF%7D.d%7Bfill:%23FFB224%7D%40media (prefers-color-scheme:dark)%7B.t%7Bfill:%23FFB224%7D.p,.d%7Bfill:%230B1320%7D%7D%3C/style%3E%3Crect width='512' height='512' rx='112' class='t'/%3E%3Crect x='64' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='316' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='216' y='154' width='80' height='80' rx='18' class='d'/%3E%3Crect x='216' y='278' width='80' height='80' rx='18' class='d'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cstyle%3E.t%7Bfill:%230B1320%7D.p%7Bfill:%23FFFFFF%7D.d%7Bfill:%2322DDBE%7D%40media (prefers-color-scheme:dark)%7B.t%7Bfill:%2322DDBE%7D.p%7Bfill:%230B1320%7D.d%7Bfill:%23F26A1B%7D%7D%3C/style%3E%3Crect width='512' height='512' rx='112' class='t'/%3E%3Crect x='64' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='316' y='112' width='132' height='288' rx='30' class='p'/%3E%3Crect x='216' y='154' width='80' height='80' rx='18' class='d'/%3E%3Crect x='216' y='278' width='80' height='80' rx='18' class='d'/%3E%3C/svg%3E" />
     <script>
       try {
         var t = localStorage.getItem('jtfo-turnierplaner:theme');
@@ -16,7 +16,7 @@
       } catch (e) {}
     </script>
     <style>
-      /* Marke „Spielstand“: Nacht und Kreide, Akzent „Anstoß“, Türkis für Live (siehe brand/README.md). Glasleiste oben, ruhige Arbeitsflächen, weiches warmes Hallenlicht. */
+      /* Marke „Spielstand“: Nacht und Kreide, Türkis als Marke, Orange als Akzent für Live und Hinweise (siehe brand/README.md). Glasleiste oben, ruhige Arbeitsflächen, weiches warmes Hallenlicht. */
       :root {
         /* Grund und Flächen: Kreide und Papier */
         --bg: #f1f4f6;
@@ -33,27 +33,34 @@
         --ink: #0b1320;
         --ink-2: #46536b;
         --ink-3: #56627a;
-        /* Der eine Akzent: „Anstoß“, ein warmes Gelb-Orange. Als Fläche immer mit Schrift in Nacht, als Text auf hell die dunkle Variante. */
-        --accent: #ffb224;
+        /* Marke Türkis: Hauptknöpfe, aktive Auswahl, Logo, Links. Fläche immer mit Schrift in Nacht (10,8:1);
+           im Hellen mit feiner Kante, weil Türkis auf Weiß nur 1,7:1 hat. Als Text die tiefe Variante. */
+        --accent: #22ddbe;
         --on-accent: #0b1320;
-        --accent-ink: #8f5200;
-        --accent-soft: rgba(255, 178, 36, 0.22);
-        /* Zweitfarbe Türkis: „läuft“, Live, Fortschritt */
-        --live: #00756a;
-        --on-live: #ffffff;
-        --live-ink: #00756a;
-        --live-soft: rgba(0, 117, 106, 0.12);
-        --focus: #0b1320;
+        --accent-ink: #00756a;
+        --accent-soft: #d8f6f0;
+        --accent-edge: #0e9f8a;
+        /* Akzent Orange: Tor/Korb, „läuft“, Live, Hinweise „vor Ort prüfen“, Fokus */
+        --hot: #f26a1b;
+        --on-hot: #0b1320;
+        --hot-ink: #b8400e;
+        --hot-soft: #fde3d3;
+        /* „läuft“ und Live tragen Orange */
+        --live: var(--hot);
+        --on-live: var(--on-hot);
+        --live-ink: var(--hot-ink);
+        --live-soft: var(--hot-soft);
+        --focus: #ea5b0c;
         --strong: #0b1320;
         --on-strong: #ffffff;
-        /* Zustände: in Ordnung (Türkis), Warnung (Anstoß, dunkel), Konflikt (Rot) */
+        /* Zustände: in Ordnung (Türkis tief), Hinweis (Orange tief), Konflikt (Rot, immer mit Symbol) */
         --ok: #00756a;
-        --warn: #8f5200;
+        --warn: var(--hot-ink);
         --bad: #c4313f;
-        /* Kennfarben der Turniere: Ozean, Beere, Türkis, Graphit */
+        /* Kennfarben der Turniere: Ozean, Beere, Flieder, Graphit */
         --t1: #1d5fbf;
         --t2: #b4236b;
-        --t3: #0f766e;
+        --t3: #6d4fe0;
         --t4: #4b5563;
         --on-t: #ffffff;
         /* Glas */
@@ -65,20 +72,20 @@
         --court: #d3e3e3;
         --court-2: #c5dada;
         --court-line: #1f4f53;
-        /* Hallenlicht: warmes Anstoß-Licht und ein Hauch Türkis */
-        --glow-1: rgba(255, 178, 36, 0.2);
-        --glow-2: rgba(0, 150, 135, 0.11);
-        --glow-3: rgba(255, 178, 36, 0.1);
+        /* Hallenlicht: Türkis und ein warmer Hauch Orange */
+        --glow-1: rgba(34, 221, 190, 0.2);
+        --glow-2: rgba(242, 106, 27, 0.09);
+        --glow-3: rgba(34, 221, 190, 0.1);
         /* ältere Namen, auf die Markenfarben umgelegt */
         --glow-blue: var(--glow-1);
         --glow-yellow: var(--glow-3);
         --glow-green: var(--glow-3);
         --glow-red: var(--glow-2);
         --noise: 0.05;
-        /* Bildmarke "Die Tafel": dunkle Kachel, helle Felder, Doppelpunkt in Anstoß */
+        /* Bildmarke "Die Tafel": dunkle Kachel, helle Felder, Doppelpunkt in Türkis */
         --brand-tile: #0b1320;
         --brand-field: #ffffff;
-        --brand-dot: #ffb224;
+        --brand-dot: #22ddbe;
         /* Ebenen */
         --e1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(11, 19, 32, 0.05), 0 10px 28px -14px rgba(11, 19, 32, 0.16);
         --e2: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 5px rgba(11, 19, 32, 0.06), 0 20px 44px -18px rgba(11, 19, 32, 0.26);
@@ -119,24 +126,25 @@
           --ink: #f1f4f6;
           --ink-2: #a8b5c7;
           --ink-3: #8693a8;
-          /* Anstoß ist im Dunklen Fläche und Textfarbe zugleich */
-          --accent: #ffb224;
+          /* Türkis ist im Dunklen Fläche und Textfarbe zugleich */
+          --accent: #22ddbe;
           --on-accent: #0b1320;
-          --accent-ink: #ffb224;
-          --accent-soft: rgba(255, 178, 36, 0.15);
-          --live: #22ddbe;
-          --on-live: #0b1320;
-          --live-ink: #22ddbe;
-          --live-soft: rgba(34, 221, 190, 0.14);
-          --focus: #ffb224;
+          --accent-ink: #22ddbe;
+          --accent-soft: #0f3a3a;
+          --accent-edge: transparent;
+          --hot: #f26a1b;
+          --on-hot: #0b1320;
+          --hot-ink: #ff7a33;
+          --hot-soft: #3b1c0c;
+          --focus: #f26a1b;
           --strong: #f1f4f6;
           --on-strong: #060b14;
           --ok: #22ddbe;
-          --warn: #ffb224;
+          --warn: var(--hot-ink);
           --bad: #ff8b93;
           --t1: #7fb2ff;
           --t2: #ff7eb6;
-          --t3: #3fe0c5;
+          --t3: #b8abff;
           --t4: #c5cedb;
           --on-t: #0b1320;
           --glass: rgba(13, 21, 34, 0.6);
@@ -146,14 +154,14 @@
           --court: #0e2629;
           --court-2: #0b1f22;
           --court-line: rgba(255, 255, 255, 0.66);
-          --glow-1: rgba(255, 178, 36, 0.12);
-          --glow-2: rgba(34, 221, 190, 0.13);
-          --glow-3: rgba(255, 178, 36, 0.06);
+          --glow-1: rgba(34, 221, 190, 0.13);
+          --glow-2: rgba(242, 106, 27, 0.1);
+          --glow-3: rgba(34, 221, 190, 0.06);
           --noise: 0.08;
-          /* im Dunklen: Kachel in Anstoß, Felder und Punkte in Nacht */
-          --brand-tile: #ffb224;
+          /* im Dunklen: Kachel Türkis, Felder Nacht, Doppelpunkt Orange */
+          --brand-tile: #22ddbe;
           --brand-field: #0b1320;
-          --brand-dot: #0b1320;
+          --brand-dot: #f26a1b;
           --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
           --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
           --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);
@@ -173,24 +181,25 @@
         --ink: #f1f4f6;
         --ink-2: #a8b5c7;
         --ink-3: #8693a8;
-        /* Anstoß ist im Dunklen Fläche und Textfarbe zugleich */
-        --accent: #ffb224;
+        /* Türkis ist im Dunklen Fläche und Textfarbe zugleich */
+        --accent: #22ddbe;
         --on-accent: #0b1320;
-        --accent-ink: #ffb224;
-        --accent-soft: rgba(255, 178, 36, 0.15);
-        --live: #22ddbe;
-        --on-live: #0b1320;
-        --live-ink: #22ddbe;
-        --live-soft: rgba(34, 221, 190, 0.14);
-        --focus: #ffb224;
+        --accent-ink: #22ddbe;
+        --accent-soft: #0f3a3a;
+        --accent-edge: transparent;
+        --hot: #f26a1b;
+        --on-hot: #0b1320;
+        --hot-ink: #ff7a33;
+        --hot-soft: #3b1c0c;
+        --focus: #f26a1b;
         --strong: #f1f4f6;
         --on-strong: #060b14;
         --ok: #22ddbe;
-        --warn: #ffb224;
+        --warn: var(--hot-ink);
         --bad: #ff8b93;
         --t1: #7fb2ff;
         --t2: #ff7eb6;
-        --t3: #3fe0c5;
+        --t3: #b8abff;
         --t4: #c5cedb;
         --on-t: #0b1320;
         --glass: rgba(13, 21, 34, 0.6);
@@ -200,14 +209,14 @@
         --court: #0e2629;
         --court-2: #0b1f22;
         --court-line: rgba(255, 255, 255, 0.66);
-        --glow-1: rgba(255, 178, 36, 0.12);
-        --glow-2: rgba(34, 221, 190, 0.13);
-        --glow-3: rgba(255, 178, 36, 0.06);
+        --glow-1: rgba(34, 221, 190, 0.13);
+        --glow-2: rgba(242, 106, 27, 0.1);
+        --glow-3: rgba(34, 221, 190, 0.06);
         --noise: 0.08;
-        /* im Dunklen: Kachel in Anstoß, Felder und Punkte in Nacht */
-        --brand-tile: #ffb224;
+        /* im Dunklen: Kachel Türkis, Felder Nacht, Doppelpunkt Orange */
+        --brand-tile: #22ddbe;
         --brand-field: #0b1320;
-        --brand-dot: #0b1320;
+        --brand-dot: #f26a1b;
         --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
         --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
         --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);

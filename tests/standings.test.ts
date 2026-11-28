@@ -7,7 +7,8 @@ import { newTournament } from '../src/engine/presets';
 import { coreScoring, resolveRules } from '../src/engine/rules';
 import type { RawResult } from '../src/engine/types';
 
-const sc = (sport: Parameters<typeof resolveRules>[0], cls = 'U14'): CoreScoring => coreScoring(resolveRules(sport, cls));
+// Diese Tests prüfen die Wertung der Vorlage „Jugend trainiert“ (Broschüre Brandenburg 2026/27).
+const sc = (sport: Parameters<typeof resolveRules>[0], cls = 'U14'): CoreScoring => coreScoring(resolveRules(sport, cls, {}, 'jtfo-bb-2026'));
 const g = (a: number, b: number, x: number, y: number, s: CoreScoring): PlayedMatch => {
   const n = jtNorm(s, [x, y], false);
   if (!n) throw new Error('ungültiges Ergebnis');

@@ -5,7 +5,8 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useStore } from '../state/store';
-import { Bib, Icon, SourceChip, tColor } from './kit';
+import { Bib, Icon, tColor } from './kit';
+import { OriginChip } from './OriginChip';
 import { CheckDraw, ProgressRing, SpotCard } from './fx';
 import { Court, CourtGlyph } from './Courts';
 import { notify, reducedMotion } from './uiState';
@@ -38,7 +39,7 @@ export interface PresetFact {
 
 let factCache: PresetFact[] | null = null;
 
-/** Eckdaten der vier Beispiele (einmal berechnet): Felder, Spiele, Ende. */
+/** Eckdaten aller Beispiele und Vorlagen (einmal berechnet): Felder, Spiele, Ende. */
 export function presetFacts(): PresetFact[] {
   if (!factCache) {
     factCache = PRESETS.map((p) => {
@@ -61,8 +62,8 @@ const clock = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Mat
 
 function useDemo() {
   return useMemo(() => {
-    // Slide 2: Handball U14, Werte und Herkunft aus dem Regelmodul
-    const rules = resolveRules('handball', 'U14');
+    // Slide 2: Handball nach dem allgemeinen Regelwerk, Werte und Herkunft aus dem Regelmodul
+    const rules = resolveRules('handball', 'Herren');
     const rp = rules.params;
     const ruleRows: { label: string; value: string; meta: ParamMeta }[] = [
       { label: 'Spielzeit Vorrunde', value: `${rp.periods} x ${rp.periodMin} min`, meta: rules.meta.periodMin },
@@ -71,7 +72,7 @@ function useDemo() {
     ];
 
     // Slide 3: Handball auf einem Feld – der Tag ist zu kurz
-    const tightState = (PRESETS.find((p) => p.id === 'handball1') ?? PRESETS[1]).build();
+    const tightState = (PRESETS.find((p) => p.id === 'handball1') ?? PRESETS[0]).build();
     const tight = scheduleState(tightState);
     const frame = dayFrame(tightState.venue);
     const report = smartCheck(tightState);
@@ -84,8 +85,8 @@ function useDemo() {
       .sort((a, b) => a.start - b.start)
       .map((it) => ({ id: it.matchId, left: ((it.start - t0) / (t1 - t0)) * 100, width: ((it.end - it.start) / (t1 - t0)) * 100, index: indexOf.get(it.tId) ?? 0, late: it.end > frame.latestEnd }));
 
-    // Slide 4: Basketball mit Ergebnissen
-    const playState = (PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build();
+    // Slide 4: Vereinsturnier mit Ergebnissen
+    const playState = (PRESETS.find((p) => p.id === 'verein8') ?? PRESETS[0]).build();
     const play = scheduleState(playState);
     const results = simulateResults(playState, 7);
     const tp = play.plans[0];
@@ -95,7 +96,7 @@ function useDemo() {
 
     return {
       ruleRows,
-      ruleSource: `${rules.sport.name}, Abschnitt ${rules.sport.section}`,
+      ruleSource: `${rules.sport.name}, ${rules.ruleset.name}`,
       tight: { games: tight.schedule.items.length, end: tight.schedule.endOfPlay, latest: frame.latestEnd, overrun: tight.schedule.overrun, blocks, mark: ((frame.latestEnd - t0) / (t1 - t0)) * 100, fix, title: tightState.venue.title },
       play: {
         tp,
@@ -166,7 +167,7 @@ function ArtRules({ on, rows, source }: { on: boolean; rows: { label: string; va
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{r.label}</span>
                 <span className="mt-0.5 block">
-                  <SourceChip meta={r.meta} />
+                  <OriginChip meta={r.meta} />
                 </span>
               </span>
               <span className="display num shrink-0 text-[1.35rem]">{r.value}</span>
@@ -220,7 +221,7 @@ function ArtCheck({ on, d }: { on: boolean; d: ReturnType<typeof useDemo>['tight
               {d.fix.effect}
             </span>
           </span>
-          <span className={`chip hidden shrink-0 sm:inline-flex ${d.fix.deviates ? 'chip-check' : 'chip-src'}`}>{d.fix.deviates ? 'ändert einen Broschürenwert' : 'ohne Regeländerung'}</span>
+          <span className={`chip hidden shrink-0 sm:inline-flex ${d.fix.deviates ? 'chip-check' : 'chip-src'}`}>{d.fix.deviates ? 'ändert einen Regelwert' : 'ohne Regeländerung'}</span>
         </div>
       )}
     </div>
@@ -325,39 +326,54 @@ function ArtResults({ on, d }: { on: boolean; d: ReturnType<typeof useDemo>['pla
   );
 }
 
-/** Slide 5: die vier Beispiele zum Ausprobieren. */
+/** Slide 5: allgemeine Beispiele als Karten, darunter die Vorlage „Jugend trainiert“ kompakt. */
 function ArtStart({ on, onPick }: { on: boolean; onPick: (p: Preset) => void }) {
   const facts = presetFacts();
+  const general = facts.filter((f) => f.p.group === 'Beispiele');
+  const templates = facts.filter((f) => f.p.group !== 'Beispiele');
+  const templateName = templates[0]?.p.group ?? '';
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:gap-3">
-      {facts.map((f, i) => (
-        <li key={f.p.id} className={`min-w-0 ${on ? 'rise' : ''}`} style={stagger(i)}>
-          <SpotCard as="button" type="button" tilt={3} className="panel flex h-full w-full min-w-0 flex-col items-start gap-1.5 p-2.5 text-left sm:gap-3 sm:p-4" onClick={() => onPick(f.p)}>
-            <span className="flex w-full items-center justify-between gap-2">
-              <span className="flex items-center gap-0.5">
-                {f.plans.map((tp) => (
-                  <Bib key={tp.cfg.id} index={tp.index} size={24} label={tp.label} />
-                ))}
+    <div className="flex flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" aria-label="Beispiele">
+        {general.map((f, i) => (
+          <li key={f.p.id} className={`min-w-0 ${on ? 'rise' : ''}`} style={stagger(i)}>
+            <SpotCard as="button" type="button" tilt={3} className="panel flex h-full w-full min-w-0 flex-col items-start gap-1.5 p-2.5 text-left sm:gap-2.5 sm:p-3.5" onClick={() => onPick(f.p)}>
+              <span className="flex w-full items-center justify-between gap-2">
+                <span className="flex items-center gap-0.5">
+                  {f.plans.map((tp) => (
+                    <Bib key={tp.cfg.id} index={tp.index} size={22} label={tp.label} />
+                  ))}
+                </span>
+                <span className="flex items-center gap-1.5 text-ink-3">
+                  {f.sports.map((s) => (
+                    <CourtGlyph key={s} sport={s} size={22} />
+                  ))}
+                </span>
               </span>
-              <span className="hidden items-center gap-1.5 text-ink-3 sm:flex">
-                {f.sports.map((s) => (
-                  <CourtGlyph key={s} sport={s} size={24} />
-                ))}
+              <span className="block text-[0.875rem] font-semibold leading-snug sm:text-[0.9375rem]">{f.p.name}</span>
+              <span className="mt-auto hidden flex-wrap gap-1.5 sm:flex">
+                <span className="chip chip-src">{fieldsLabel(f.courts)}</span>
+                <span className="chip chip-src">{f.games} Spiele</span>
               </span>
-            </span>
-            <span className="block min-w-0">
-              <span className="block text-[0.875rem] font-semibold leading-snug sm:text-[1.0625rem]">{f.p.name}</span>
-              <span className="mt-1 hidden text-sm leading-snug text-ink-2 sm:line-clamp-3">{f.p.description}</span>
-            </span>
-            <span className="mt-auto hidden flex-wrap gap-1.5 sm:flex">
-              <span className="chip chip-src">{fieldsLabel(f.courts)}</span>
-              <span className="chip chip-src">{f.games} Spiele</span>
-              <span className={`chip ${f.fits ? 'chip-src' : 'chip-check'}`}>{f.fits ? `Ende ${fmtTime(f.end)}` : 'zu lang'}</span>
-            </span>
-          </SpotCard>
-        </li>
-      ))}
-    </ul>
+            </SpotCard>
+          </li>
+        ))}
+      </ul>
+      {templates.length > 0 && (
+        <div className={on ? 'rise' : ''} style={stagger(general.length)}>
+          <p className="mb-1.5 text-[0.8125rem] font-semibold text-ink-2">{templateName}</p>
+          <ul className="flex flex-wrap gap-1.5" aria-label={templateName}>
+            {templates.map((f) => (
+              <li key={f.p.id}>
+                <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 40 }} onClick={() => onPick(f.p)}>
+                  {f.p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -506,8 +522,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
       art: (on) => <ArtHall on={on} />,
     },
     {
-      title: 'Die Regeln kommen aus der Schulsportbroschüre.',
-      text: 'Spielzeit, Punkte und Wertungsreihenfolge sind für sechs Sportarten hinterlegt. Was die Broschüre offen lässt, ist markiert und lässt sich anpassen.',
+      title: 'Die Regeln stellst du ein.',
+      text: 'Spielzeit, Punkte und Wertungsreihenfolge sind je Sportart mit üblichen Werten vorbelegt und lassen sich an deine Ausschreibung anpassen. Vorlagen wie „Jugend trainiert für Olympia“ bringen ihre Werte gleich mit.',
       art: (on) => <ArtRules on={on} rows={demo.ruleRows} source={demo.ruleSource} />,
     },
     {
@@ -522,7 +538,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     },
     {
       title: 'So startest du.',
-      text: 'Lade ein Beispiel zum Ausprobieren oder mach mit deinem aktuellen Plan weiter. Die Beispiele findest du später oben im Menü wieder.',
+      text: 'Lade ein Beispiel zum Ausprobieren oder mach mit deinem aktuellen Plan weiter. Beispiele und Vorlagen findest du später oben im Menü wieder.',
       textFirst: true,
       extra: (
         <button type="button" className="btn btn-ghost mt-3 max-sm:px-3 max-sm:text-[0.9375rem] sm:mt-4" style={{ whiteSpace: 'normal' }} onClick={onDone}>

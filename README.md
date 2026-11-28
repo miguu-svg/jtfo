@@ -1,12 +1,14 @@
-# JTFO Turnierplaner
+# Spielstand – Der Turnierplaner
 
-Turnierpläne für **Jugend trainiert für Olympia & Paralympics** nach der Broschüre
+Turniere anlegen, planen und leiten – für Vereine, Schulen, Betriebs- und Freizeitturniere.
+Ein bis vier Turniere an einem Tag in einer Halle: Die App verzahnt die Spiele auf den Feldern,
+prüft Zeitfenster und Pausen, rechnet Auswege bei Zeitnot durch, zeigt Ergebnisse live auf Handys
+und Bildschirmen und erzeugt Spielpläne, Schiedsrichterkarten, Kabinenschilder und Protokolle.
+
+Regeln je Sportart sind frei einstellbar. Als Vorlage liegt „Jugend trainiert für Olympia &
+Paralympics, Brandenburg 2026/27" bei: Werte, Klassen und Wertung nach der Broschüre
 *Schulsport im Land Brandenburg, Schuljahr 2026/2027* (Stand 18.09.2026,
 [bildungsserver.berlin-brandenburg.de/jtfo](https://bildungsserver.berlin-brandenburg.de/jtfo)).
-
-Ein bis vier Turniere an einem Tag in einer Halle: Die App verzahnt die Spiele auf den Feldern,
-prüft Zeitfenster und Pausen, rechnet Auswege bei Zeitnot durch und erzeugt ein PDF, in dem
-Ergebnisse eingetragen und Tabellen berechnet werden.
 
 Alles läuft im Browser. Es gibt keinen Server und keine Datenübertragung; Schriften liegen im Bundle.
 
@@ -35,9 +37,9 @@ Schulserver oder direkt von einem Laptop in der Halle.
 
 1. **Halle und Tagesrahmen** – Datum, Halle, Felder, Hallenzeit, Aufbau, Eröffnung, Siegerehrung,
    Abbau, Puffer; ein bis vier Turniere anlegen. Beim ersten Besuch erklärt eine kurze Einführung
-   in Slides die App; die vier Beispiele stehen auf der letzten Slide und im Menü „Beispiel laden".
-2. **Sportarten, Klassen, Teams** – Mannschaften eintragen oder auslosen, Spielmodus wählen,
-   Regelwerte prüfen und anpassen.
+   in Slides die App; Beispiele und Vorlagen stehen auf der letzten Slide und im Menü „Beispiel laden".
+2. **Sportarten, Klassen, Teams** – Regelwerk wählen (Standard oder Vorlage), Mannschaften eintragen
+   oder auslosen, Spielmodus wählen, Regelwerte prüfen und anpassen.
 3. **Planung und Konfliktprüfung** – Zeitstrahl, Raster, Liste; Smart-Check mit durchgerechneten
    Vorschlägen; Pausen je Mannschaft.
 4. **Vorschau und PDF** – Ergebnisse eintragen oder simulieren, Tabellen live, interaktives PDF
@@ -49,8 +51,10 @@ Schulserver oder direkt von einem Laptop in der Halle.
 src/
   engine/
     types.ts            gemeinsames Datenmodell
-    rules/modules.ts    ein Regelmodul je Sportart (Werte + Herkunft)
-    rules/index.ts      Regeln auflösen: Modul + Klasse + Anpassungen der Lehrkraft
+    rules/standard.ts   allgemeines Regelwerk: übliche Werte je Sportart, freie Klassen
+    rules/jtfo.ts       Vorlage Jugend trainiert (Brandenburg 2026/27): Module, Klassen, Fundstellen
+    rules/rulesets.ts   Verzeichnis der Regelwerke
+    rules/index.ts      Regeln auflösen: Regelwerk + Sportart + Klasse + eigene Anpassungen
     formats.ts          Spielmodus -> Staffeln, Spiele, Platzierungen
     core/standings-core.js   Wertungs-Kern in ES5 (App UND PDF nutzen dieselbe Datei)
     plan.ts             verbindet Eingaben, Regeln, Struktur und Kern
@@ -66,19 +70,29 @@ tests/                  Wertung, Spielmodi, Zeitplanung, PDF, Live-Abgleich, Rü
 
 **Stack:** TypeScript, React 19, Vite, Tailwind CSS 4, pdf-lib, Vitest. Schriften (Geist, Big Shoulders Display) liegen im Bundle.
 
-### Regelmodule
+### Regelwerke: Standard und Vorlagen
 
-Jede Sportart ist ein eigenes Objekt in `src/engine/rules/modules.ts`. Ein Modul enthält
-Spielzeit, Pausen, Punkte, Wertungsreihenfolge, Klassen mit Jahrgängen und Hinweise. Jeder Wert
-trägt seine Herkunft:
+Jedes Turnier hat ein Regelwerk (`TournamentCfg.ruleset`). Ein Regelwerk enthält je Sportart
+Spielzeit, Pausen, Punkte, Wertungsreihenfolge, Hinweise und – bei Vorlagen – Klassen und den
+Rahmen der Ausschreibung. Jeder Wert trägt seine Herkunft:
 
-- `broschuere` – steht so in der Broschüre, mit Abschnitt.
-- `pruefbar` – die Broschüre legt nichts fest. Die App setzt einen üblichen Standard und markiert
-  ihn in der Oberfläche und im PDF mit „vor Ort prüfen".
+- `standard` – üblicher Wert der Sportart im allgemeinen Regelwerk, anpassbar.
+- `broschuere` – steht so in der Ausschreibung einer Vorlage, mit Abschnitt.
+- `pruefbar` – die Ausschreibung legt nichts fest; die App setzt einen üblichen Wert und markiert
+  ihn mit „vor Ort prüfen".
 
-Lehrkräfte können jeden Wert je Turnier überschreiben (Schritt 2). Geänderte Werte erscheinen als
-„geändert" samt Ausgangswert und lassen sich einzeln zurücksetzen. Für ein neues Schuljahr genügt
-es, `modules.ts` zu pflegen.
+| Regelwerk | Datei | Klassen | Herkunft |
+|---|---|---|---|
+| Allgemein (Standard für neue Turniere) | `rules/standard.ts` | frei, mit Vorschlägen | `standard` |
+| Jugend trainiert für Olympia & Paralympics, Brandenburg 2026/27 | `rules/jtfo.ts` | laut Broschüre, mit Jahrgängen | `broschuere` / `pruefbar` |
+
+Jeder Wert lässt sich je Turnier überschreiben (Schritt 2). Geänderte Werte erscheinen als
+„geändert" samt Ausgangswert und lassen sich einzeln zurücksetzen. Ein neues Regelwerk (anderes
+Bundesland, ein Verband, ein Vereinspokal) ist eine weitere Datei nach dem Muster von
+`standard.ts` oder `jtfo.ts` plus ein Eintrag in `rulesets.ts`.
+
+Gespeicherte Pläne und Live-Stände aus der Zeit vor den Regelwerken haben kein Regelwerk; sie
+werden beim Laden der Vorlage Jugend trainiert zugeordnet, nach der sie geplant wurden.
 
 ### Wertungs-Kern
 
@@ -105,7 +119,7 @@ hundert Varianten dieser Gewichte und nimmt die beste.
 Der Smart-Check ist ein Regelwerk plus Suche, kein Sprachmodell. Er erzeugt Kandidaten (Querfelder,
 kürzere Wechselzeit, kürzere Spielzeit, anderer Modus, früherer Beginn …), plant jeden Kandidaten
 wirklich durch und zeigt nur Vorschläge mit belegter Wirkung: neues Ende, gesparte Minuten, passt
-oder passt nicht. Vorschläge, die einen Broschürenwert ändern, sind gekennzeichnet.
+oder passt nicht. Vorschläge, die einen Regelwert ändern, sind gekennzeichnet.
 
 ## Gestaltung: „Hallenlicht"
 
@@ -213,7 +227,9 @@ für die Tabelle; erst der bestätigte Endstand wird zum Ergebnis.
 `src/ui/landing/`), `#planer` den Planer. Ohne Zusatz sehen neue Geräte die Startseite; wer den
 Planer schon benutzt hat, landet direkt darin.
 
-## Regel- und Wertungsmatrix
+## Vorlage Jugend trainiert: Regel- und Wertungsmatrix
+
+Gilt für Turniere mit dem Regelwerk „Jugend trainiert für Olympia (Brandenburg 2026/27)".
 
 | Sportart | Abschnitt | Spielzeit | Punkte | Wertungsreihenfolge |
 |---|---|---|---|---|
@@ -231,7 +247,7 @@ für Kreisfinals entscheiden die Koordinatorinnen und Koordinatoren über den Mo
 sind alle Modi wählbar.
 
 Klassen, die die Broschüre für eine Sportart nicht ausschreibt (zum Beispiel U12), lassen sich frei
-benennen. Sie bekommen die Standardwerte der Sportart und einen Hinweis.
+benennen. Sie bekommen die Werte der Sportart aus der Vorlage und einen Hinweis.
 
 ## PDF
 

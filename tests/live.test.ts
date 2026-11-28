@@ -15,7 +15,7 @@ import { appBase, liveCodeFromLocation, liveInfo, loadSession, newSession, probe
 
 const KEY = '0123456789abcdef0123456789abcdef';
 const OTHER = 'ffffffffffffffffffffffffffffffff';
-const sample = (): LiveState => toLiveState(PRESETS[0].build());
+const sample = (): LiveState => toLiveState((PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build());
 const body = (state: unknown = sample()) => JSON.stringify({ state });
 const json = (r: { body: string }) => JSON.parse(r.body) as Record<string, unknown>;
 
@@ -194,7 +194,7 @@ describe('Live-Stand', () => {
   });
 
   it('nimmt Entscheide nur für vorhandene Teams mit und lässt leere Ergebnisse weg', () => {
-    const state = PRESETS[0].build();
+    const state = (PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build();
     const id = state.tournaments[0].id;
     state.manual = { [id]: { 0: 2, 1: 1, 99: 5 }, fremd: { 0: 1 } };
     state.results = { [`${id}:g0:0-2`]: [null, null], [`${id}:g0:0-4`]: [10, null] };
@@ -342,7 +342,7 @@ describe('Live-Server', () => {
 
     expect(await pullLive(base, session.code)).toEqual({ status: 'missing' });
 
-    const state = PRESETS[0].build();
+    const state = (PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build();
     const first = await pushLive(session, toLiveState(state));
     expect(first).toMatchObject({ ok: true, rev: 1 });
 
