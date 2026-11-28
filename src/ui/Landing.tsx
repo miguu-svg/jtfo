@@ -11,7 +11,9 @@ import { BrandMark } from './landing/parts';
 import { CheckSection, HallSection, LiveSection, PrintSection, ResultsSection, RulesSection } from './landing/sections';
 import './landing/landing.css';
 
-export function Landing({ onOpen }: { onOpen: () => void }) {
+/** `returning`: Auf diesem Gerät liegt schon ein Plan – die Knöpfe heißen dann „Weiter planen“. */
+export function Landing({ onOpen, returning = false }: { onOpen: () => void; returning?: boolean }) {
+  const openLabel = returning ? 'Weiter planen' : 'Planer öffnen';
   const film = useRef<FilmHandle>(null);
   const hero = useRef<HTMLElement>(null);
   const story = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
           </span>
         </a>
         <button type="button" className="btn btn-primary btn-sm" onClick={onOpen}>
-          Planer öffnen
+          {openLabel}
         </button>
       </header>
 
@@ -90,7 +92,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
               <p className="lp-lede">Turniere anlegen, planen und leiten: Spielstand verteilt bis zu vier Turniere auf deine Felder, rechnet Tabellen und Platzierungen und bringt jeden Spielstand live aufs Handy und auf den großen Bildschirm.</p>
               <div className="lp-cta">
                 <button type="button" className="btn btn-primary" onClick={onOpen}>
-                  Planer öffnen
+                  {openLabel}
                   <Icon name="right" size={18} />
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={toStory}>
@@ -138,7 +140,7 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
             </ul>
             <div className="lp-cta">
               <button type="button" className="btn btn-primary" onClick={onOpen}>
-                Planer öffnen
+                {openLabel}
                 <Icon name="right" size={18} />
               </button>
               <button type="button" className="btn btn-ghost" onClick={replay}>

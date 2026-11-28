@@ -13,9 +13,8 @@ import { routeFromLocation } from './live/sync';
 document.documentElement.lang = 'de';
 
 const PLANNER = '#planer';
-const START = '#start';
 
-/** Hat dieses Gerät den Planer schon benutzt? Dann führt die Adresse ohne Zusatz direkt hinein. */
+/** Liegt auf diesem Gerät schon ein Plan? Dann bietet die Startseite „Weiter planen“ an. */
 function knowsPlanner(): boolean {
   try {
     return window.localStorage.getItem('jtfo-turnierplaner:v1') !== null;
@@ -24,9 +23,12 @@ function knowsPlanner(): boolean {
   }
 }
 
-/** Startseite oder Planer: #start und #planer wählen ausdrücklich, sonst entscheidet, ob das Gerät den Planer kennt. */
+/**
+ * Startseite oder Planer. Die Adresse ohne Zusatz (und #start) zeigt immer die Startseite,
+ * #planer den Planer – so ist die Startseite jederzeit erreichbar und der Planer bleibt verlinkbar.
+ */
 function Site() {
-  const pick = () => (window.location.hash === PLANNER ? 'app' : window.location.hash === START ? 'start' : knowsPlanner() ? 'app' : 'start');
+  const pick = () => (window.location.hash === PLANNER ? 'app' : 'start');
   const [view, setView] = useState<'app' | 'start'>(pick);
   useEffect(() => {
     const onHash = () => setView(pick());
@@ -36,6 +38,7 @@ function Site() {
   if (view === 'app') return <App />;
   return (
     <Landing
+      returning={knowsPlanner()}
       onOpen={() => {
         window.location.hash = PLANNER;
         window.scrollTo({ top: 0 });
