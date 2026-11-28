@@ -536,6 +536,26 @@
     border: 1px solid var(--line);
     box-shadow: inset 0 1px 2px rgba(11, 19, 32, 0.05);
   }
+  /* Fairness-Note 1 bis 5 in der Ergebnisliste */
+  .fair-note {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--control);
+    background: var(--surface-1);
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    font-weight: 650;
+    transition: transform var(--dur-1) var(--ease);
+  }
+  .fair-note:active {
+    transform: scale(0.92);
+  }
+  .fair-note[data-on] {
+    background: var(--accent);
+    border-color: var(--accent-edge, var(--accent));
+    color: var(--on-accent);
+  }
   /* Darstellung Hell/Dunkel/Auto: kompakt, nur Symbole (mit Text für Screenreader) */
   .theme-switch:not(.theme-switch-labels) button {
     min-height: 34px;
@@ -1148,6 +1168,14 @@ html[data-dir='back']::view-transition-new(page) {
 }
 
 /* Mit dem Finger bedient: kleine Schaltflächen wachsen auf 44 px. */
+@media (pointer: coarse) {
+  /* Fairness-Noten: volle Tippfläche */
+  .fair-note {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 @media (pointer: coarse) {
   .btn-sm {
     min-height: 44px;

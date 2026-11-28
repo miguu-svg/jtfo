@@ -290,6 +290,8 @@ export interface AppState {
   votes?: Vote[];
   /** tournamentId -> von der Turnierleitung eingetragene Auszeichnungen (gehen vor der Abstimmung) */
   awards?: Record<string, Partial<Record<AwardCat, Award>>>;
+  /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft], 1 = sehr fair bis 5 = unfair */
+  fairness?: Record<string, (number | null)[]>;
 }
 
 /* ------------------------------------------------------------------ */

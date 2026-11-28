@@ -32,6 +32,7 @@ export type Action =
   | { type: 'running'; matchId: string; raw: RawResult | null }
   | { type: 'clearVotes' }
   | { type: 'award'; tId: string; cat: AwardCat; value: Award | null }
+  | { type: 'fairness'; matchId: string; side: 0 | 1; value: number | null }
   /** Änderungen von außen (Helfer, Abstimmung): kein Rückgängig-Schritt */
   | { type: 'sync'; fn: (s: AppState) => AppState }
   | { type: 'manual'; tId: string; team: number; value: number | null }
@@ -112,6 +113,8 @@ function labelOf(a: Action): string {
       return 'Stimmen gelöscht';
     case 'award':
       return 'Auszeichnung';
+    case 'fairness':
+      return 'Fairness';
     case 'manual':
       return 'Entscheid';
     case 'plan':
@@ -187,10 +190,10 @@ function dropKeys<T>(map: Record<string, T> | undefined, tId: string): Record<st
   return out;
 }
 /** Zwischenstände und Stimmen eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
-function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards'> {
+function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness'> {
   const awards = s.awards ? { ...s.awards } : s.awards;
   if (awards) delete awards[tId];
-  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards };
+  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards, fairness: dropKeys(s.fairness, tId) };
 }
 
 function reduce(s: AppState, a: Action): AppState {
@@ -236,7 +239,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'tournament': {
       let results = s.results;
       let manual = s.manual;
-      let extras: Pick<AppState, 'running' | 'votes' | 'awards'> = { running: s.running, votes: s.votes, awards: s.awards };
+      let extras: Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness'> = { running: s.running, votes: s.votes, awards: s.awards, fairness: s.fairness };
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
@@ -298,7 +301,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'results':
       return { ...s, results: a.results, running: {} };
     case 'clearResults':
-      return { ...s, results: {}, manual: {}, running: {} };
+      return { ...s, results: {}, manual: {}, running: {}, fairness: {} };
     case 'running': {
       const running = { ...(s.running ?? {}) };
       if (a.raw === null) delete running[a.matchId];
@@ -307,6 +310,15 @@ function reduce(s: AppState, a: Action): AppState {
     }
     case 'clearVotes':
       return { ...s, votes: [] };
+    case 'fairness': {
+      const pair = ((s.fairness ?? {})[a.matchId] ?? [null, null]).slice(0, 2);
+      while (pair.length < 2) pair.push(null);
+      pair[a.side] = a.value === null ? null : Math.max(1, Math.min(5, Math.round(a.value)));
+      const fairness = { ...(s.fairness ?? {}) };
+      if (pair[0] === null && pair[1] === null) delete fairness[a.matchId];
+      else fairness[a.matchId] = pair;
+      return { ...s, fairness };
+    }
     case 'award': {
       const forT = { ...((s.awards ?? {})[a.tId] ?? {}) };
       if (a.value === null) delete forT[a.cat];
@@ -369,7 +381,7 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
 
 /** Gespeicherten Stand auf den aktuellen Aufbau bringen (fehlende Felder, Regelwerk älterer Stände). */
 export function migrateState(s: AppState): AppState {
-  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {} };
+  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {}, fairness: s.fairness && typeof s.fairness === 'object' ? s.fairness : {} };
 }
 
 function load(): AppState {
