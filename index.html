@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060a12" media="(prefers-color-scheme: dark)" />
+    <title>JTFO Turnierplaner</title>
+    <script>
+      try {
+        var t = localStorage.getItem('jtfo-turnierplaner:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <style>
+      /* Layout: Glasleiste oben, darunter ruhige Arbeitsflächen auf einem Grund aus weichem Hallenlicht in den fünf olympischen Farben. */
+      :root {
+        /* Grund und Flächen */
+        --bg: #f3f5f9;
+        --bg-2: #e8ecf4;
+        --surface-1: #ffffff;
+        --surface-2: #f4f6fa;
+        --surface-3: #e9edf5;
+        --thumb: #ffffff;
+        --line: rgba(10, 15, 26, 0.1);
+        --line-strong: rgba(10, 15, 26, 0.2);
+        /* Rand von Bedienelementen: mindestens 3:1 zur Fläche */
+        --control: rgba(10, 15, 26, 0.45);
+        /* Schrift */
+        --ink: #0a0f1a;
+        --ink-2: #434e65;
+        --ink-3: #5b6780;
+        /* Der eine Akzent: olympisches Gelb */
+        --accent: #fcb131;
+        --on-accent: #1a1200;
+        --accent-ink: #855600;
+        --accent-soft: rgba(252, 177, 49, 0.22);
+        --focus: #0a0f1a;
+        --strong: #0a0f1a;
+        --on-strong: #ffffff;
+        /* Zustände */
+        --ok: #00803d;
+        --warn: #955800;
+        --bad: #c81e3a;
+        /* Turnierfarben: Blau, Rot, Grün, Schwarz */
+        --t1: #0067a3;
+        --t2: #c41a36;
+        --t3: #007538;
+        --t4: #161c2a;
+        --on-t: #ffffff;
+        /* Glas */
+        --glass: rgba(255, 255, 255, 0.72);
+        --glass-line: rgba(255, 255, 255, 0.9);
+        --glass-edge: rgba(10, 15, 26, 0.09);
+        --glass-hi: rgba(255, 255, 255, 0.95);
+        /* Spielfeld */
+        --court: #c3daf0;
+        --court-2: #b6d1eb;
+        --court-line: #2b5c93;
+        /* Hallenlicht */
+        --glow-blue: rgba(0, 129, 200, 0.2);
+        --glow-yellow: rgba(252, 177, 49, 0.3);
+        --glow-green: rgba(0, 166, 81, 0.14);
+        --glow-red: rgba(238, 51, 78, 0.13);
+        --noise: 0.05;
+        /* Ebenen */
+        --e1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(10, 15, 26, 0.05), 0 10px 28px -14px rgba(10, 15, 26, 0.16);
+        --e2: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 5px rgba(10, 15, 26, 0.06), 0 20px 44px -18px rgba(10, 15, 26, 0.26);
+        --e3: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 14px rgba(10, 15, 26, 0.1), 0 36px 80px -24px rgba(10, 15, 26, 0.4);
+        /* Radien */
+        --r-1: 10px;
+        --r-2: 14px;
+        --r-3: 20px;
+        --r-4: 28px;
+        /* Bewegung */
+        --dur-1: 110ms;
+        --dur-2: 220ms;
+        --dur-3: 460ms;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --spring-soft: cubic-bezier(0.3, 1.25, 0.5, 1);
+        /* Schrift */
+        --font-text: 'Geist Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+        --font-display: 'Big Shoulders Display', 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+      }
+      @supports (transition-timing-function: linear(0, 1)) {
+        :root {
+          --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 18.4%, 1.077 20.4%, 1.121 22.7%, 1.149 25.5%, 1.159 28.5%, 1.14 33.5%, 1.079 39.4%, 1.04 44.2%, 1.01 49.6%, 0.991 56.4%, 0.985 63.6%, 1);
+          --spring-soft: linear(0, 0.012 1.2%, 0.05 2.6%, 0.196 5.8%, 0.62 13.6%, 0.82 18.2%, 0.95 22.9%, 1.02 27.8%, 1.048 32.9%, 1.046 39.6%, 1.012 55.4%, 1);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #060a12;
+          --bg-2: #03060b;
+          --surface-1: #0d1320;
+          --surface-2: #141c2c;
+          --surface-3: #1d2739;
+        --thumb: #2a364c;
+          --line: rgba(255, 255, 255, 0.08);
+          --line-strong: rgba(255, 255, 255, 0.18);
+          --control: rgba(255, 255, 255, 0.4);
+          --ink: #f1f4f9;
+          --ink-2: #a9b4c8;
+          --ink-3: #8491a8;
+          --accent: #fcb131;
+          --on-accent: #1a1200;
+          --accent-ink: #fcb131;
+          --accent-soft: rgba(252, 177, 49, 0.15);
+          --focus: #fcb131;
+          --strong: #f1f4f9;
+          --on-strong: #060a12;
+          --ok: #35d07f;
+          --warn: #ffb454;
+          --bad: #ff6f85;
+          --t1: #3fa9e8;
+          --t2: #ff5c74;
+          --t3: #2fce7c;
+          --t4: #e7ebf3;
+          --on-t: #060a12;
+          --glass: rgba(15, 22, 36, 0.6);
+          --glass-line: rgba(255, 255, 255, 0.12);
+          --glass-edge: rgba(0, 0, 0, 0.45);
+          --glass-hi: rgba(255, 255, 255, 0.16);
+          --court: #0e2942;
+          --court-2: #0b2238;
+          --court-line: rgba(255, 255, 255, 0.66);
+          --glow-blue: rgba(0, 129, 200, 0.3);
+          --glow-yellow: rgba(252, 177, 49, 0.13);
+          --glow-green: rgba(0, 166, 81, 0.15);
+          --glow-red: rgba(238, 51, 78, 0.13);
+          --noise: 0.08;
+          --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+          --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+          --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #060a12;
+        --bg-2: #03060b;
+        --surface-1: #0d1320;
+        --surface-2: #141c2c;
+        --surface-3: #1d2739;
+        --thumb: #2a364c;
+        --line: rgba(255, 255, 255, 0.08);
+        --line-strong: rgba(255, 255, 255, 0.18);
+        --control: rgba(255, 255, 255, 0.4);
+        --ink: #f1f4f9;
+        --ink-2: #a9b4c8;
+        --ink-3: #8491a8;
+        --accent: #fcb131;
+        --on-accent: #1a1200;
+        --accent-ink: #fcb131;
+        --accent-soft: rgba(252, 177, 49, 0.15);
+        --focus: #fcb131;
+        --strong: #f1f4f9;
+        --on-strong: #060a12;
+        --ok: #35d07f;
+        --warn: #ffb454;
+        --bad: #ff6f85;
+        --t1: #3fa9e8;
+        --t2: #ff5c74;
+        --t3: #2fce7c;
+        --t4: #e7ebf3;
+        --on-t: #060a12;
+        --glass: rgba(15, 22, 36, 0.6);
+        --glass-line: rgba(255, 255, 255, 0.12);
+        --glass-edge: rgba(0, 0, 0, 0.45);
+        --glass-hi: rgba(255, 255, 255, 0.16);
+        --court: #0e2942;
+        --court-2: #0b2238;
+        --court-line: rgba(255, 255, 255, 0.66);
+        --glow-blue: rgba(0, 129, 200, 0.3);
+        --glow-yellow: rgba(252, 177, 49, 0.13);
+        --glow-green: rgba(0, 166, 81, 0.15);
+        --glow-red: rgba(238, 51, 78, 0.13);
+        --noise: 0.08;
+        --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+        --e2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+        --e3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 18px rgba(0, 0, 0, 0.45), 0 40px 90px -24px rgba(0, 0, 0, 0.9);
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-text);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

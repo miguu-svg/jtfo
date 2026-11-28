@@ -1,0 +1,1162 @@
+@import 'tailwindcss';
+
+/* Schriften liegen im Bundle (keine Anfragen an fremde Server). */
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Big Shoulders Display';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Big Shoulders Display';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2') format('woff2');
+}
+
+/* Farb-, Radius- und Bewegungs-Tokens stehen in index.html (:root, hell und dunkel). */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-thumb: var(--thumb);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-court: var(--court);
+  --color-court-line: var(--court-line);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-on-t: var(--on-t);
+  --font-sans: var(--font-text);
+  --font-display: var(--font-display);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 9rem;
+    scroll-padding-bottom: 6.5rem;
+  }
+  body {
+    font-family: var(--font-text);
+    font-size: 16px;
+    line-height: 1.55;
+    font-feature-settings: 'ss01', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  a,
+  input,
+  label,
+  summary,
+  [role='option'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+  button,
+  summary,
+  [role='option'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 50;
+    background: var(--bg);
+  }
+}
+
+@layer components {
+  /* ------------------------------------------------------------ Raster */
+  .gutter {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.012em;
+    line-height: 1;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .skip,
+  .skip.btn {
+    position: fixed;
+    left: 12px;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    z-index: 80;
+    transform: translateY(-200%);
+  }
+  .skip:focus-visible {
+    transform: none;
+  }
+
+  /* ------------------------------------------------------------ Hallenlicht */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--bg), var(--bg-2));
+  }
+  .backdrop::before {
+    content: '';
+    position: absolute;
+    inset: -25%;
+    background:
+      radial-gradient(32% 30% at 20% 22%, var(--glow-blue), transparent 72%),
+      radial-gradient(26% 26% at 78% 16%, var(--glow-yellow), transparent 72%),
+      radial-gradient(34% 32% at 82% 78%, var(--glow-green), transparent 74%),
+      radial-gradient(30% 30% at 14% 84%, var(--glow-red), transparent 74%);
+    transform: translate3d(var(--lx, 0%), var(--ly, 0%), 0);
+    transition: transform 1400ms var(--ease);
+  }
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: var(--noise);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Das Licht wandert mit jedem Schritt ein Stück weiter – Orientierung ohne Worte. */
+  [data-step='1'] .backdrop {
+    --lx: -5%;
+    --ly: 3%;
+  }
+  [data-step='2'] .backdrop {
+    --lx: -10%;
+    --ly: -2%;
+  }
+  [data-step='3'] .backdrop {
+    --lx: -15%;
+    --ly: 4%;
+  }
+
+  /* ------------------------------------------------------------ Glas und Flächen */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 var(--glass-hi);
+  }
+  /* Leisten mit Text: so deckend, dass durchscheinende Inhalte den Kontrast nicht kippen */
+  .glass-bar {
+    background: color-mix(in srgb, var(--surface-1) 84%, transparent);
+  }
+  .glass-menu {
+    background: color-mix(in srgb, var(--surface-1) 93%, transparent);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-bar,
+    .glass-menu {
+      background: var(--surface-1);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  .panel {
+    position: relative;
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
+    box-shadow: var(--e1);
+  }
+  .panel-h {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.05;
+    letter-spacing: 0.012em;
+  }
+  .inset {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-2);
+  }
+  .eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .hairline {
+    border-top: 1px solid var(--line);
+  }
+
+  /* ------------------------------------------------------------ Eingaben */
+  .field-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  /* Fokusring als eigene Ebene: animiert nur transform und opacity */
+  .ctl {
+    position: relative;
+    border-radius: var(--r-2);
+  }
+  .ctl::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: calc(var(--r-2) + 4px);
+    border: 2px solid var(--focus);
+    opacity: 0;
+    transform: scale(0.98);
+    transition:
+      opacity var(--dur-2) var(--ease),
+      transform var(--dur-3) var(--spring);
+    pointer-events: none;
+  }
+  .ctl:focus-within::after,
+  .ctl[data-open='true']::after {
+    opacity: 1;
+    transform: none;
+  }
+  .ctl :focus-visible {
+    outline: none;
+  }
+  .input {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--control);
+    border-radius: var(--r-2);
+    color: var(--ink);
+    font-weight: 500;
+    box-shadow: inset 0 1px 2px rgba(10, 15, 26, 0.04);
+  }
+  .input:hover {
+    border-color: var(--ink-2);
+  }
+  .input::placeholder {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+
+  /* ------------------------------------------------------------ Buttons */
+  .btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: var(--r-2);
+    border: 1px solid transparent;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+  .btn:hover:not(:disabled)::before {
+    opacity: 0.08;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+    transition: transform var(--dur-1) var(--ease);
+  }
+  .btn:disabled {
+    opacity: 0.42;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  /* Lichtreflex, der beim Überfahren einmal über die Fläche zieht */
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.7) 50%, transparent 68%);
+    transform: translateX(-130%);
+  }
+  .btn-primary:hover:not(:disabled)::after {
+    transform: translateX(130%);
+    transition: transform 800ms var(--ease);
+  }
+  .btn-strong {
+    background: var(--strong);
+    color: var(--on-strong);
+    box-shadow: var(--e1);
+  }
+  .btn-ghost {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  .btn-sm {
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 0.875rem;
+    border-radius: var(--r-1);
+  }
+  .icon-btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    border-radius: var(--r-2);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .icon-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+  .icon-btn:hover:not(:disabled)::before {
+    opacity: 0.09;
+  }
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.9);
+    transition: transform var(--dur-1) var(--ease);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+  }
+  /* Inaktiv, aber weiter fokussierbar (aria-disabled): sieht aus wie disabled, der Fokus fällt aber nie ins Leere. */
+  .btn[aria-disabled='true'],
+  .icon-btn[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+  .btn[aria-disabled='true'] {
+    opacity: 0.42;
+  }
+  .icon-btn[aria-disabled='true'] {
+    opacity: 0.35;
+  }
+  .btn[aria-disabled='true']:hover::before,
+  .icon-btn[aria-disabled='true']:hover::before {
+    opacity: 0;
+  }
+  .btn[aria-disabled='true']:active,
+  .icon-btn[aria-disabled='true']:active {
+    transform: none;
+  }
+  .btn-primary[aria-disabled='true']:hover::after {
+    transform: translateX(-130%);
+    transition: none;
+  }
+  .icon-btn-sm {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-1);
+  }
+
+  /* ------------------------------------------------------------ Marken */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .chip-src {
+    background: var(--surface-3);
+    color: var(--ink-2);
+  }
+  .chip-check {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .chip-check::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 60%, transparent);
+  }
+  .chip-changed {
+    background: var(--strong);
+    color: var(--on-strong);
+  }
+  /* "gewertet", Sieger: Grün, das auf der getönten Fläche lesbar bleibt (mind. 4,5:1) */
+  .chip-ok {
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+    color: color-mix(in srgb, var(--ok) 68%, var(--ink));
+  }
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.5rem;
+    padding: 0 6px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  /* ------------------------------------------------------------ Umschalter mit gleitendem Griff */
+  .seg {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 3px;
+    border-radius: var(--r-2);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 2px rgba(10, 15, 26, 0.05);
+  }
+  .seg-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / var(--n));
+    border-radius: calc(var(--r-2) - 3px);
+    background: var(--thumb);
+    border: 1px solid var(--line);
+    box-shadow: var(--e1);
+    transform: translateX(calc(var(--i) * 100%));
+    transition: transform var(--dur-3) var(--spring-soft);
+  }
+  .seg button {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border: 0;
+    background: transparent;
+    border-radius: calc(var(--r-2) - 3px);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  .seg button[aria-pressed='true'],
+  .seg button[aria-checked='true'] {
+    color: var(--ink);
+  }
+  .seg button:hover:not(:disabled) {
+    color: var(--ink);
+  }
+  .seg button:disabled {
+    opacity: 0.4;
+  }
+
+  /* ------------------------------------------------------------ Regler */
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    --p: 50%;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent) var(--p), var(--surface-3) var(--p));
+    box-shadow: inset 0 0 0 1px var(--control);
+  }
+  .range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--control);
+  }
+  .range::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid rgba(10, 15, 26, 0.18);
+    box-shadow:
+      0 1px 2px rgba(10, 15, 26, 0.3),
+      0 6px 14px -4px rgba(10, 15, 26, 0.4),
+      inset 0 -2px 0 rgba(10, 15, 26, 0.06);
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .range::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid rgba(10, 15, 26, 0.18);
+    box-shadow: 0 6px 14px -4px rgba(10, 15, 26, 0.4);
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .range:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+  .range:active::-webkit-slider-thumb {
+    transform: scale(1.22);
+  }
+  .range:hover::-moz-range-thumb {
+    transform: scale(1.1);
+  }
+  .range:active::-moz-range-thumb {
+    transform: scale(1.22);
+  }
+  .range:focus-visible {
+    outline: none;
+  }
+  .range:focus-visible::-webkit-slider-thumb {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .range:focus-visible::-moz-range-thumb {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* ------------------------------------------------------------ Schalter */
+  .switch-track {
+    display: block;
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--control);
+    box-shadow: inset 0 1px 2px rgba(10, 15, 26, 0.12);
+  }
+  .switch-on {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--control);
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+  .switch-thumb {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow:
+      0 1px 2px rgba(10, 15, 26, 0.35),
+      0 4px 10px -3px rgba(10, 15, 26, 0.4);
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .peer:checked ~ .switch-on {
+    opacity: 1;
+  }
+  .peer:checked ~ .switch-thumb {
+    transform: translateX(20px);
+  }
+  .peer:active ~ .switch-thumb {
+    transform: scale(0.9);
+  }
+  .peer:checked:active ~ .switch-thumb {
+    transform: translateX(20px) scale(0.9);
+  }
+  .peer:focus-visible ~ .switch-track {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* ------------------------------------------------------------ Aufklappmenü */
+  .popover {
+    position: absolute;
+    z-index: 45;
+    min-width: 100%;
+    padding: 6px;
+    border-radius: var(--r-3);
+    box-shadow:
+      0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 var(--glass-hi),
+      var(--e3);
+    transform-origin: var(--origin, top) center;
+    animation: pop-in var(--dur-3) var(--spring-soft) both;
+    overscroll-behavior: contain;
+  }
+  .popover[data-closing='true'] {
+    animation: pop-out 130ms var(--ease) both;
+  }
+  .opt {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-1);
+    text-align: left;
+    font-weight: 500;
+    animation: opt-in 300ms var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 16ms);
+  }
+  .opt::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    opacity: 0;
+    transform: scale(0.97);
+    transition:
+      opacity var(--dur-1) var(--ease),
+      transform var(--dur-2) var(--spring);
+  }
+  .opt[data-active='true']::before {
+    opacity: 1;
+    transform: none;
+  }
+  .opt[aria-selected='true'] {
+    font-weight: 600;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    animation: fade-in var(--dur-2) var(--ease) both;
+    overscroll-behavior: contain;
+  }
+
+  /* ------------------------------------------------------------ Karten mit Lichtkegel und leichter Neigung */
+  .spot {
+    position: relative;
+    isolation: isolate;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+    transition: transform 600ms var(--spring-soft);
+  }
+  .spot[data-tracking='true'] {
+    transition: transform 90ms linear;
+  }
+  .spot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease);
+    pointer-events: none;
+  }
+  .spot:hover::before,
+  .spot:focus-visible::before {
+    opacity: 1;
+  }
+  .spot > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ------------------------------------------------------------ Tabellen */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .table th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-align: right;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: 10px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .table th.l,
+  .table td.l {
+    text-align: left;
+  }
+  .table td.wrapcell {
+    white-space: normal;
+    min-width: 9rem;
+  }
+  .scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  /* ------------------------------------------------------------ Ergebnisfelder */
+  .score {
+    width: 3.2rem;
+    min-height: 48px;
+    padding: 4px 2px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--control);
+    border-radius: var(--r-1);
+    box-shadow: inset 0 2px 3px rgba(10, 15, 26, 0.07);
+    font-variant-numeric: tabular-nums;
+  }
+  .score:disabled {
+    opacity: 0.45;
+  }
+  .score-sm {
+    width: 2.6rem;
+    min-height: 44px;
+    font-size: 1.2rem;
+  }
+
+  /* ------------------------------------------------------------ Bewegung */
+  .rise {
+    animation: rise 620ms var(--spring-soft) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  .pop {
+    animation: pop 480ms var(--spring) both;
+  }
+  .shake {
+    animation: shake 360ms var(--ease) both;
+  }
+  /* Ausnahme von "nur transform/opacity": Eine Linie lässt sich nur über stroke-dashoffset zeichnen. */
+  .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 520ms var(--ease) 80ms both;
+  }
+  .scroll-progress {
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+}
+
+/* Inhalte, die erst beim Scrollen ins Bild kommen, gleiten ein. Ohne Unterstützung stehen sie einfach da. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    .scroll-progress {
+      animation: grow-x linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+/* Nur gleiten, nicht ausblenden: Text bleibt auch mitten in der Bewegung voll lesbar. */
+@keyframes reveal {
+  from {
+    transform: translateY(22px) scale(0.985);
+  }
+}
+@keyframes grow-x {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--dir, 1) * -8px)) scale(0.95);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--dir, 1) * -4px)) scale(0.98);
+  }
+}
+@keyframes opt-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-5px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+/* Schrittwechsel: Inhalt gleitet in Leserichtung, Leibchen und Statusmarke wandern mit. */
+::view-transition-old(page) {
+  animation: 170ms var(--ease) both vt-out;
+}
+::view-transition-new(page) {
+  animation: 460ms var(--spring-soft) both vt-in;
+}
+html[data-dir='back']::view-transition-old(page) {
+  animation-name: vt-out-back;
+}
+html[data-dir='back']::view-transition-new(page) {
+  animation-name: vt-in-back;
+}
+::view-transition-group(*) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--spring-soft);
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+@keyframes vt-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes vt-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Planung */
+@layer components {
+  /* Anzeigetafel: bewusst in beiden Farbschemata dunkel mit gelben Ziffern, wie die Tafel in der Halle. */
+  .board {
+    background: linear-gradient(180deg, #0b111e, #060a12);
+    color: #e9edf5;
+    border-radius: var(--r-3);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 18px 40px -18px rgba(3, 6, 11, 0.7);
+  }
+  .board-label {
+    color: #a3afc4;
+  }
+  .board-digit {
+    color: #fcb131;
+    text-shadow: 0 0 22px rgba(252, 177, 49, 0.35);
+  }
+  .board-digit[data-tone='bad'] {
+    color: #ff8094;
+    text-shadow: 0 0 22px rgba(255, 128, 148, 0.35);
+  }
+  .board-cell {
+    box-shadow:
+      -1px 0 0 rgba(255, 255, 255, 0.07),
+      0 -1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* Spielkachel im Zeitstrahl */
+  .tile {
+    border-radius: 10px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+      0 8px 16px -8px rgba(10, 15, 26, 0.55);
+    transition:
+      transform var(--dur-3) var(--spring),
+      opacity var(--dur-2) var(--ease);
+  }
+  .tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(170deg, rgba(255, 255, 255, 0.1), transparent 38%, rgba(0, 0, 0, 0.12));
+    pointer-events: none;
+  }
+  /* Endet nach dem spätesten Spielende: gestrichelter Rahmen, der Fokusring bleibt frei */
+  .tile[data-over='true']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 2.5px dashed var(--bad);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .tile[data-hit='true'] {
+    box-shadow:
+      0 0 0 3px var(--accent),
+      0 10px 20px -8px rgba(10, 15, 26, 0.6);
+  }
+  .tile:hover {
+    transform: translateY(-3px) scale(1.02);
+    z-index: 5;
+  }
+  .tile:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-1);
+  }
+  .row-lift {
+    transition: transform var(--dur-3) var(--spring);
+  }
+  .row-lift:hover {
+    transform: translateX(3px);
+  }
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  details .chev {
+    transition: transform var(--dur-3) var(--spring);
+  }
+  details[open] > summary .chev {
+    transform: rotate(180deg);
+  }
+}
+
+/* Mit dem Finger bedient: kleine Schaltflächen wachsen auf 44 px. */
+@media (pointer: coarse) {
+  .btn-sm {
+    min-height: 44px;
+  }
+  .icon-btn-sm {
+    width: 44px;
+    height: 44px;
+  }
+  .seg button {
+    min-height: 44px;
+  }
+  .score-sm {
+    width: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) {
+  /* kleine Textschaltflächen bekommen eine volle Tippfläche */
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------- Live-Ansicht */
+@layer components {
+  /* Platzhalter, solange der Stand vom Live-Server geladen wird */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-3);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-1) 75%, transparent), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.5s var(--ease) infinite;
+    animation-delay: calc(var(--i, 0) * 140ms);
+  }
+  /* Der Live-Punkt pulst nach jeder Aktualisierung dreimal, nicht dauerhaft */
+  .live-ping {
+    animation: ping 1.6s var(--ease) 3;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes ping {
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .live-ping {
+    animation: none !important;
+  }
+}

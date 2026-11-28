@@ -1,0 +1,164 @@
+/**
+ * Live-Modus: der Turnierstand, der an die Handys geht.
+ *
+ * Übertragen wird nur, was die Handy-Ansicht zum Rechnen braucht (Halle, Turniere, Ergebnisse,
+ * Entscheide, Planoptionen). Zeitplan, Tabellen und Platzierungen rechnet das Handy mit derselben
+ * Engine selbst – so kann die Anzeige nicht von der App der Turnierleitung abweichen.
+ */
+import type { AppState, PlanOptions, RawResult, RuleParams, TournamentCfg, Venue } from '../engine/types';
+import { planTournaments } from '../engine/plan';
+import { DEFAULT_PDF, DEFAULT_PLAN } from '../engine/presets';
+
+export interface LiveState {
+  v: 1;
+  venue: Venue;
+  tournaments: TournamentCfg[];
+  results: Record<string, RawResult>;
+  manual: Record<string, Record<number, number>>;
+  plan: PlanOptions;
+}
+
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Zustand der Turnierleitung -> Live-Stand. Der Ausrichter bleibt auf dem Gerät. */
+export function toLiveState(s: AppState): LiveState {
+  const plans = planTournaments(s);
+  const matchIds = new Set<string>();
+  plans.forEach((tp) => tp.structure.matches.forEach((m) => matchIds.add(m.id)));
+
+  const results: Record<string, RawResult> = {};
+  Object.keys(s.results).forEach((id) => {
+    if (!matchIds.has(id)) return;
+    const raw = s.results[id];
+    if (!Array.isArray(raw) || !raw.some((v) => v !== null && v !== undefined)) return;
+    results[id] = raw.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+  });
+
+  const manual: Record<string, Record<number, number>> = {};
+  s.tournaments.forEach((t) => {
+    const m = s.manual[t.id];
+    if (!m) return;
+    const kept: Record<number, number> = {};
+    Object.keys(m).forEach((k) => {
+      const team = Number(k);
+      const rank = m[team];
+      if (Number.isInteger(team) && team >= 0 && team < t.teams.length && typeof rank === 'number' && Number.isFinite(rank)) kept[team] = rank;
+    });
+    if (Object.keys(kept).length) manual[t.id] = kept;
+  });
+
+  return {
+    v: 1,
+    venue: { ...clone(s.venue), organizer: '' },
+    tournaments: clone(s.tournaments),
+    results,
+    manual,
+    plan: { ...s.plan },
+  };
+}
+
+/** Live-Stand -> vollständiger Zustand, mit dem die Engine rechnen kann. */
+export function fromLiveState(l: LiveState): AppState {
+  return {
+    v: 1,
+    step: 0,
+    venue: { ...clone(l.venue), organizer: '' },
+    tournaments: clone(l.tournaments),
+    results: clone(l.results),
+    manual: clone(l.manual),
+    plan: { ...DEFAULT_PLAN, ...l.plan },
+    pdf: { ...DEFAULT_PDF },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Prüfung fremder Daten                                               */
+/* ------------------------------------------------------------------ */
+
+const MAX_TEXT = 80;
+const SPORTS = ['badminton', 'basketball', 'handball', 'zweifelderball', 'fussball', 'volleyball'];
+const GENDERS = ['m', 'w', 'mixed'];
+const FORMATS = ['auto', 'rr', 'rr2', 'groups_sf', 'groups_cross'];
+const TIEBREAKERS = ['pts', 'fewer', 'wins', 'h2hPts', 'h2hDiff0', 'h2hFor0', 'diff0', 'diff1', 'diff2', 'for0', 'for1', 'for2', 'quot0', 'quot1', 'bbConc', 'manual'];
+const RULE_NUMBERS: (keyof RuleParams)[] = ['periods', 'periodMin', 'koPeriodMin', 'breakMin', 'estMatchMin', 'estKoMatchMin', 'changeoverMin', 'minRestMin', 'setsToWin', 'setPoints', 'decidingSetPoints', 'ptsWin', 'ptsDraw', 'ptsLoss', 'courtSpan'];
+const VENUE_NUMBERS: (keyof Venue)[] = ['setupMin', 'openingMin', 'ceremonyMin', 'teardownMin', 'bufferMin', 'reserveMin'];
+const TIME = /^\d{1,2}:\d{2}$/;
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isText = (x: unknown, max = MAX_TEXT): x is string => typeof x === 'string' && x.length <= max;
+/** Endliche Zahl im Bereich 0..max. */
+const isNum = (x: unknown, max = 999): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max;
+const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
+
+function isVenue(v: unknown): v is Venue {
+  if (!isObj(v)) return false;
+  if (!isText(v.title) || !isText(v.date) || !isText(v.hall) || !isText(v.organizer)) return false;
+  if (!isInt(v.courts, 1, 8)) return false;
+  if (!Array.isArray(v.courtNames) || v.courtNames.length > 8 || !v.courtNames.every((n) => isText(n))) return false;
+  if (!isText(v.start, 5) || !TIME.test(v.start) || !isText(v.end, 5) || !TIME.test(v.end)) return false;
+  return VENUE_NUMBERS.every((k) => isNum(v[k]));
+}
+
+function isOverrides(o: unknown): boolean {
+  if (!isObj(o)) return false;
+  return Object.keys(o).every((k) => {
+    const val = o[k];
+    if (k === 'allowDraw') return typeof val === 'boolean';
+    if (k === 'tiebreakers') return Array.isArray(val) && val.length >= 1 && val.length <= 16 && val.every((t) => typeof t === 'string' && TIEBREAKERS.includes(t));
+    return (RULE_NUMBERS as string[]).includes(k) && isNum(val);
+  });
+}
+
+function isTournament(t: unknown): t is TournamentCfg {
+  if (!isObj(t)) return false;
+  if (typeof t.id !== 'string' || !ID.test(t.id)) return false;
+  if (typeof t.sport !== 'string' || !SPORTS.includes(t.sport)) return false;
+  if (!isText(t.classId)) return false;
+  if (typeof t.gender !== 'string' || !GENDERS.includes(t.gender)) return false;
+  if (!Array.isArray(t.teams) || t.teams.length > 12 || !t.teams.every((n) => isText(n))) return false;
+  if (typeof t.format !== 'string' || !FORMATS.includes(t.format)) return false;
+  if (typeof t.place3 !== 'boolean' || typeof t.placement !== 'boolean') return false;
+  if (!isOverrides(t.overrides)) return false;
+  if (t.courts !== null && !(Array.isArray(t.courts) && t.courts.length <= 8 && t.courts.every((c) => isInt(c, 0, 7)))) return false;
+  if (t.notBefore !== null && !(isText(t.notBefore, 5) && TIME.test(t.notBefore))) return false;
+  return true;
+}
+
+function isResults(r: unknown): r is Record<string, RawResult> {
+  if (!isObj(r)) return false;
+  const keys = Object.keys(r);
+  if (keys.length > 400) return false;
+  return keys.every((k) => {
+    const raw = r[k];
+    return k.length <= 120 && Array.isArray(raw) && raw.length <= 12 && raw.every((v) => v === null || isInt(v, 0, 999));
+  });
+}
+
+function isManual(m: unknown): m is Record<string, Record<number, number>> {
+  if (!isObj(m)) return false;
+  const keys = Object.keys(m);
+  if (keys.length > 4) return false;
+  return keys.every((tId) => {
+    const forT = m[tId];
+    if (!ID.test(tId) || !isObj(forT)) return false;
+    const teams = Object.keys(forT);
+    return teams.length <= 12 && teams.every((k) => /^\d{1,2}$/.test(k) && isInt(forT[k], 0, 999));
+  });
+}
+
+function isPlan(p: unknown): p is PlanOptions {
+  if (!isObj(p)) return false;
+  if (p.mode !== 'parallel' && p.mode !== 'staggered') return false;
+  return isInt(p.seed, 0, 4294967295) && isNum(p.lookahead) && isNum(p.wRound) && isNum(p.wWait) && isNum(p.wBalance);
+}
+
+/** Prüft Daten, die von außen kommen, bevor die Engine damit rechnet. */
+export function isLiveState(x: unknown): x is LiveState {
+  if (!isObj(x) || x.v !== 1) return false;
+  if (!isVenue(x.venue)) return false;
+  if (!Array.isArray(x.tournaments) || x.tournaments.length > 4 || !x.tournaments.every(isTournament)) return false;
+  const ids = x.tournaments.map((t) => t.id);
+  if (new Set(ids).size !== ids.length) return false;
+  return isResults(x.results) && isManual(x.manual) && isPlan(x.plan);
+}
