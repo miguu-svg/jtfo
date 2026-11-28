@@ -22,35 +22,38 @@ Anzeigetafel steht. Die Felder sind leer, weil das Ergebnis erst im Turnier ents
 | `logo-stacked.svg`, `logo-stacked-dark.svg` | hohe Formate: Aushang, Kabinenschild, Titelseite |
 | `logo-mark.svg`, `logo-mark-dark.svg` | Bildmarke allein: App-Symbol, Profilbild, enge Stellen |
 | `logo-mono.svg` | einfarbig schwarz: Stempel, Fax, Schwarzweißdruck |
-| `favicon.svg` | Browser-Tab; kräftigere Punkte, wechselt im dunklen Schema auf die türkise Kachel |
+| `favicon.svg` | Browser-Tab; kräftigere Punkte, wechselt im dunklen Schema auf die Kachel in Anstoß |
 
 Alle Dateien sind reine Vektoren; die Schrift ist in Pfade umgewandelt (Big Shoulders Display 800 für
 den Namen, Geist 600 für die Zusatzzeile).
 
 ## Farben
 
-Eine Hauptfarbe, die in keiner Verbands- oder Wettbewerbsreihe vorkommt: Türkis, wie es als
-Hallenboden und als Leuchtanzeige vertraut ist.
+Hauptakzent ist ein warmes Gelb-Orange, „Anstoß": die Farbe von Anzeigetafel und Flutlicht. Es ist
+ein eigener Ton, wärmer als das olympische `#FCB131`, und tritt nie in einer fünfteiligen Farbreihe
+auf. Türkis ist die Zweitfarbe und steht für alles, was gerade live ist.
 
 | Name | Wert | Einsatz | Kontrast |
 | --- | --- | --- | --- |
+| Anstoß | `#FFB224` | Doppelpunkt, Hauptaktion, Flächen mit Text in Nacht; im Dunklen auch als Text | Nacht darauf 10,3:1 |
+| Anstoß tief | `#8F5200` | Text und Linien in Anstoß auf hellem Grund | auf Weiß 6,2:1 |
+| Türkis tief | `#00756A` | „läuft", Live, auf hell | auf Weiß 5,6:1 |
+| Türkis hell | `#22DDBE` | „läuft", Live, auf dunkel | auf Tiefnacht 11,4:1 |
 | Nacht | `#0B1320` | Kachel, Text, dunkle Flächen | auf Weiß 18,6:1 |
 | Tiefnacht | `#060B14` | Seitengrund im dunklen Design | Kreide darauf 17,8:1 |
-| Türkis hell | `#22DDBE` | Doppelpunkt, Akzent auf dunkel, Flächen mit Text in Nacht | auf Nacht 10,8:1 |
-| Türkis tief | `#00756A` | Akzent auf hell: Schaltflächen mit weißer Schrift, Links | auf Weiß 5,6:1 |
 | Papier / Kreide | `#FFFFFF` / `#F1F4F6` | Anzeigefelder, helle Flächen, Seitengrund | |
 | Schiefer | `#46536B` | Zusatzzeile, Nebentext auf hell | auf Weiß 7,8:1 |
 | Nebel | `#A8B5C7` | Zusatzzeile, Nebentext auf dunkel | auf Tiefnacht 9,5:1 |
-| Flieder | `#6D4FE0` / hell `#B8ABFF` | Zweitfarbe: Hinweise „bitte prüfen", Finalrunde, Auszeichnungen | 5,5:1 / 9,7:1 |
+| Konflikt | `#C4313F` / `#FF8B93` | Konflikt, Fehler; immer mit Wort oder Zeichen | 5,4:1 / 8,8:1 |
 
-Zustände: „läuft" Türkis mit Punkt, „gewertet" Schiefer mit Haken, „Konflikt" `#C4313F`
-(hell, 5,4:1) bzw. `#FF8B93` (dunkel, 8,8:1), immer mit Wort oder Zeichen.
+Zustände: „läuft" Türkis mit Punkt, „gewertet" Schiefer bzw. Nebel mit Haken, „Konflikt" Rot mit
+Ausrufezeichen.
 
-Kennfarben für bis zu vier Turniere (nur zum Unterscheiden, nie im Logo; weiße Schrift darauf):
-Orange `#C2410C` (5,2:1), Beere `#B4236B` (6,2:1), Ozean `#1D5FBF` (6,1:1), Graphit `#4B5563` (7,6:1).
-Im dunklen Design: `#FF9A5C`, `#FF7EB6`, `#7FB2FF`, `#C5CEDB`.
+Kennfarben für bis zu vier Turniere (nur zum Unterscheiden, nie im Logo; jedes Turnier trägt zusätzlich
+seine Nummer): Ozean `#1D5FBF` / `#7FB2FF`, Beere `#B4236B` / `#FF7EB6`, Türkis `#0F766E` / `#3FE0C5`,
+Graphit `#4B5563` / `#C5CEDB` (hell / dunkel).
 
-Türkis hell trägt keinen Text auf Weiß (1,7:1); dafür gilt Türkis tief.
+Anstoß trägt nie Text auf Weiß (1,8:1); dafür gilt Anstoß tief. Auf Anstoß steht immer Nacht.
 
 ## Schutzzone und Mindestgröße
 
@@ -61,8 +64,8 @@ Türkis hell trägt keinen Text auf Weiß (1,7:1); dafür gilt Türkis tief.
 
 ## Richtig
 
-- Auf dunklem Grund die `-dark`-Fassung nehmen (türkise Kachel), sonst verschwindet die Kachel.
-- Auf Türkis und auf Fotos die Standardfassung mit dunkler Kachel.
+- Auf dunklem Grund die `-dark`-Fassung nehmen (Kachel in Anstoß), sonst verschwindet die Kachel.
+- Auf Anstoß und auf Fotos die Standardfassung mit dunkler Kachel.
 - Einfarbig nur schwarz oder weiß.
 
 ## Falsch
