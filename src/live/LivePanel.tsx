@@ -11,7 +11,8 @@ import { saveFile } from '../ui/download';
 import { buildQrPoster, qrPosterFileName } from '../pdf/qrPoster';
 import { Qr } from './Qr';
 import { LiveBoard } from './LiveView';
-import { checkLive, endLive, liveLink, sendLive, setPublicBase, startLive, useLive } from './liveStore';
+import { checkLive, endLive, liveLink, pollInbox, sendLive, setPublicBase, startLive, useLive } from './liveStore';
+import { applyInbox } from './inbox';
 
 const stamp = (ms: number) => {
   const d = new Date(ms);
@@ -20,7 +21,7 @@ const stamp = (ms: number) => {
 
 /** Überträgt jede Änderung, solange eine Übertragung läuft. Einmal in der App eingehängt. */
 export function LiveSync() {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const live = useLive();
   const code = live.session?.code;
   const first = useRef(true);
@@ -40,7 +41,19 @@ export function LiveSync() {
     const id = window.setTimeout(() => sendLive(state), 1500);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan]);
+  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running]);
+
+  // Rückkanal: Spielstände von Helfern und Stimmen alle fünf Sekunden abholen
+  useEffect(() => {
+    if (!code) return;
+    const tick = () => {
+      if (document.visibilityState === 'hidden' && !navigator.onLine) return;
+      void pollInbox((items) => dispatch({ type: 'sync', fn: (s) => applyInbox(s, items) }));
+    };
+    tick();
+    const id = window.setInterval(tick, 5000);
+    return () => window.clearInterval(id);
+  }, [code, dispatch]);
 
   // Lebenszeichen: Auch ohne Änderung geht der Stand regelmäßig raus. Verliert ein Online-Speicher
   // den Eintrag, ist er so nach spätestens zwei Minuten wieder da.

@@ -1,13 +1,56 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { LiveApp } from './live/LiveView';
-import { liveCodeFromLocation } from './live/sync';
+import { ScreenApp } from './live/ScreenView';
+import { HelperApp } from './live/HelperView';
+import { VoteApp } from './live/VoteView';
+import { Landing } from './ui/Landing';
+import { routeFromLocation } from './live/sync';
 import './styles.css';
 
 document.documentElement.lang = 'de';
 
-// Mit ?live=CODE geöffnet (QR-Code gescannt): nur die Handy-Ansicht mit dem aktuellen Stand.
-const liveCode = liveCodeFromLocation();
+const PLANNER = '#planer';
+const START = '#start';
 
-createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{liveCode ? <LiveApp code={liveCode} /> : <App />}</StrictMode>);
+/** Hat dieses Gerät den Planer schon benutzt? Dann führt die Adresse ohne Zusatz direkt hinein. */
+function knowsPlanner(): boolean {
+  try {
+    return window.localStorage.getItem('jtfo-turnierplaner:v1') !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Startseite oder Planer: #start und #planer wählen ausdrücklich, sonst entscheidet, ob das Gerät den Planer kennt. */
+function Site() {
+  const pick = () => (window.location.hash === PLANNER ? 'app' : window.location.hash === START ? 'start' : knowsPlanner() ? 'app' : 'start');
+  const [view, setView] = useState<'app' | 'start'>(pick);
+  useEffect(() => {
+    const onHash = () => setView(pick());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  if (view === 'app') return <App />;
+  return (
+    <Landing
+      onOpen={() => {
+        window.location.hash = PLANNER;
+        window.scrollTo({ top: 0 });
+      }}
+    />
+  );
+}
+
+// Sonderansichten kommen über die Adresse: ?live= (Handy), ?screen= (Vollbild), ?helfer= (Eingabe am Feld), ?vote= (Abstimmung)
+const route = routeFromLocation();
+let page: ReactNode;
+if (!route) page = <Site />;
+else if (route.kind === 'live') page = <LiveApp code={route.code} />;
+else if (route.kind === 'screen') page = <ScreenApp code={route.code} />;
+else if (route.kind === 'screen-local') page = <ScreenApp code={null} />;
+else if (route.kind === 'helper') page = <HelperApp code={route.code} />;
+else page = <VoteApp code={route.code} match={route.match} />;
+
+createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{page}</StrictMode>);

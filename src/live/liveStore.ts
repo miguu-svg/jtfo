@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState } from '../engine/types';
 import { toLiveState } from './snapshot';
-import { appBase, liveInfo, loadSession, newSession, pushLive, saveSession, stopLive, viewerUrl, type LiveSession } from './sync';
+import { appBase, helperUrl, liveInfo, loadSession, newPin, newSession, pullInbox, pushLive, saveSession, screenUrl, stopLive, viewerUrl, voteUrl, type InboxItem, type LiveSession } from './sync';
 
 export interface LiveStatus {
   /** null = noch nicht geprüft */
@@ -63,6 +63,51 @@ export function liveLink(): string {
   return status.session ? viewerUrl({ base: status.publicBase || status.session.base, code: status.session.code }) : '';
 }
 
+/** Ziel für Links und QR-Codes: Code der Übertragung unter der Adresse, die Handys erreichen. */
+const target = () => (status.session ? { base: status.publicBase || status.session.base, code: status.session.code } : null);
+export const liveScreenLink = (): string => {
+  const t = target();
+  return t ? screenUrl(t) : '';
+};
+export const liveHelperLink = (): string => {
+  const t = target();
+  return t ? helperUrl(t) : '';
+};
+/** Adresse der Abstimmung, mit Spielnummer für die Schiedsrichterkarte; '' ohne laufende Übertragung. */
+export const liveVoteLink = (matchNr?: number): string => {
+  const t = target();
+  return t ? voteUrl(t, matchNr) : '';
+};
+
+/** Neue Helfer-PIN: Die alte gilt ab der nächsten Übertragung nicht mehr. */
+export function renewPin(app: AppState): void {
+  if (!status.session) return;
+  const session = { ...status.session, pin: newPin() };
+  saveSession(session);
+  set({ session });
+  void sendLive(app);
+}
+
+let polling = false;
+/** Holt Spielstände von Helfern und Stimmen ab; apply übernimmt sie in den Stand. */
+export async function pollInbox(apply: (items: InboxItem[]) => void): Promise<void> {
+  const session = status.session;
+  if (!session || polling) return;
+  polling = true;
+  try {
+    const res = await pullInbox(session);
+    if (!res.ok || status.session?.code !== session.code) return;
+    if (res.items.length) apply(res.items);
+    if (res.seq !== session.seen) {
+      const next = { ...status.session, seen: res.seq };
+      saveSession(next);
+      set({ session: next });
+    }
+  } finally {
+    polling = false;
+  }
+}
+
 let retryTimer = 0;
 
 /** Sendet den aktuellen Stand. Scheitert es (Funkloch, Drosselung), folgt nach sechs Sekunden ein weiterer Versuch. */
@@ -72,7 +117,7 @@ export async function sendLive(app: AppState): Promise<void> {
   window.clearTimeout(retryTimer);
   set({ phase: 'sending' });
   const res = await pushLive(session, toLiveState(app));
-  if (status.session !== session) return; // inzwischen beendet
+  if (status.session?.code !== session.code) return; // inzwischen beendet
   if (res.ok) set({ phase: 'ok', lastPush: res.updatedAt, rev: res.rev, error: null });
   else {
     set({ phase: 'error', error: res.error });

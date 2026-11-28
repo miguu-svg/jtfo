@@ -29,7 +29,7 @@ export default {
     const method = request.method.toUpperCase();
     if (Number(request.headers.get('content-length') || 0) > api.maxBytes) return send(api.tooLarge(), false);
     let body = '';
-    if (method === 'PUT') {
+    if (method === 'PUT' || method === 'POST') {
       body = await request.text();
       if (Buffer.byteLength(body, 'utf8') > api.maxBytes) return send(api.tooLarge(), false);
     }

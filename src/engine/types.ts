@@ -200,6 +200,22 @@ export interface PdfOptions {
 /** Rohergebnis als flache Zahlenliste; Bedeutung je ScoringType siehe core/standings-core.js. */
 export type RawResult = (number | null)[];
 
+/** Eine Stimme für die beste Spielerin / den besten Spieler oder den besten Torwart. */
+export interface Vote {
+  /** Kennung vom abstimmenden Gerät: Eine neue Stimme mit derselben Kennung ersetzt die alte. */
+  id: string;
+  /** Turnier */
+  tId: string;
+  cat: 'player' | 'keeper';
+  /** Teamindex im Turnier */
+  team: number;
+  /** Rückennummer 0 bis 99 */
+  no: number;
+  /** Spielnummer, wenn über eine Schiedsrichterkarte abgestimmt wurde */
+  matchNr?: number;
+  at: number;
+}
+
 export interface AppState {
   v: 1;
   step: number;
@@ -211,6 +227,10 @@ export interface AppState {
   manual: Record<string, Record<number, number>>;
   plan: PlanOptions;
   pdf: PdfOptions;
+  /** matchId -> Zwischenstand eines laufenden Spiels (zählt noch nicht für Tabellen) */
+  running?: Record<string, RawResult>;
+  /** Stimmen aus der Abstimmung per QR-Code */
+  votes?: Vote[];
 }
 
 /* ------------------------------------------------------------------ */

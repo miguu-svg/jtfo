@@ -29,6 +29,10 @@ export type Action =
   | { type: 'result'; matchId: string; index: number; value: number | null }
   | { type: 'results'; results: Record<string, RawResult> }
   | { type: 'clearResults' }
+  | { type: 'running'; matchId: string; raw: RawResult | null }
+  | { type: 'clearVotes' }
+  /** Änderungen von außen (Helfer, Abstimmung): kein Rückgängig-Schritt */
+  | { type: 'sync'; fn: (s: AppState) => AppState }
   | { type: 'manual'; tId: string; team: number; value: number | null }
   | { type: 'plan'; patch: Partial<PlanOptions> }
   | { type: 'pdf'; patch: Partial<PdfOptions> }
@@ -100,6 +104,10 @@ function labelOf(a: Action): string {
       return 'Ergebnisse eingetragen';
     case 'clearResults':
       return 'Ergebnisse gelöscht';
+    case 'running':
+      return 'Zwischenstand';
+    case 'clearVotes':
+      return 'Stimmen gelöscht';
     case 'manual':
       return 'Entscheid';
     case 'plan':
@@ -164,6 +172,19 @@ function dropResults(results: Record<string, RawResult>, tId: string): Record<st
   return out;
 }
 
+function dropKeys<T>(map: Record<string, T> | undefined, tId: string): Record<string, T> | undefined {
+  if (!map) return map;
+  const out: Record<string, T> = {};
+  Object.keys(map).forEach((k) => {
+    if (!k.startsWith(`${tId}:`)) out[k] = map[k];
+  });
+  return out;
+}
+/** Zwischenstände und Stimmen eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
+function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes'> {
+  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId) };
+}
+
 function reduce(s: AppState, a: Action): AppState {
   switch (a.type) {
     case 'load':
@@ -197,11 +218,12 @@ function reduce(s: AppState, a: Action): AppState {
     case 'removeTournament': {
       const manual = { ...s.manual };
       delete manual[a.id];
-      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual };
+      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual, ...dropExtras(s, a.id) };
     }
     case 'tournament': {
       let results = s.results;
       let manual = s.manual;
+      let extras: Pick<AppState, 'running' | 'votes'> = { running: s.running, votes: s.votes };
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
@@ -218,6 +240,7 @@ function reduce(s: AppState, a: Action): AppState {
           results = dropResults(results, t.id);
           manual = { ...manual };
           delete manual[t.id];
+          extras = dropExtras(s, t.id);
         }
         if (a.patch.classId !== undefined) {
           const cls = SPORTS[next.sport].classes.find((c) => c.id === next.classId);
@@ -225,7 +248,7 @@ function reduce(s: AppState, a: Action): AppState {
         }
         return next;
       });
-      return { ...s, tournaments, results, manual };
+      return { ...s, tournaments, results, manual, ...extras };
     }
     case 'teamCount': {
       const n = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, a.n));
@@ -248,12 +271,28 @@ function reduce(s: AppState, a: Action): AppState {
       const raw = (s.results[a.matchId] ?? []).slice();
       while (raw.length <= a.index) raw.push(null);
       raw[a.index] = a.value;
-      return { ...s, results: { ...s.results, [a.matchId]: raw } };
+      // Ein eingetragenes Ergebnis löst den Zwischenstand dieses Spiels ab.
+      let running = s.running;
+      if (running && a.matchId in running) {
+        running = { ...running };
+        delete running[a.matchId];
+      }
+      return { ...s, results: { ...s.results, [a.matchId]: raw }, running };
     }
     case 'results':
-      return { ...s, results: a.results };
+      return { ...s, results: a.results, running: {} };
     case 'clearResults':
-      return { ...s, results: {}, manual: {} };
+      return { ...s, results: {}, manual: {}, running: {} };
+    case 'running': {
+      const running = { ...(s.running ?? {}) };
+      if (a.raw === null) delete running[a.matchId];
+      else running[a.matchId] = a.raw;
+      return { ...s, running };
+    }
+    case 'clearVotes':
+      return { ...s, votes: [] };
+    case 'sync':
+      return a.fn(s);
     case 'manual': {
       const forT = { ...(s.manual[a.tId] ?? {}) };
       if (a.value === null) delete forT[a.team];
@@ -296,7 +335,8 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
   // Ändert sich inhaltlich nichts (derselbe Wert noch einmal gewählt), entsteht auch kein Rückgängig-Schritt.
   if (next === st.present || sameState(next, st.present)) return st;
   // Der Schrittwechsel ist Navigation, keine Änderung am Turnier.
-  if (a.type === 'step') return { ...st, present: next };
+  // Auch Änderungen von außen (Helfer, Abstimmung) bilden keinen Rückgängig-Schritt.
+  if (a.type === 'step' || a.type === 'sync') return { ...st, present: next };
   const key = coalesceKey(a, st.present);
   if (key !== null && key === st.lastKey && at - st.lastAt < COALESCE_MS && st.past.length) {
     return { ...st, present: next, future: [], lastAt: at };
@@ -311,7 +351,7 @@ function load(): AppState {
     if (raw) {
       const s = JSON.parse(raw) as AppState;
       if (s && s.v === 1 && s.venue && Array.isArray(s.tournaments) && s.tournaments.length > 0) {
-        return { ...s, plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {} };
+        return { ...s, plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [] };
       }
     }
   } catch {
@@ -341,7 +381,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const state = st.present;
   const dispatch = useCallback<Dispatch<Action>>((action) => {
     // Eine neue Änderung löst ältere Meldungen mit "Rückgängig" ab: Der Knopf soll nie etwas anderes zurücknehmen als angekündigt.
-    if (action.type !== 'step' && action.type !== 'undo' && action.type !== 'redo') markDataChange();
+    if (action.type !== 'step' && action.type !== 'sync' && action.type !== 'undo' && action.type !== 'redo') markDataChange();
     rawDispatch({ action, at: Date.now() });
   }, []);
 
