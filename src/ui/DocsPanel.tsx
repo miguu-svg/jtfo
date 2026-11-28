@@ -4,12 +4,10 @@
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
-import { Bib, Icon, Panel, Segmented, Select } from './kit';
-import { notify } from './uiState';
+import { Icon, Panel, Segmented, Select } from './kit';
 import { saveFile } from './download';
 import { buildDoc, docFileName, type DocKind } from '../pdf/docs';
 import { logoKey, removeLogo, setLogoFromFile, useLogos, useOrgLogo } from './logos';
-import { hasKeeper, tallyVotes } from '../live/inbox';
 import { liveLink, liveReportLink, useLive } from '../live/liveStore';
 import { teamName } from '../engine/plan';
 
@@ -138,7 +136,7 @@ export function DocsPanel() {
     try {
       const bytes = await buildDoc(
         kind,
-        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [] },
+        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [], awards: state.awards ?? {}, fairness: state.fairness },
         { orientation, tId, logos, orgLogo: orgLogo || undefined, reportUrl: liveOn ? (matchId: string, nr: number) => liveReportLink(matchId, nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
       );
       const name = docFileName(kind, state.venue);
@@ -213,75 +211,6 @@ export function DocsPanel() {
           <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Klemmbrett, Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
         )}
       </p>
-    </Panel>
-  );
-}
-
-/** Auszählung der Abstimmung: erscheint, sobald Stimmen eingegangen sind. */
-export function VotesPanel() {
-  const { state, dispatch, plans } = useStore();
-  const votes = state.votes ?? [];
-  if (!votes.length) return null;
-  return (
-    <Panel
-      reveal
-      title="Abstimmung"
-      action={
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={() => {
-            dispatch({ type: 'clearVotes' });
-            notify('Alle Stimmen gelöscht.');
-          }}
-        >
-          Stimmen löschen
-        </button>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-2">
-        {votes.length} {votes.length === 1 ? 'Stimme' : 'Stimmen'} über den QR-Code der Schiedsrichterkarten. Die Auszählung steht auch im Abschlussprotokoll.
-      </p>
-      <div className="flex flex-col gap-5">
-        {plans.map((tp) => {
-          const cats: { cat: 'player' | 'keeper'; title: string }[] = [{ cat: 'player', title: 'Beste Spielerin / bester Spieler' }];
-          if (hasKeeper(tp.cfg.sport)) cats.push({ cat: 'keeper', title: 'Beste Torhüterin / bester Torwart' });
-          const lists = cats.map((c) => ({ ...c, list: tallyVotes(votes, tp.cfg.id, c.cat).slice(0, 3) }));
-          if (lists.every((l) => !l.list.length)) return null;
-          return (
-            <section key={tp.cfg.id} aria-label={tp.label}>
-              <h4 className="mb-2 flex items-center gap-2 font-semibold">
-                <Bib index={tp.index} size={24} label={tp.label} />
-                {tp.label}
-              </h4>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {lists.map((l) => (
-                  <div key={l.cat} className="inset p-3">
-                    <p className="text-sm font-semibold text-ink-2">{l.title}</p>
-                    {l.list.length ? (
-                      <ol className="mt-1.5 flex flex-col gap-1">
-                        {l.list.map((v, i) => (
-                          <li key={`${v.team}-${v.no}`} className="flex items-baseline gap-2">
-                            <span className="display num w-10 shrink-0 text-[1.35rem]" style={{ color: i === 0 ? 'var(--accent-ink)' : 'var(--ink-2)' }}>
-                              {v.no}
-                            </span>
-                            <span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-semibold' : ''}`}>{teamName(tp, v.team)}</span>
-                            <span className="num shrink-0 text-sm text-ink-2">
-                              {v.count} {v.count === 1 ? 'Stimme' : 'Stimmen'}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="mt-1.5 text-sm text-ink-3">Noch keine Stimme.</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
     </Panel>
   );
 }

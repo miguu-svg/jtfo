@@ -109,10 +109,11 @@ async function pdfText(bytes: Uint8Array): Promise<string> {
   return out.join('\n');
 }
 
-async function report(state: AppState, opts: { votes?: Vote[]; awards?: AppState['awards'] } = {}): Promise<string> {
+async function report(state: AppState, opts: { votes?: Vote[]; awards?: AppState['awards']; fairness?: AppState['fairness']; results?: AppState['results'] } = {}): Promise<string> {
   const plans = planTournaments(state);
   const schedule = buildSchedule(state.venue, plans, state.plan);
-  const bytes = await buildDoc('report', { venue: state.venue, plans, schedule, results: {}, manual: {}, votes: opts.votes ?? [], awards: opts.awards ?? {} });
+  const input = { venue: state.venue, plans, schedule, results: opts.results ?? {}, manual: {}, votes: opts.votes ?? [], awards: opts.awards ?? {}, fairness: opts.fairness };
+  const bytes = await buildDoc('report', input);
   return pdfText(bytes);
 }
 
@@ -151,5 +152,37 @@ describe('Auszeichnungen im Abschlussprotokoll', () => {
     const volley = await report(preset('volley4'));
     expect(volley).toContain('Beste Spielerin / bester Spieler');
     expect(volley).not.toContain('Torwart');
+  });
+});
+
+describe('Fair-Play-Wertung im Abschlussprotokoll', () => {
+  const s = preset('verein8');
+  const tp = planTournaments(s)[0];
+  // Gruppenspiele mit fester Paarung
+  const group = tp.structure.matches.filter((m) => m.phase !== 'ko');
+  const name = (i: number) => s.tournaments[0].teams[i];
+
+  it('lässt ohne Noten eine Schreiblinie für die fairste Mannschaft', async () => {
+    const text = await report(s);
+    expect(text).toContain('Fair-Play-Wertung');
+    expect(text).toContain('Fairste Mannschaft');
+    expect(text).not.toContain('vorläufig');
+  });
+
+  it('nennt die fairste Mannschaft mit Durchschnitt und kennzeichnet unvollständige Bewertung als vorläufig', async () => {
+    const m = group[0];
+    const fairness = { [m.id]: [1, 3] };
+    const text = await report(s, { fairness });
+    expect(text).toContain(name(m.a as number));
+    expect(text).toContain('Ø 1,0 aus 1 Spiel');
+    expect(text).toContain('vorläufig');
+  });
+
+  it('zeigt bei gleichem Durchschnitt alle Erstplatzierten', async () => {
+    const m = group[0];
+    const text = await report(s, { fairness: { [m.id]: [2, 2] } });
+    expect(text).toContain(name(m.a as number));
+    expect(text).toContain(name(m.b as number));
+    expect(text).toContain('Gleicher Durchschnitt: Die Turnierleitung entscheidet.');
   });
 });

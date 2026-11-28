@@ -3,15 +3,16 @@
  * besondere Vorkommnisse und Unterschriften. Was noch nicht feststeht, bleibt offen.
  */
 import { hasKeeper, tallyVotes } from '../../live/inbox';
-import { resultText } from '../../engine/plan';
+import { pairing, resultState, resultText } from '../../engine/plan';
+import { fairTableFor, fairest, fmtAvg } from '../../engine/fairness';
 import { fmtDate, fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
-import type { Award, Vote } from '../../engine/types';
+import type { AppState, Award, Vote } from '../../engine/types';
 import type { TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
 import { drawLogo, footOf, programOf, mark, runTitle, sideNames, toursFor } from './common';
-import type { Doc } from './common';
+import type { Doc, DocInput } from './common';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -213,6 +214,62 @@ function awardLine(sh: Sheet, title: string, votes: Vote[] | undefined, tm: Tour
   sh.y -= 4;
 }
 
+/** Fairness-Noten kommen (noch) ohne eigenes Feld in DocInput an. */
+const fairnessOf = (doc: Doc): AppState['fairness'] => (doc.input as DocInput & { fairness?: AppState['fairness'] }).fairness;
+
+/** Fair-Play-Wertung: fairste Mannschaft und Tabelle der bewerteten Mannschaften; ohne Noten eine Schreiblinie. */
+function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
+  const fairness = fairnessOf(doc);
+  const rows = fairTableFor(tm.tp, fairness, tm.res);
+  const rated = rows.filter((r) => r.avg !== null);
+  // vorläufig, solange nicht alle Spiele gewertet sind oder gewertete Spiele ohne beide Noten bleiben
+  const played = tm.tp.structure.matches.filter((m) => resultState(tm.tp, m, doc.input.results[m.id]) === 'valid');
+  const noted = played.filter((m) => {
+    const n = fairness?.[m.id];
+    const p = pairing(tm.tp, m, tm.res);
+    return !!n && p.ai >= 0 && p.bi >= 0 && typeof n[0] === 'number' && typeof n[1] === 'number';
+  });
+  const provisional = rated.length > 0 && (played.length < tm.res.total || noted.length < played.length);
+
+  sh.ensure(40);
+  sh.subheading('Fair-Play-Wertung', 30, rated.length ? `Noten 1 (sehr fair) bis 5 (unfair), Durchschnitt je Mannschaft${provisional ? ' – vorläufig, noch nicht alle Spiele bewertet' : ''}` : undefined);
+  const x = sh.left + 170;
+  sh.text('Fairste Mannschaft', sh.left, sh.y - 9, { size: 8.5, bold: true });
+  if (!rated.length) {
+    sh.hline(x, sh.right, sh.y - 11, C.ink, 0.6);
+    sh.y -= 20;
+    return;
+  }
+  const best = fairest(rows);
+  best.forEach((r, i) => {
+    const name = tm.core.tn[r.team] ?? `Team ${r.team + 1}`;
+    sh.text(name, x, sh.y - 9 - i * 12, { size: 9, bold: true, maxW: sh.right - x - 130 });
+    sh.text(`Ø ${fmtAvg(r.avg)} aus ${r.rated} ${r.rated === 1 ? 'Spiel' : 'Spielen'}`, sh.right, sh.y - 9 - i * 12, { size: 8, color: C.muted, align: 'r' });
+  });
+  sh.y -= best.length * 12 + 2;
+  if (best.length > 1) {
+    sh.text('Gleicher Durchschnitt: Die Turnierleitung entscheidet.', x, sh.y - 7, { size: 7, color: C.muted });
+    sh.y -= 10;
+  }
+  // kompakte Tabelle: Platz, Mannschaft, Spiele, Ø
+  const rowH = 11;
+  sh.ensure(rated.length * rowH + 16);
+  const top = sh.y - 4;
+  sh.text('Pl.', x, top - 8, { size: 7, color: C.muted });
+  sh.text('Mannschaft', x + 22, top - 8, { size: 7, color: C.muted });
+  sh.text('Spiele', sh.right - 50, top - 8, { size: 7, color: C.muted, align: 'r' });
+  sh.text('Ø', sh.right, top - 8, { size: 7, color: C.muted, align: 'r' });
+  sh.hline(x, sh.right, top - 11, C.line, 0.5);
+  rated.forEach((r, i) => {
+    const base = top - 11 - (i + 1) * rowH + 3;
+    sh.text(`${r.rank}.`, x, base, { size: 8, bold: r.rank === 1 });
+    sh.text(tm.core.tn[r.team] ?? `Team ${r.team + 1}`, x + 22, base, { size: 8, bold: r.rank === 1, maxW: sh.right - x - 22 - 80 });
+    sh.text(String(r.rated), sh.right - 50, base, { size: 8, align: 'r' });
+    sh.text(fmtAvg(r.avg), sh.right, base, { size: 8, bold: r.rank === 1, align: 'r' });
+  });
+  sh.y = top - 11 - rated.length * rowH - 8;
+}
+
 function tournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   const complete = tm.res.total > 0 && tm.res.played === tm.res.total;
   sh.section = winAnsi(tm.tp.label);
@@ -242,6 +299,7 @@ function tournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   sh.subheading('Auszeichnungen', 30, note);
   awardLine(sh, 'Beste Spielerin / bester Spieler', doc.input.votes, tm, 'player', awards.player);
   if (keeper) awardLine(sh, 'Beste Torhüterin / bester Torwart', doc.input.votes, tm, 'keeper', awards.keeper);
+  fairPlay(doc, sh, tm);
   sh.y -= 10;
 }
 

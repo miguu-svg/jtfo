@@ -17,6 +17,8 @@ export interface DocInput extends PdfInput {
   votes?: Vote[];
   /** Von der Turnierleitung eingetragene Auszeichnungen (gehen vor der Abstimmung). */
   awards?: Record<string, Partial<Record<AwardCat, Award>>>;
+  /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft] */
+  fairness?: Record<string, (number | null)[]>;
 }
 
 export interface DocOptions {

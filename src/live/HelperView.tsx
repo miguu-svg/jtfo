@@ -348,7 +348,7 @@ function Login({ code, title, sub, note, onDone }: { code: string; title: string
 /* Ein Spiel eintragen                                                 */
 /* ------------------------------------------------------------------ */
 
-interface PairDef {
+export interface PairDef {
   /** Index des ersten Werts im Rohergebnis */
   i: number;
   /** Wort für die Beschriftung, z. B. "Körbe", "1. Satz", "Siebenmeterwerfen" */
@@ -358,7 +358,7 @@ interface PairDef {
 }
 
 /** Welche Zahlenpaare dieses Spiel hat: Tore/Körbe, Sätze, Badminton-Summen, im KO der Entscheid. */
-function pairDefs(row: PlanRow, raw: RawResult, decider: boolean): PairDef[] {
+export function pairDefs(row: PlanRow, raw: RawResult, decider: boolean): PairDef[] {
   const tp = row.tp;
   const type = tp.rules.sport.scoring;
   const ko = row.m.phase === 'ko';
@@ -372,7 +372,7 @@ function pairDefs(row: PlanRow, raw: RawResult, decider: boolean): PairDef[] {
 }
 
 /** Kurzer Text eines Stands, auch wenn er noch nicht gültig ist: "12:9", "25:20, 11:8". */
-function scoreLine(row: PlanRow, raw: RawResult): string {
+export function scoreLine(row: PlanRow, raw: RawResult): string {
   const valid = resultText(row.tp, row.m, raw);
   if (valid) return valid;
   const parts: string[] = [];
@@ -383,7 +383,7 @@ function scoreLine(row: PlanRow, raw: RawResult): string {
   return parts.join(', ');
 }
 
-function whyNotFinal(row: PlanRow, raw: RawResult): string {
+export function whyNotFinal(row: PlanRow, raw: RawResult): string {
   const st = resultState(row.tp, row.m, raw);
   if (st === 'valid') return '';
   if (st === 'empty') return 'Trag zuerst einen Stand ein.';
@@ -411,7 +411,7 @@ function Status({ s }: { s: SendState }) {
   );
 }
 
-function Side({ id, name, what, value, onChange, locked }: { id: string; name: string; what: string; value: number | null | undefined; onChange: (v: number | null) => void; locked: boolean }) {
+export function Side({ id, name, what, value, onChange, locked }: { id: string; name: string; what: string; value: number | null | undefined; onChange: (v: number | null) => void; locked: boolean }) {
   const v = typeof value === 'number' ? value : null;
   return (
     <div>

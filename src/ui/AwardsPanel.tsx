@@ -6,7 +6,8 @@
 import { useEffect, useId, useState } from 'react';
 import { useStore } from '../state/store';
 import type { Award, AwardCat, TournamentPlan } from '../engine/types';
-import { teamName } from '../engine/plan';
+import { teamName, type Resolved } from '../engine/plan';
+import { fairTableFor, fairest, fmtAvg } from '../engine/fairness';
 import { hasKeeper, tallyVotes } from '../live/inbox';
 import { Bib, Icon, Panel, Select } from './kit';
 import { notify } from './uiState';
@@ -161,8 +162,73 @@ function AwardRow({ tp, cat, title }: { tp: TournamentPlan; cat: AwardCat; title
   );
 }
 
+/** Fair-Play: fairste Mannschaft und aufklappbare Tabelle; Noten kommen aus der Ergebnisliste. */
+function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
+  const { state } = useStore();
+  const rows = fairTableFor(tp, state.fairness, res);
+  const rated = rows.filter((r) => r.avg !== null);
+  const best = fairest(rows);
+  return (
+    <div className="inset mt-3 min-w-0 p-3.5">
+      <p className="text-sm font-semibold text-ink-2">Fair-Play</p>
+      {rated.length === 0 ? (
+        <p className="mt-1 text-sm text-ink-3">Fairness-Noten trägst du in der Ergebnisliste je Spiel ein (wie auf der Schiedsrichterkarte).</p>
+      ) : (
+        <>
+          <p className="mt-1">
+            <span className="text-ink-2">{best.length > 1 ? 'Fairste Mannschaften: ' : 'Fairste Mannschaft: '}</span>
+            {best.map((r, i) => (
+              <span key={r.team}>
+                {i > 0 && <span className="text-ink-2">, </span>}
+                <span className="font-semibold">{teamName(tp, r.team)}</span>
+              </span>
+            ))}
+            <span className="num text-ink-2">
+              {' '}
+              (Ø {fmtAvg(best[0].avg)}
+              {best.length === 1 ? ` aus ${best[0].rated} ${best[0].rated === 1 ? 'Spiel' : 'Spielen'}` : ''})
+            </span>
+          </p>
+          {best.length > 1 && <p className="mt-1 text-sm text-ink-3">Gleicher Durchschnitt: Die Turnierleitung entscheidet.</p>}
+          <details className="mt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+              <Icon name="down" size={16} className="chev shrink-0 text-ink-3" />
+              Fair-Play-Tabelle
+            </summary>
+            <div className="scroll-x" role="region" aria-label={`Fair-Play-Tabelle ${tp.label}`} tabIndex={0}>
+              <table className="table mt-1">
+                <thead>
+                  <tr>
+                    <th className="l" style={{ width: 40 }}>
+                      Pl.
+                    </th>
+                    <th className="l">Mannschaft</th>
+                    <th>Spiele</th>
+                    <th>Ø</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.team}>
+                      <td className="l">{r.rank ?? '–'}</td>
+                      <td className={`l wrapcell ${r.rank === 1 ? 'font-semibold' : ''}`}>{teamName(tp, r.team)}</td>
+                      <td className="num">{r.rated}</td>
+                      <td className="num">{fmtAvg(r.avg)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-1 text-xs text-ink-3">Noten 1 (sehr fair) bis 5 (unfair); gleicher Durchschnitt heißt gleicher Platz.</p>
+          </details>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AwardsPanel() {
-  const { state, dispatch, plans } = useStore();
+  const { state, dispatch, plans, resolved } = useStore();
   const votes = state.votes ?? [];
   if (!plans.length) return null;
   return (
@@ -185,7 +251,7 @@ export function AwardsPanel() {
       }
     >
       <p className="mb-4 text-sm text-ink-2">
-        Trage die Besten mit Mannschaft und Rückennummer ein. Was hier steht, kommt ins Abschlussprotokoll; ohne Eintrag zählt die Abstimmung per QR-Code{votes.length ? ` (bisher ${votes.length} ${votes.length === 1 ? 'Stimme' : 'Stimmen'})` : ''}.
+        Trage die Besten mit Mannschaft und Rückennummer ein. Was hier steht, kommt samt Fair-Play-Wertung ins Abschlussprotokoll; ohne Eintrag zählt die Abstimmung per QR-Code{votes.length ? ` (bisher ${votes.length} ${votes.length === 1 ? 'Stimme' : 'Stimmen'})` : ''}.
       </p>
       <div className="flex flex-col gap-5">
         {plans.map((tp) => (
@@ -201,6 +267,7 @@ export function AwardsPanel() {
                 <AwardRow key={c.cat} tp={tp} cat={c.cat} title={c.title} />
               ))}
             </div>
+            <FairPlay tp={tp} res={resolved[tp.index] ?? null} />
           </section>
         ))}
       </div>
