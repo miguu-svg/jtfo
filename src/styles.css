@@ -1174,6 +1174,9 @@ html[data-dir='back']::view-transition-new(page) {
     width: 40px;
     height: 40px;
   }
+  .theme-switch button {
+    min-height: 44px;
+  }
 }
 
 @media (pointer: coarse) {

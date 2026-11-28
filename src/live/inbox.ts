@@ -60,7 +60,12 @@ export function applyInbox(state: AppState, items: InboxItem[], key?: string): A
         const n = teams.get(tId);
         (['player', 'keeper'] as const).forEach((cat) => {
           const p = item.best[cat];
-          if (!p || n === undefined || p.team < 0 || p.team >= n) return;
+          const id = `karte-m${item.matchNr}-${cat}`;
+          // fehlt die Angabe im neuen Bericht, gilt die frühere Stimme dieser Karte nicht mehr
+          if (!p || n === undefined || p.team < 0 || p.team >= n) {
+            votes = votes.filter((x) => x.id !== id);
+            return;
+          }
           const vote: Vote = { id: `karte-m${item.matchNr}-${cat}`, tId, cat, team: p.team, no: p.no, matchNr: item.matchNr, at: item.at };
           votes = [...votes.filter((x) => x.id !== vote.id), vote].slice(-MAX_VOTES);
         });

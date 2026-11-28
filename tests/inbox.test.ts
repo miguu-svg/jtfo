@@ -199,7 +199,8 @@ describe('Spielbericht von der Schiedsrichterkarte', () => {
     expect(again.results[m.id]).toEqual([3, 1]);
     expect(again.fairness?.[m.id]).toEqual([2, null]);
     expect(again.cardNotes?.[m.id]).toBeUndefined();
-    expect(again.votes).toHaveLength(2);
+    // der zweite Bericht nennt keine Besten mehr: die Stimmen dieser Karte entfallen
+    expect(again.votes).toHaveLength(0);
   });
 
   it('nimmt Berichte am Server ohne PIN an und prüft nur die Form', async () => {
