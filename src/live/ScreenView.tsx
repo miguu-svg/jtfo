@@ -18,6 +18,7 @@ import type { TournamentPlan } from '../engine/types';
 import { BrandMark, Icon, tColor } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
+import { DrawBoard, showsDraw } from './DrawBoard';
 import './screen.css';
 
 export type ScreenMode = 'live' | 'stale' | 'local';
@@ -735,7 +736,12 @@ function LocalScreen() {
   }, [raw]);
   const stable = useStable(state);
   if (!stable) return <Notice title="Noch kein Turnier auf diesem Gerät" text="Diese Anzeige zeigt den Plan, der im Turnierplaner in diesem Browser angelegt ist. Lege dort ein Turnier an; die Anzeige füllt sich von selbst." action={{ label: 'Zum Turnierplaner', href: `${appBase()}#planer` }} />;
-  return <ScreenBoard state={stable} mode="local" />;
+  return <Board state={stable} mode="local" code={null} />;
+}
+
+/** Während einer offenen Auslosung zeigt das Vollbild die Auslosungstafel, danach wieder den Spielbetrieb. */
+function Board({ code, ...p }: { state: AppState; mode: ScreenMode; updatedAt?: number; code: string | null }) {
+  return showsDraw(p.state) ? <DrawBoard state={p.state} code={code} /> : <ScreenBoard {...p} />;
 }
 
 /** Behält dasselbe Objekt, solange sich der Inhalt nicht ändert (spart das Neurechnen des Plans). */
@@ -782,7 +788,7 @@ function RemoteScreen({ code }: { code: string }) {
   if (!state || !env) {
     return phase === 'offline' ? <Notice title="Keine Verbindung zum Live-Server" text="Prüfe das Netz dieses Geräts. Die Anzeige versucht es von selbst weiter." /> : <Notice title="Stand wird geladen …" text="Einen Moment, die Anzeige holt den aktuellen Turnierstand." />;
   }
-  return <ScreenBoard state={state} mode={phase === 'offline' ? 'stale' : 'live'} updatedAt={env.updatedAt} />;
+  return <Board state={state} mode={phase === 'offline' ? 'stale' : 'live'} updatedAt={env.updatedAt} code={code} />;
 }
 
 /** ?screen=local (code = null): Stand aus diesem Browser. ?screen=CODE: Stand vom Live-Server. */

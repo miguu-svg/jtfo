@@ -14,6 +14,7 @@ import { LiveBoard } from './LiveView';
 import { checkLive, endLive, liveHelperLink, liveLink, liveScreenLink, liveVoteLink, pollInbox, renewPin, sendLive, setPublicBase, startLive, useLive } from './liveStore';
 import { localScreenUrl } from './sync';
 import { applyInbox } from './inbox';
+import { applyDrawRequests, cryptoRandom } from '../engine/draw';
 import { cardToken, sameToken } from './cardToken';
 import { loadSession } from './sync';
 
@@ -44,16 +45,20 @@ export function LiveSync() {
     const id = window.setTimeout(() => sendLive(state), 700);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running]);
+  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running, state.draw]);
 
-  // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen
+  // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen,
+  // während einer offenen Auslosung öfter, damit das Handy sein Los schnell sieht
+  const drawing = Object.values(state.draw ?? {}).some((d) => d.status === 'open');
   useEffect(() => {
     if (!code) return;
     const tick = () => {
       if (document.visibilityState === 'hidden' && !navigator.onLine) return;
       void pollInbox((items) => {
         const key = loadSession()?.key;
-        dispatch({ type: 'sync', fn: (s) => applyInbox(s, items, key) });
+        // Der Zufall für die Auslosung wird hier gezogen, nicht im Reducer (der bleibt rein)
+        const rands = items.filter((i) => i.kind === 'draw').map(() => cryptoRandom());
+        dispatch({ type: 'sync', fn: (s) => applyDrawRequests(applyInbox(s, items, key), items, rands) });
         // Spielberichte von der Schiedsrichterkarte kurz melden (nur mit passendem Kartenschlüssel)
         const reports = items.filter((i) => i.kind === 'report' && key && sameToken(i.token, cardToken(key, i.matchId)));
         if (reports.length === 1 && reports[0].kind === 'report') notify(`Spielbericht zu Spiel ${reports[0].matchNr} eingegangen.`, false);
@@ -61,9 +66,9 @@ export function LiveSync() {
       });
     };
     tick();
-    const id = window.setInterval(tick, 3000);
+    const id = window.setInterval(tick, drawing ? 1500 : 3000);
     return () => window.clearInterval(id);
-  }, [code, dispatch]);
+  }, [code, dispatch, drawing]);
 
   // Lebenszeichen: Auch ohne Änderung geht der Stand regelmäßig raus. Verliert ein Online-Speicher
   // den Eintrag, ist er so nach spätestens zwei Minuten wieder da.
@@ -127,7 +132,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** Der QR-Code groß: für Beamer, Bildschirm am Eingang oder zum Abfotografieren. */
-function QrSheet({ link, title, sub, hint = 'Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.', onClose }: { link: string; title: string; sub: string; hint?: string; onClose: () => void }) {
+export function QrSheet({ link, title, sub, hint = 'Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.', onClose }: { link: string; title: string; sub: string; hint?: string; onClose: () => void }) {
   return (
     <Sheet label={`QR-Code: ${title}`} onClose={onClose}>
       <div className="panel flex w-[min(92vw,34rem)] flex-col items-center gap-4 p-6 text-center sm:p-8">
@@ -160,13 +165,13 @@ function PreviewSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Öffnet die Anzeige für Beamer oder Fernseher in einem eigenen Fenster, das sich auf den zweiten Bildschirm ziehen lässt. */
-function openLocalScreen() {
+export function openLocalScreen() {
   const w = window.open(localScreenUrl(), 'jtfo-vollbild', 'popup,width=1280,height=720');
   if (!w) notify('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.', false);
 }
 
 /** Schaltfläche, die eine Adresse kopiert und das kurz bestätigt. */
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <button

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react';
-import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue, Award, AwardCat } from '../engine/types';
+import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue, Award, AwardCat, DrawState } from '../engine/types';
+import { withDraw } from '../engine/draw';
 import type { Resolved } from '../engine/plan';
 import { planTournaments, resolvePlan } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
@@ -36,6 +37,8 @@ export type Action =
   /** Änderungen von außen (Helfer, Abstimmung): kein Rückgängig-Schritt */
   | { type: 'sync'; fn: (s: AppState) => AppState }
   | { type: 'manual'; tId: string; team: number; value: number | null }
+  /** Auslosung per Handy: neuer Stand der Auslosung eines Turniers (null = entfernen); der Zufall kommt von außen */
+  | { type: 'draw'; tId: string; next: DrawState | null; label: string }
   | { type: 'plan'; patch: Partial<PlanOptions> }
   | { type: 'pdf'; patch: Partial<PdfOptions> }
   | { type: 'apply'; fn: (s: AppState) => AppState }
@@ -123,6 +126,8 @@ function labelOf(a: Action): string {
       return 'PDF-Einstellung';
     case 'apply':
       return 'Plan geändert';
+    case 'draw':
+      return a.label;
     default:
       return 'Änderung';
   }
@@ -234,7 +239,9 @@ function reduce(s: AppState, a: Action): AppState {
     case 'removeTournament': {
       const manual = { ...s.manual };
       delete manual[a.id];
-      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual, ...dropExtras(s, a.id) };
+      const draw = s.draw ? { ...s.draw } : s.draw;
+      if (draw) delete draw[a.id];
+      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual, draw, ...dropExtras(s, a.id) };
     }
     case 'tournament': {
       let results = s.results;
@@ -327,6 +334,8 @@ function reduce(s: AppState, a: Action): AppState {
     }
     case 'sync':
       return a.fn(s);
+    case 'draw':
+      return withDraw(s, a.tId, a.next);
     case 'manual': {
       const forT = { ...(s.manual[a.tId] ?? {}) };
       if (a.value === null) delete forT[a.team];

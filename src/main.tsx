@@ -8,6 +8,7 @@ import { ScreenApp } from './live/ScreenView';
 import { HelperApp } from './live/HelperView';
 import { VoteApp } from './live/VoteView';
 import { ReportApp } from './live/ReportView';
+import { DrawApp } from './live/DrawView';
 import { Landing } from './ui/Landing';
 import { routeFromLocation } from './live/sync';
 
@@ -48,7 +49,7 @@ function Site() {
   );
 }
 
-// Sonderansichten kommen über die Adresse: ?live= (Handy), ?screen= (Vollbild), ?helfer= (Eingabe am Feld), ?vote= (Abstimmung)
+// Sonderansichten kommen über die Adresse: ?live= (Handy), ?screen= (Vollbild), ?helfer= (Eingabe am Feld), ?vote= (Abstimmung), ?los= (Auslosung)
 const route = routeFromLocation();
 let page: ReactNode;
 if (!route) page = <Site />;
@@ -57,6 +58,7 @@ else if (route.kind === 'screen') page = <ScreenApp code={route.code} />;
 else if (route.kind === 'screen-local') page = <ScreenApp code={null} />;
 else if (route.kind === 'helper') page = <HelperApp code={route.code} />;
 else if (route.kind === 'report') page = <ReportApp code={route.code} match={route.match} token={route.token} />;
+else if (route.kind === 'draw') page = <DrawApp code={route.code} />;
 else page = <VoteApp code={route.code} match={route.match} />;
 
 createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{page}</StrictMode>);

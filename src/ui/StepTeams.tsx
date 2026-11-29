@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type CSSProperties, type ClipboardEvent, typ
 import { useStore } from '../state/store';
 import { Bib, Field, Icon, Panel, Segmented, Select, Slider, StepHead, Stepper, Switch, TextInput, tColor, type Option } from './kit';
 import { OriginChip } from './OriginChip';
+import { DrawPanel } from '../live/DrawPanel';
 import { SpotCard } from './fx';
 import { Court, CourtGlyph, courtSpec } from './Courts';
 import { notify, reducedMotion, selectTournament, useSelectedTournament } from './uiState';
@@ -248,6 +249,8 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
   const dups = dupGroups.filter((g) => g.idx.length > 1);
   const isDup = (i: number) => dups.some((g) => g.idx.includes(i));
   const hasResults = Object.keys(state.results).some((k) => k.startsWith(`${t.id}:`) && state.results[k].some((v) => v !== null && v !== undefined));
+  // Während der Auslosung per Handy stehen die Mannschaften fest: Die Ziehungen beziehen sich auf diese Liste.
+  const locked = state.draw?.[t.id]?.status === 'open';
 
   // Eine ganze Liste einfügen: nur dann eingreifen, wenn wirklich mehrere Einträge kommen.
   const onPaste = (i: number) => (e: ClipboardEvent<HTMLInputElement>) => {
@@ -266,7 +269,25 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
   };
 
   return (
-    <Panel i={3} title="Mannschaften" action={<Stepper id={`teams-n-${t.id}`} label="Anzahl Mannschaften" compact value={t.teams.length} min={MIN_TEAMS} max={MAX_TEAMS} onChange={(n) => dispatch({ type: 'teamCount', id: t.id, n })} />}>
+    <Panel
+      i={3}
+      title="Mannschaften"
+      action={
+        locked ? (
+          <span className="text-sm font-semibold text-ink-2">{t.teams.length} Mannschaften</span>
+        ) : (
+          <Stepper id={`teams-n-${t.id}`} label="Anzahl Mannschaften" compact value={t.teams.length} min={MIN_TEAMS} max={MAX_TEAMS} onChange={(n) => dispatch({ type: 'teamCount', id: t.id, n })} />
+        )
+      }
+    >
+      {locked && (
+        <p className="inset mb-4 flex gap-2.5 px-3.5 py-3 text-sm font-medium">
+          <span className="mt-px shrink-0" style={{ color: 'var(--hot-ink)' }}>
+            <Icon name="shuffle" size={18} />
+          </span>
+          Die Auslosung per Handy läuft. Bis sie beendet ist, bleiben Namen und Anzahl der Mannschaften so, wie sie sind.
+        </p>
+      )}
       <ol className="grid gap-x-3.5 gap-y-2.5 sm:grid-cols-2">
         {t.teams.map((name, i) => {
           const dup = isDup(i);
@@ -289,6 +310,7 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
                   onFocus={() => setEditing({ i, wasDup: isDup(i) })}
                   onBlur={() => setEditing(null)}
                   value={name}
+                  readOnly={locked}
                   placeholder={`Team ${i + 1} …`}
                   onPaste={onPaste(i)}
                   onChange={(e) => {
@@ -320,38 +342,40 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
           </p>
         )}
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          style={{ minHeight: 44 }}
-          onClick={() => {
-            setTeams(shuffle(t.teams));
-            notify(hasResults ? 'Setzliste neu ausgelost. Eingetragene Ergebnisse bleiben an ihrem Platz in der Setzliste.' : 'Setzliste neu ausgelost.');
-          }}
-        >
-          <Icon name="shuffle" size={16} />
-          Auslosen
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          style={{ minHeight: 44 }}
-          onClick={() => {
-            const next = t.teams.map((_, i) => `Team ${i + 1}`);
-            if (next.every((n, i) => n === t.teams[i])) {
-              notify('Die Platzhalter stehen schon in der Liste.', false);
-              return;
-            }
-            setTeams(next);
-            notify('Alle Namen durch Platzhalter ersetzt.');
-          }}
-        >
-          Platzhalter einsetzen
-        </button>
-      </div>
+      {!locked && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              setTeams(shuffle(t.teams));
+              notify(hasResults ? 'Setzliste neu ausgelost. Eingetragene Ergebnisse bleiben an ihrem Platz in der Setzliste.' : 'Setzliste neu ausgelost.');
+            }}
+          >
+            <Icon name="shuffle" size={16} />
+            Auslosen
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              const next = t.teams.map((_, i) => `Team ${i + 1}`);
+              if (next.every((n, i) => n === t.teams[i])) {
+                notify('Die Platzhalter stehen schon in der Liste.', false);
+                return;
+              }
+              setTeams(next);
+              notify('Alle Namen durch Platzhalter ersetzt.');
+            }}
+          >
+            Platzhalter einsetzen
+          </button>
+        </div>
+      )}
       <p className="mt-3 text-sm text-ink-3">
-        Die Reihenfolge ist die Setzliste{twoGroups ? ': Die Mannschaften werden abwechselnd auf Staffel A und B verteilt' : ''}. Eine ganze Liste lässt sich aus einer Tabelle einfügen, eine Mannschaft je Zeile.
+        Die Reihenfolge ist die Setzliste{twoGroups ? ': Die Mannschaften werden abwechselnd auf Staffel A und B verteilt. Sollen die Mannschaften ihre Staffel selbst ziehen, nutze die Auslosung per Handy darunter' : ''}. Eine ganze Liste lässt sich aus einer Tabelle einfügen, eine Mannschaft je Zeile.
       </p>
     </Panel>
   );
@@ -883,6 +907,7 @@ export function StepTeams() {
           <div className="flex min-w-0 flex-col gap-5">
             <Basics tp={tp} />
             <TeamsPanel tp={tp} />
+            <DrawPanel tp={tp} />
             <CourtsPanel tp={tp} />
           </div>
           <div className="flex min-w-0 flex-col gap-5">

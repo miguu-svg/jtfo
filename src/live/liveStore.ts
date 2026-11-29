@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState } from '../engine/types';
 import { toLiveState } from './snapshot';
-import { appBase, helperUrl, liveInfo, loadSession, newPin, newSession, pullInbox, pushLive, reportUrl, saveSession, screenUrl, stopLive, viewerUrl, voteUrl, type InboxItem, type LiveSession } from './sync';
+import { appBase, drawUrl, helperUrl, liveInfo, loadSession, newPin, newSession, pullInbox, pushLive, reportUrl, saveSession, screenUrl, stopLive, viewerUrl, voteUrl, type InboxItem, type LiveSession } from './sync';
 import { cardToken } from './cardToken';
 
 export interface LiveStatus {
@@ -78,6 +78,12 @@ export const liveHelperLink = (): string => {
 export const liveVoteLink = (matchNr?: number): string => {
   const t = target();
   return t ? voteUrl(t, matchNr) : '';
+};
+
+/** Adresse der Auslosung per Handy; '' ohne laufende Übertragung. */
+export const liveDrawLink = (): string => {
+  const t = target();
+  return t ? drawUrl(t) : '';
 };
 
 /** Adresse des Spielberichts für die Schiedsrichterkarte; '' ohne laufende Übertragung. */
