@@ -1,0 +1,12 @@
+# beim Bau erzeugt
+work/
+work-vite.log
+assets/phone-before.png
+assets/phone-after.png
+assets/tv.png
+assets/report.png
+assets/card.png
+assets/phone-boxes.json
+assets/phone-boxes.js
+assets/card-box.js
+assets/logo-fallblatt-dark.svg
