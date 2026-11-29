@@ -1091,7 +1091,7 @@ html[data-dir='back']::view-transition-new(page) {
       transform: none;
     }
   }
-  /* Anzeigetafel: Ziffern in Türkis, wie der Doppelpunkt der Marke */
+  /* Anzeigetafel: Ziffern in Türkis, der Markenfarbe */
   .board-digit {
     color: #22ddbe;
     text-shadow: 0 0 22px rgba(34, 221, 190, 0.35);
