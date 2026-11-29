@@ -120,7 +120,7 @@ function Shell() {
             <h1 className="min-w-0">
               <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-2 rounded-[12px] sm:gap-3 sm:pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
                 <span className="brand-link-mark inline-flex">
-                  <BrandMark size={34} />
+                  <BrandMark size={36} variant="card" />
                 </span>
                 <span className="min-w-0 max-[379px]:hidden">
                   <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>

@@ -118,7 +118,7 @@ const isLive = (v: View, r: PlanRow) => !!v.scores.get(r.m.id)?.live;
 /* Bausteine                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Bildmarke "Die Tafel" – dieselbe Marke wie im Planer; im dunklen Vollbild mit türkiser Kachel. */
+/** Bildmarke „Klappziffer“ als Kachel – dieselbe Marke wie im Planer; im dunklen Vollbild mit türkiser Karte. */
 function Mark() {
   return (
     <span className="tv-lanes" aria-hidden="true">

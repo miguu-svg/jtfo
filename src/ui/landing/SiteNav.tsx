@@ -34,7 +34,7 @@ export function SiteNav({ page, onOpen, openLabel }: { page: 'start' | 'howto'; 
           }}
           aria-label={page === 'start' ? 'Spielstand, Der Turnierplaner: zum Seitenanfang' : 'Spielstand, Der Turnierplaner: zur Startseite'}
         >
-          <BrandMark size={32} />
+          <BrandMark size={34} />
           <span className="lp-wordmark">
             <span className="display">Spielstand</span>
             <span className="lp-wordmark-sub">Der Turnierplaner</span>

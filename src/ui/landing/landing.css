@@ -148,9 +148,15 @@
   :root:not([data-theme='light']) .lp-mark-dark {
     opacity: 1;
   }
+  :root:not([data-theme='light']) .lp-mark-light {
+    opacity: 0;
+  }
 }
 :root[data-theme='dark'] .lp-mark-dark {
   opacity: 1;
+}
+:root[data-theme='dark'] .lp-mark-light {
+  opacity: 0;
 }
 .lp-wordmark {
   display: grid;
