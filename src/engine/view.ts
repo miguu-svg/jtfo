@@ -4,7 +4,7 @@ import type { Pairing, Resolved } from './plan';
 import { pairing } from './plan';
 
 export interface PlanRow {
-  /** Laufende Spielnummer in zeitlicher Reihenfolge (1-basiert). */
+  /** Spielnummer (1-basiert): zeitliche Reihenfolge im errechneten Plan; bleibt bei Handänderungen gleich. */
   nr: number;
   item: ScheduleItem;
   m: MatchDef;
@@ -28,7 +28,9 @@ export function planRows(venue: Venue, plans: TournamentPlan[], schedule: Schedu
     const tp = byT.get(item.tId);
     const m = matchById.get(item.matchId);
     if (!tp || !m) return;
-    rows.push({ nr: rows.length + 1, item, m, tp, pair: pairing(tp, m, resolved?.[tp.index] ?? null), courtLabel: courtLabel(venue, item.court, item.span) });
+    // Nach Handänderungen behält jedes Spiel die Nummer aus dem errechneten Plan (wie auf Karten und Aushängen).
+    const nr = schedule.nr?.[item.matchId] ?? rows.length + 1;
+    rows.push({ nr, item, m, tp, pair: pairing(tp, m, resolved?.[tp.index] ?? null), courtLabel: courtLabel(venue, item.court, item.span) });
   });
   return rows;
 }

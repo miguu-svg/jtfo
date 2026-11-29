@@ -294,6 +294,62 @@ export interface AppState {
   fairness?: Record<string, (number | null)[]>;
   /** matchId -> Bemerkung aus dem Spielbericht der Schiedsrichterkarte */
   cardNotes?: Record<string, string>;
+  /** matchId -> Fair-Play-Mannschaft des Spiels laut Schiedsrichter (0 = erstgenannte, 1 = zweitgenannte) */
+  fairPick?: Record<string, 0 | 1>;
+  /** Hinweise der Turnierleitung (Live-Ansicht, Vollbild, Aushänge) */
+  notes?: TourNote[];
+  /** matchId -> von Hand geändertes Feld bzw. geänderte Anfangszeit (geht vor dem errechneten Zeitplan) */
+  schedEdits?: Record<string, SchedEdit>;
+  /** tournamentId -> Auslosung der Staffeln per Handy */
+  draw?: Record<string, DrawState>;
+}
+
+/** Eine Ziehung: Mannschaft (Index in der Liste der Auslosung) und geloste Staffel. */
+export interface DrawPick {
+  team: number;
+  /** Staffel (0 = A, 1 = B) */
+  group: number;
+  /** Zeitpunkt (ms seit 1970) */
+  at: number;
+  /** Gezogen am Handy der Mannschaft oder von der Turnierleitung (z. B. „Rest zulosen“) */
+  by: 'handy' | 'leitung';
+  /** Zufällige Kennung des Handys; nur auf dem Gerät der Turnierleitung, geht nicht in den Live-Stand */
+  device?: string;
+}
+
+/**
+ * Auslosung der Staffeln: Die Verantwortlichen ziehen am Handy, das Los verteilt gleichmäßig.
+ * Sind alle gezogen, stehen die Mannschaften in der Reihenfolge, die die gelosten Staffeln ergibt.
+ */
+export interface DrawState {
+  /** open: Handys dürfen ziehen. closed: beendet (das Vollbild zeigt wieder den Spielbetrieb). */
+  status: 'open' | 'closed';
+  /** Mannschaften beim Öffnen; Ziehungen beziehen sich auf diese Liste */
+  teams: string[];
+  /** Anzahl der Staffeln */
+  groups: number;
+  picks: DrawPick[];
+  openedAt: number;
+}
+
+/** Ein Hinweis der Turnierleitung, z. B. „Finale beginnt 15 Minuten später“. */
+export interface TourNote {
+  id: string;
+  text: string;
+  /** Nur für dieses Turnier; null oder fehlend = für alle */
+  tId?: string | null;
+  /** Oben anheften (wichtig) */
+  pinned?: boolean;
+  /** Erstellt (ms seit 1970) */
+  at: number;
+}
+
+/** Handänderung am Zeitplan während des Turniers. Fehlende Felder bleiben wie errechnet. */
+export interface SchedEdit {
+  /** Feldindex (erstes belegtes Feld) */
+  court?: number;
+  /** Anfangszeit in Minuten seit Mitternacht */
+  start?: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -398,6 +454,13 @@ export interface ScheduleResult {
   courtLoad: number[];
   /** Zielfunktion der Optimierung (kleiner = besser). */
   cost: number;
+  /**
+   * Nur bei Handänderungen: feste Spielnummern aus dem errechneten Plan (matchId -> Nr.).
+   * Ein verlegtes Spiel behält so seine Nummer, wie sie auf Karten und Aushängen steht.
+   */
+  nr?: Record<string, number>;
+  /** Nur bei Handänderungen: Spiele, deren Feld oder Anfangszeit von Hand geändert ist. */
+  edited?: string[];
 }
 
 export type Severity = 'ok' | 'info' | 'warn' | 'error';

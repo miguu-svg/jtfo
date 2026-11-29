@@ -6,6 +6,7 @@
  * der Schlüssel verlässt das Gerät der Turnierleitung nur in dieser einen Kopfzeile.
  */
 import type { RawResult, Vote } from '../engine/types';
+import type { DrawRequest } from '../engine/draw';
 import { isLiveState, type LiveState } from './snapshot';
 
 export interface LiveSession {
@@ -23,7 +24,8 @@ export interface LiveSession {
 export type InboxItem =
   | { seq: number; at: number; kind: 'score'; matchId: string; raw: RawResult; final: boolean }
   | { seq: number; at: number; kind: 'vote'; vote: Vote }
-  | { seq: number; at: number; kind: 'report'; matchId: string; matchNr: number; token: string; raw: RawResult | null; fairness: (number | null)[]; best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>; note: string };
+  | { seq: number; at: number; kind: 'report'; matchId: string; matchNr: number; token: string; raw: RawResult | null; fairness: (number | null)[]; best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>; note: string; fairPick?: 0 | 1 | null }
+  | DrawRequest;
 
 /** Was der Schiedsrichter über die Karte meldet. */
 export interface CardReport {
@@ -35,10 +37,12 @@ export interface CardReport {
   fairness: (number | null)[];
   best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>;
   note: string;
+  /** Fair-Play-Mannschaft des Spiels: 0 = erstgenannte, 1 = zweitgenannte, null = keine gewählt */
+  fairPick: 0 | 1 | null;
 }
 
 /** Welche Seite die Adresse verlangt: Handy-Ansicht, Vollbild, Helfer-Eingabe oder Abstimmung. */
-export type Route = { kind: 'live' | 'screen' | 'helper' | 'vote'; code: string; match?: number } | { kind: 'report'; code: string; match: number; token: string } | { kind: 'screen-local' };
+export type Route = { kind: 'live' | 'screen' | 'helper' | 'vote' | 'draw'; code: string; match?: number } | { kind: 'report'; code: string; match: number; token: string } | { kind: 'screen-local' };
 
 export interface LiveEnvelope {
   rev: number;
@@ -113,6 +117,11 @@ export function voteUrl(session: Target, matchNr?: number): string {
   return `${session.base}?vote=${session.code}${matchNr ? `&m=${matchNr}` : ''}`;
 }
 
+/** Auslosung der Staffeln per Handy. */
+export function drawUrl(session: Target): string {
+  return `${session.base}?los=${session.code}`;
+}
+
 /** Spielbericht von der Schiedsrichterkarte: Code, Spielnummer und Kartenschlüssel. */
 export function reportUrl(session: Target, matchNr: number, token: string): string {
   return `${session.base}?bericht=${session.code}&m=${matchNr}&k=${token}`;
@@ -130,11 +139,12 @@ export function routeFromLocation(): Route | null {
     const token = (q.get('k') ?? '').trim().toLowerCase();
     if (CODE.test(code) && Number.isInteger(m) && m >= 1 && m <= 400 && /^[0-9a-f]{12}$/.test(token)) return { kind: 'report', code, match: m, token };
   }
-  const kinds: [string, 'live' | 'screen' | 'helper' | 'vote'][] = [
+  const kinds: [string, 'live' | 'screen' | 'helper' | 'vote' | 'draw'][] = [
     ['live', 'live'],
     ['screen', 'screen'],
     ['helfer', 'helper'],
     ['vote', 'vote'],
+    ['los', 'draw'],
   ];
   for (const [param, kind] of kinds) {
     const raw = q.get(param);
@@ -298,6 +308,11 @@ export function postReport(base: string, code: string, report: CardReport): Prom
   return post(base, code, { kind: 'report', ...report });
 }
 
+/** „Los ziehen“ für eine Mannschaft; die Turnierleitung lost die Staffel und veröffentlicht sie. */
+export function postDraw(base: string, code: string, draw: { tId: string; team: number; device: string }): Promise<PostResult> {
+  return post(base, code, { kind: 'draw', ...draw });
+}
+
 /** Gibt eine Stimme ab; dieselbe Kennung (id) ersetzt eine frühere Stimme. */
 export function postVote(base: string, code: string, vote: Omit<Vote, 'at'>): Promise<PostResult> {
   return post(base, code, { kind: 'vote', vote });
@@ -311,6 +326,7 @@ function isInboxItem(x: unknown): x is InboxItem {
   if (i.kind === 'report') {
     return typeof i.matchId === 'string' && typeof i.matchNr === 'number' && typeof i.token === 'string' && (i.raw === null || Array.isArray(i.raw)) && Array.isArray(i.fairness) && !!i.best && typeof i.best === 'object';
   }
+  if (i.kind === 'draw') return typeof i.tId === 'string' && typeof i.team === 'number' && Number.isInteger(i.team) && i.team >= 0 && i.team < 12 && typeof i.device === 'string' && i.device.length <= 40;
   if (i.kind === 'vote') {
     const v = i.vote as Record<string, unknown> | null;
     return !!v && typeof v === 'object' && typeof v.id === 'string' && typeof v.tId === 'string' && (v.cat === 'player' || v.cat === 'keeper') && typeof v.team === 'number' && typeof v.no === 'number' && typeof v.at === 'number';

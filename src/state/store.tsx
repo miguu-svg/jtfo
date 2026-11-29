@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react';
-import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue, Award, AwardCat } from '../engine/types';
+import type { AppState, ParamKey, PdfOptions, PlanOptions, RawResult, RuleParams, ScheduleResult, SmartCheckReport, TournamentCfg, TournamentPlan, Venue, Award, AwardCat, DrawState, SchedEdit, TourNote } from '../engine/types';
+import { withDraw } from '../engine/draw';
 import type { Resolved } from '../engine/plan';
 import { planTournaments, resolvePlan } from '../engine/plan';
 import { buildSchedule } from '../engine/scheduler';
+import { applySchedEdits, schedConflicts, type SchedConflict } from '../engine/schedEdits';
 import { smartCheck } from '../engine/smartcheck';
 import { DEFAULT_PDF, DEFAULT_PLAN, MAX_TOURNAMENTS, courtNames, defaultState, newTournament, placeholderTeams, withRulesets } from '../engine/presets';
 import { MAX_TEAMS, MIN_TEAMS } from '../engine/formats';
@@ -33,9 +35,19 @@ export type Action =
   | { type: 'clearVotes' }
   | { type: 'award'; tId: string; cat: AwardCat; value: Award | null }
   | { type: 'fairness'; matchId: string; side: 0 | 1; value: number | null }
+  /* ---- Turniertag: Fair-Play-Mannschaft, Hinweise, Zeitplan von Hand ---- */
+  | { type: 'fairPick'; matchId: string; value: 0 | 1 | null }
+  /** Hinweis anlegen oder ändern (gleiche id) */
+  | { type: 'note'; note: TourNote }
+  | { type: 'removeNote'; id: string }
+  /** Handänderungen am Zeitplan setzen (null = Spiel wieder wie errechnet); label erscheint bei „Rückgängig“ */
+  | { type: 'schedEdit'; set: Record<string, SchedEdit | null>; label: string; coalesce?: string }
+  | { type: 'resetSchedEdits' }
   /** Änderungen von außen (Helfer, Abstimmung): kein Rückgängig-Schritt */
   | { type: 'sync'; fn: (s: AppState) => AppState }
   | { type: 'manual'; tId: string; team: number; value: number | null }
+  /** Auslosung per Handy: neuer Stand der Auslosung eines Turniers (null = entfernen); der Zufall kommt von außen */
+  | { type: 'draw'; tId: string; next: DrawState | null; label: string }
   | { type: 'plan'; patch: Partial<PlanOptions> }
   | { type: 'pdf'; patch: Partial<PdfOptions> }
   | { type: 'apply'; fn: (s: AppState) => AppState }
@@ -82,7 +94,7 @@ function labelOf(a: Action): string {
     case 'load':
       return 'Beispiel geladen';
     case 'venue':
-      return 'Halle und Tagesrahmen';
+      return 'Spielort und Tagesrahmen';
     case 'courts':
       return 'Anzahl der Felder';
     case 'courtName':
@@ -115,6 +127,16 @@ function labelOf(a: Action): string {
       return 'Auszeichnung';
     case 'fairness':
       return 'Fairness';
+    case 'fairPick':
+      return 'Fair-Play-Mannschaft';
+    case 'note':
+      return 'Hinweis';
+    case 'removeNote':
+      return 'Hinweis gelöscht';
+    case 'schedEdit':
+      return a.label;
+    case 'resetSchedEdits':
+      return 'Zeitplan wie errechnet';
     case 'manual':
       return 'Entscheid';
     case 'plan':
@@ -123,6 +145,8 @@ function labelOf(a: Action): string {
       return 'PDF-Einstellung';
     case 'apply':
       return 'Plan geändert';
+    case 'draw':
+      return a.label;
     default:
       return 'Änderung';
   }
@@ -164,6 +188,10 @@ function coalesceKey(a: Action, s: AppState): string | null {
       return `manual:${a.tId}:${a.team}`;
     case 'award':
       return a.value === null ? null : `award:${a.tId}:${a.cat}`;
+    case 'note':
+      return `note:${a.note.id}`;
+    case 'schedEdit':
+      return a.coalesce ?? null;
     case 'plan':
       return `plan:${patchKey(a.patch)}`;
     case 'pdf':
@@ -189,19 +217,34 @@ function dropKeys<T>(map: Record<string, T> | undefined, tId: string): Record<st
   });
   return out;
 }
-/** Zwischenstände und Stimmen eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
-function dropExtras(s: AppState, tId: string): Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness' | 'cardNotes'> {
+type Extras = Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness' | 'cardNotes' | 'fairPick' | 'schedEdits' | 'notes'>;
+
+/** Zwischenstände, Stimmen, Handänderungen und Hinweise eines Turniers entfernen (Turnier gelöscht oder Sportart gewechselt). */
+function dropExtras(s: AppState, tId: string): Extras {
   const awards = s.awards ? { ...s.awards } : s.awards;
   if (awards) delete awards[tId];
-  return { running: dropKeys(s.running, tId), votes: s.votes?.filter((v) => v.tId !== tId), awards, fairness: dropKeys(s.fairness, tId), cardNotes: dropKeys(s.cardNotes, tId) };
+  return {
+    running: dropKeys(s.running, tId),
+    votes: s.votes?.filter((v) => v.tId !== tId),
+    awards,
+    fairness: dropKeys(s.fairness, tId),
+    cardNotes: dropKeys(s.cardNotes, tId),
+    fairPick: dropKeys(s.fairPick, tId),
+    schedEdits: dropKeys(s.schedEdits, tId),
+    // Hinweise nur für dieses Turnier gelten nicht mehr; allgemeine bleiben
+    notes: s.notes?.filter((n) => n.tId !== tId),
+  };
 }
+
+const MAX_NOTES = 30;
+export const NOTE_MAX = 300;
 
 function reduce(s: AppState, a: Action): AppState {
   switch (a.type) {
     case 'load':
       return a.state;
     case 'step':
-      return { ...s, step: Math.max(0, Math.min(3, a.step)) };
+      return { ...s, step: Math.max(0, Math.min(STEP_COUNT - 1, a.step)) };
     case 'venue':
       return { ...s, venue: { ...s.venue, ...a.patch } };
     case 'courts': {
@@ -234,12 +277,14 @@ function reduce(s: AppState, a: Action): AppState {
     case 'removeTournament': {
       const manual = { ...s.manual };
       delete manual[a.id];
-      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual, ...dropExtras(s, a.id) };
+      const draw = s.draw ? { ...s.draw } : s.draw;
+      if (draw) delete draw[a.id];
+      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id), results: dropResults(s.results, a.id), manual, draw, ...dropExtras(s, a.id) };
     }
     case 'tournament': {
       let results = s.results;
       let manual = s.manual;
-      let extras: Pick<AppState, 'running' | 'votes' | 'awards' | 'fairness' | 'cardNotes'> = { running: s.running, votes: s.votes, awards: s.awards, fairness: s.fairness, cardNotes: s.cardNotes };
+      let extras: Extras = { running: s.running, votes: s.votes, awards: s.awards, fairness: s.fairness, cardNotes: s.cardNotes, fairPick: s.fairPick, schedEdits: s.schedEdits, notes: s.notes };
       const tournaments = s.tournaments.map((t) => {
         if (t.id !== a.id) return t;
         const next = { ...t, ...a.patch };
@@ -301,7 +346,7 @@ function reduce(s: AppState, a: Action): AppState {
     case 'results':
       return { ...s, results: a.results, running: {} };
     case 'clearResults':
-      return { ...s, results: {}, manual: {}, running: {}, fairness: {}, cardNotes: {} };
+      return { ...s, results: {}, manual: {}, running: {}, fairness: {}, cardNotes: {}, fairPick: {} };
     case 'running': {
       const running = { ...(s.running ?? {}) };
       if (a.raw === null) delete running[a.matchId];
@@ -319,6 +364,36 @@ function reduce(s: AppState, a: Action): AppState {
       else fairness[a.matchId] = pair;
       return { ...s, fairness };
     }
+    case 'fairPick': {
+      const fairPick = { ...(s.fairPick ?? {}) };
+      if (a.value === 0 || a.value === 1) fairPick[a.matchId] = a.value;
+      else delete fairPick[a.matchId];
+      return { ...s, fairPick };
+    }
+    case 'note': {
+      const text = a.note.text.trim().slice(0, NOTE_MAX);
+      const list = s.notes ?? [];
+      const old = list.find((n) => n.id === a.note.id);
+      if (!text) return s;
+      const note: TourNote = { id: a.note.id, text, at: old?.at ?? a.note.at };
+      if (a.note.tId) note.tId = a.note.tId;
+      if (a.note.pinned) note.pinned = true;
+      const notes = old ? list.map((n) => (n.id === note.id ? note : n)) : [...list, note].slice(-MAX_NOTES);
+      return { ...s, notes };
+    }
+    case 'removeNote':
+      return { ...s, notes: (s.notes ?? []).filter((n) => n.id !== a.id) };
+    case 'schedEdit': {
+      const schedEdits = { ...(s.schedEdits ?? {}) };
+      Object.keys(a.set).forEach((id) => {
+        const e = a.set[id];
+        if (!e || (e.court === undefined && e.start === undefined)) delete schedEdits[id];
+        else schedEdits[id] = { ...(e.court !== undefined ? { court: e.court } : {}), ...(e.start !== undefined ? { start: e.start } : {}) };
+      });
+      return { ...s, schedEdits };
+    }
+    case 'resetSchedEdits':
+      return { ...s, schedEdits: {} };
     case 'award': {
       const forT = { ...((s.awards ?? {})[a.tId] ?? {}) };
       if (a.value === null) delete forT[a.cat];
@@ -327,6 +402,8 @@ function reduce(s: AppState, a: Action): AppState {
     }
     case 'sync':
       return a.fn(s);
+    case 'draw':
+      return withDraw(s, a.tId, a.next);
     case 'manual': {
       const forT = { ...(s.manual[a.tId] ?? {}) };
       if (a.value === null) delete forT[a.team];
@@ -379,9 +456,32 @@ export function storeReducer(st: Store, { action: a, at }: Stamped): Store {
   return { present: next, past, future: [], lastKey: key, lastAt: at };
 }
 
+/** Anzahl der Schritte im Planer: Spielort, Teams, Planung, Druck, Turnierverlauf, Urkunden. */
+export const STEP_COUNT = 6;
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
 /** Gespeicherten Stand auf den aktuellen Aufbau bringen (fehlende Felder, Regelwerk älterer Stände). */
 export function migrateState(s: AppState): AppState {
-  return { ...s, tournaments: withRulesets(s.tournaments), plan: { ...DEFAULT_PLAN, ...s.plan }, pdf: { ...DEFAULT_PDF, ...s.pdf }, results: s.results ?? {}, manual: s.manual ?? {}, running: s.running ?? {}, votes: Array.isArray(s.votes) ? s.votes : [], awards: s.awards && typeof s.awards === 'object' ? s.awards : {}, fairness: s.fairness && typeof s.fairness === 'object' ? s.fairness : {}, cardNotes: s.cardNotes && typeof s.cardNotes === 'object' ? s.cardNotes : {} };
+  const notes = Array.isArray(s.notes) ? s.notes.filter((n) => isObj(n) && typeof n.id === 'string' && typeof n.text === 'string' && typeof n.at === 'number') : [];
+  const step = typeof s.step === 'number' && Number.isFinite(s.step) ? Math.max(0, Math.min(STEP_COUNT - 1, Math.round(s.step))) : 0;
+  return {
+    ...s,
+    step,
+    tournaments: withRulesets(s.tournaments),
+    plan: { ...DEFAULT_PLAN, ...s.plan },
+    pdf: { ...DEFAULT_PDF, ...s.pdf },
+    results: s.results ?? {},
+    manual: s.manual ?? {},
+    running: s.running ?? {},
+    votes: Array.isArray(s.votes) ? s.votes : [],
+    awards: isObj(s.awards) ? s.awards : {},
+    fairness: isObj(s.fairness) ? s.fairness : {},
+    cardNotes: isObj(s.cardNotes) ? s.cardNotes : {},
+    fairPick: isObj(s.fairPick) ? s.fairPick : {},
+    notes,
+    schedEdits: isObj(s.schedEdits) ? s.schedEdits : {},
+  };
 }
 
 function load(): AppState {
@@ -408,7 +508,12 @@ interface Ctx {
   undoLabel: string | null;
   redoLabel: string | null;
   plans: TournamentPlan[];
+  /** Zeitplan samt Handänderungen – maßgeblich für Vorschau, Live und Unterlagen */
   schedule: ScheduleResult;
+  /** Zeitplan, wie der Planer ihn errechnet hat (ohne Handänderungen) */
+  baseSchedule: ScheduleResult;
+  /** Konflikte durch Handänderungen */
+  conflicts: SchedConflict[];
   report: SmartCheckReport;
   resolved: Resolved[];
 }
@@ -436,19 +541,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   const plans = useMemo(() => planTournaments(state), [state.tournaments]);
-  const schedule = useMemo(() => buildSchedule(state.venue, plans, state.plan), [state.venue, plans, state.plan]);
+  const baseSchedule = useMemo(() => buildSchedule(state.venue, plans, state.plan), [state.venue, plans, state.plan]);
+  const schedule = useMemo(() => applySchedEdits(state.venue, plans, baseSchedule, state.schedEdits), [state.venue, plans, baseSchedule, state.schedEdits]);
 
   // Der Smart-Check rechnet viele Varianten durch; er darf der Eingabe einen Moment nachlaufen.
   const deferred = useDeferredValue(state);
   const report = useMemo(() => smartCheck(deferred), [deferred.venue, deferred.tournaments, deferred.plan]);
 
   const resolved = useMemo(() => plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id])), [plans, state.results, state.manual]);
+  const conflicts = useMemo(() => schedConflicts(state.venue, plans, schedule, resolved), [state.venue, plans, schedule, resolved]);
 
   const undoLabel = st.past.length ? st.past[st.past.length - 1].label : null;
   const redoLabel = st.future.length ? st.future[0].label : null;
   const value = useMemo<Ctx>(
-    () => ({ state, dispatch, canUndo: undoLabel !== null, canRedo: redoLabel !== null, undoLabel, redoLabel, plans, schedule, report, resolved }),
-    [state, dispatch, undoLabel, redoLabel, plans, schedule, report, resolved],
+    () => ({ state, dispatch, canUndo: undoLabel !== null, canRedo: redoLabel !== null, undoLabel, redoLabel, plans, schedule, baseSchedule, conflicts, report, resolved }),
+    [state, dispatch, undoLabel, redoLabel, plans, schedule, baseSchedule, conflicts, report, resolved],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

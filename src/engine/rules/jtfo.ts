@@ -36,8 +36,8 @@ const base: RuleParams = {
   courtSpan: 1,
 };
 
-const restNote = 'Die Broschüre nennt keine Mindestpause. Standard: etwa eine Spiellänge.';
-const changeNote = 'Die Broschüre nennt keine Wechselzeit. Standard für Feldwechsel und Aufstellung.';
+const restNote = 'Die Broschüre nennt keine Mindestpause. Üblich ist etwa eine Spiellänge, damit niemand zweimal hintereinander spielt.';
+const changeNote = 'Die Broschüre nennt keine Wechselzeit. Gemeint ist die Zeit zwischen zwei Spielen auf demselben Feld: räumen, einlaufen, aufstellen.';
 
 /* ------------------------------------------------------------------ */
 
@@ -170,7 +170,7 @@ export const basketball: SportModule = {
     'Für alle Altersklassen gilt Mensch-Mensch-Verteidigung.',
     'Bälle: Größe 6 (U15, U17 Mädchen), Größe 7 (U17 Jungen).',
   ],
-  courtHint: 'Ein Feld im Plan steht für ein Basketballfeld. Querfelder in einer Dreifeldhalle zählen einzeln.',
+  courtHint: 'Ein Feld im Plan steht für ein Basketballfeld. Querfelder, zum Beispiel in einem Hallendrittel, zählen einzeln.',
 };
 
 export const handball: SportModule = {
@@ -247,7 +247,7 @@ export const handball: SportModule = {
     'Entscheidungsspiele: nach 5 Minuten Pause Verlängerung 2 x 5 Minuten, danach Siebenmeterwerfen.',
     'Bei Farbengleichheit wechselt die zweitgenannte Mannschaft die Trikots.',
   ],
-  courtHint: 'Ein Feld im Plan steht für ein Handballfeld. In einer Dreifeldhalle ist das meist die ganze Halle.',
+  courtHint: 'Ein Feld im Plan steht für ein Handballfeld. In einer Dreifeldhalle ist das meist die ganze Fläche.',
 };
 
 export const zweifelderball: SportModule = {
@@ -302,7 +302,7 @@ export const zweifelderball: SportModule = {
     'Die Strohpuppe hat 2 Punkte und Abwurfrecht von der gegnerischen Grundlinie.',
     'Abgeworfene können sich durch Freiwerfen erlösen.',
   ],
-  courtHint: 'Ein Feld im Plan steht für ein Zweifelderballfeld (14 x 9 m). In einen Hallenteil passt meist ein Feld.',
+  courtHint: 'Ein Feld im Plan steht für ein Zweifelderballfeld (14 x 9 m). In ein Hallendrittel passt meist ein Feld.',
 };
 
 export const fussball: SportModule = {
@@ -493,7 +493,7 @@ export const volleyball: SportModule = {
     'Die U16 spielt nach dem Regelwerk der U14.',
     'Ball: Größe 5 (DVV1 oder DVV2).',
   ],
-  courtHint: 'Ein Feld im Plan steht für ein Netz. Auf Kleinfeldern (U14: 6 x 6 m, U16: 7 x 7 m) passen mehrere Netze in einen Hallenteil.',
+  courtHint: 'Ein Feld im Plan steht für ein Netz. Auf Kleinfeldern (U14: 6 x 6 m, U16: 7 x 7 m) passen mehrere Netze in ein Hallendrittel.',
 };
 
 const SPORTS: Record<SportId, SportModule> = { badminton, basketball, handball, zweifelderball, fussball, volleyball };

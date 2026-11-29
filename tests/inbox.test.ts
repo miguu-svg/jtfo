@@ -203,6 +203,18 @@ describe('Spielbericht von der Schiedsrichterkarte', () => {
     expect(again.votes).toHaveLength(0);
   });
 
+  it('übernimmt die Fair-Play-Mannschaft aus dem Spielbericht und nimmt sie mit einem neuen Bericht zurück', async () => {
+    const { cardToken } = await import('../src/live/cardToken');
+    const s = PRESETS.find((p) => p.id === 'verein8')!.build();
+    const m = planTournaments(s)[0].structure.matches[0];
+    const base = { seq: 1, at: 5, kind: 'report' as const, matchId: m.id, matchNr: 1, raw: [2, 1], fairness: [1, 3], best: {}, note: '', token: cardToken(KEY2, m.id) };
+    const out = applyInbox(s, [{ ...base, fairPick: 1 as const }], KEY2);
+    expect(out.fairPick?.[m.id]).toBe(1);
+    // neuer Bericht ohne Wahl (oder von einer älteren Seite ohne das Feld): Wahl entfällt
+    expect(applyInbox(out, [{ ...base, seq: 2, fairPick: null }], KEY2).fairPick?.[m.id]).toBeUndefined();
+    expect(applyInbox(out, [{ ...base, seq: 3 }], KEY2).fairPick?.[m.id]).toBeUndefined();
+  });
+
   it('nimmt Berichte am Server ohne PIN an und prüft nur die Form', async () => {
     const api = createLiveApi();
     const state = base();
@@ -214,7 +226,12 @@ describe('Spielbericht von der Schiedsrichterkarte', () => {
     expect((await rep({ fairness: [0, 2] })).status).toBe(422);
     expect((await rep({ best: { player: { team: 3, no: 100 } } })).status).toBe(422);
     expect((await rep({ raw: null })).status).toBe(200);
+    expect((await rep({ fairPick: 2 })).status).toBe(422);
+    expect((await rep({ fairPick: 'a' })).status).toBe(422);
+    expect((await rep({ fairPick: 0 })).status).toBe(200);
     const box = json(await api.handle('GET', '/api/live/ABC234?inbox=0', { 'x-live-key': KEY }));
-    expect(box.items.filter((i: any) => i.kind === 'report')).toHaveLength(2);
+    const reports = box.items.filter((i: any) => i.kind === 'report');
+    expect(reports).toHaveLength(3);
+    expect(reports.map((i: any) => i.fairPick)).toEqual([null, null, 0]);
   });
 });

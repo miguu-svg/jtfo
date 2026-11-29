@@ -289,7 +289,7 @@ function candidates(state: AppState, plans: TournamentPlan[]): Candidate[] {
       out.push({
         id: `placement:${id}`,
         title: `${name}: Platzierungsspiele ab Platz 5 streichen`,
-        detail: 'Gleichplatzierte der beiden Staffeln teilen sich den Platz.',
+        detail: 'Die Dritten beider Staffeln teilen sich Platz 5, die Vierten Platz 7 und so weiter.',
         mild: 4,
         deviates: false,
         apply: (st) => patchTournament(st, id, (c) => ({ ...c, placement: false })),
@@ -433,7 +433,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
     findings.push({ id: 'none', severity: 'error', title: 'Noch kein Turnier angelegt', detail: 'Mindestens ein Turnier mit zwei Mannschaften wird gebraucht.' });
   }
   if (nCourts < 1) {
-    findings.push({ id: 'courts', severity: 'error', title: 'Kein Feld vorhanden', detail: 'Die Halle braucht mindestens ein Feld.' });
+    findings.push({ id: 'courts', severity: 'error', title: 'Kein Feld vorhanden', detail: 'Der Spielort braucht mindestens ein Feld.' });
   }
   if (frame.latestEnd <= frame.firstStart) {
     findings.push({
@@ -467,7 +467,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         id: `dup:${id}`,
         severity: 'error',
         tId: id,
-        title: `${name}: Teamname doppelt`,
+        title: `${name}: Mannschaftsname doppelt`,
         detail: `${Array.from(dup).join(', ')} kommt mehrfach vor. Jede Mannschaft braucht einen eigenen Namen, sonst lassen sich Plan und Tabelle nicht lesen.`,
       });
     }
@@ -476,7 +476,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         id: `empty:${id}`,
         severity: 'warn',
         tId: id,
-        title: `${name}: ${plural(empty.length, 'Teamname fehlt', 'Teamnamen fehlen')}`,
+        title: `${name}: ${plural(empty.length, 'Mannschaftsname fehlt', 'Mannschaftsnamen fehlen')}`,
         detail: `Im Plan ${empty.length === 1 ? 'steht dafür' : 'stehen dafür'} ${empty.map((i) => teamName(tp, i)).join(', ')}.`,
       });
     }
@@ -489,7 +489,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         title: `${name}: kein passendes Feld`,
         detail:
           span > 1
-            ? `Ein Spiel braucht ${span} nebeneinanderliegende freigegebene Felder. Die gibt es in dieser Halle nicht.`
+            ? `Ein Spiel braucht ${span} nebeneinanderliegende freigegebene Felder. Die gibt es an diesem Spielort nicht.`
             : 'Für dieses Turnier ist kein Feld freigegeben.',
       });
     }
@@ -509,8 +509,8 @@ export function smartCheck(state: AppState): SmartCheckReport {
       findings.push({
         id: 'fit',
         severity: 'ok',
-        title: `Alle ${totalMatches} Spiele passen in die Hallenzeit`,
-        detail: `Erstes Spiel ${fmtTime(schedule.items[0].start)}, letztes Spielende ${fmtTime(schedule.endOfPlay)}. ${spare > 0 ? `Bis zum spätesten Spielende um ${fmtTime(frame.latestEnd)} bleiben ${fmtDur(spare)} Luft.` : 'Damit ist die Hallenzeit genau ausgeschöpft.'}`,
+        title: `Alle ${totalMatches} Spiele passen in die verfügbare Zeit`,
+        detail: `Erstes Spiel ${fmtTime(schedule.items[0].start)}, letztes Spielende ${fmtTime(schedule.endOfPlay)}. ${spare > 0 ? `Bis zum spätesten Spielende um ${fmtTime(frame.latestEnd)} bleiben ${fmtDur(spare)} Luft.` : 'Damit ist die verfügbare Zeit genau ausgeschöpft.'}`,
       });
     }
   }
@@ -527,8 +527,8 @@ export function smartCheck(state: AppState): SmartCheckReport {
       findings.push({
         id: 'capacity',
         severity: 'warn',
-        title: 'Mehr Spielzeit als Feldzeit',
-        detail: `Alle Spiele brauchen zusammen ${fmtDur(need)} Feldzeit einschließlich Wechselzeiten. Vorhanden sind ${fmtDur(have)} (${plural(nCourts, 'Feld', 'Felder')}, ${fmtTime(frame.firstStart)} bis ${fmtTime(frame.latestEnd)}). Mit einer anderen Reihenfolge allein ist das nicht zu lösen.`,
+        title: 'Die Spiele brauchen mehr Zeit, als die Felder haben',
+        detail: `Alle Spiele brauchen zusammen ${fmtDur(need)} auf den Feldern, Wechselzeiten eingerechnet. Vorhanden sind ${fmtDur(have)} (${plural(nCourts, 'Feld', 'Felder')}, ${fmtTime(frame.firstStart)} bis ${fmtTime(frame.latestEnd)}). Eine andere Reihenfolge allein löst das nicht.`,
       });
     }
   }
@@ -711,7 +711,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
               {
                 id: 'start',
                 title: `Beginn um ${need} min vorziehen`,
-                detail: `Hallenzeit ab ${fmtTime(hallStart - need)} statt ${venue.start}. Das erste Spiel beginnt um ${fmtTime(frame.firstStart - need)}.`,
+                detail: `Spielort ab ${fmtTime(hallStart - need)} statt ${venue.start} nutzen. Das erste Spiel beginnt um ${fmtTime(frame.firstStart - need)}.`,
                 mild: 9,
                 deviates: false,
                 frame: true,
@@ -732,7 +732,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
               {
                 id: 'end',
                 title: `Ende um ${need} min verlängern`,
-                detail: `Hallenzeit bis ${fmtTime(hallEnd + need)} statt ${venue.end}. Die Spiele bleiben, wie sie sind.`,
+                detail: `Spielort bis ${fmtTime(hallEnd + need)} statt ${venue.end} nutzen. Die Spiele bleiben, wie sie sind.`,
                 mild: 9,
                 deviates: false,
                 frame: true,

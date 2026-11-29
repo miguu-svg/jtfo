@@ -1,11 +1,11 @@
 /**
  * Live-Modus: der Turnierstand, der an die Handys geht.
  *
- * Übertragen wird nur, was die Handy-Ansicht zum Rechnen braucht (Halle, Turniere, Ergebnisse,
- * Entscheide, Planoptionen). Zeitplan, Tabellen und Platzierungen rechnet das Handy mit derselben
+ * Übertragen wird nur, was die Handy-Ansicht zum Rechnen braucht (Spielort, Turniere, Ergebnisse,
+ * Entscheide, Planoptionen, Handänderungen am Zeitplan) und die Hinweise der Turnierleitung. Zeitplan, Tabellen und Platzierungen rechnet das Handy mit derselben
  * Engine selbst – so kann die Anzeige nicht von der App der Turnierleitung abweichen.
  */
-import type { AppState, PlanOptions, RawResult, RuleParams, TournamentCfg, Venue } from '../engine/types';
+import type { AppState, DrawState, PlanOptions, RawResult, RuleParams, SchedEdit, TourNote, TournamentCfg, Venue } from '../engine/types';
 import { planTournaments } from '../engine/plan';
 import { DEFAULT_PDF, DEFAULT_PLAN, withRulesets } from '../engine/presets';
 
@@ -18,7 +18,17 @@ export interface LiveState {
   plan: PlanOptions;
   /** matchId -> Zwischenstand eines laufenden Spiels */
   running?: Record<string, RawResult>;
+  /** tournamentId -> Auslosung der Staffeln (ohne Gerätekennungen) */
+  draw?: Record<string, DrawState>;
+  /* ---- Turniertag ---- */
+  /** Hinweise der Turnierleitung */
+  notes?: TourNote[];
+  /** matchId -> von Hand geändertes Feld bzw. geänderte Anfangszeit */
+  schedEdits?: Record<string, SchedEdit>;
 }
+
+const MAX_LIVE_NOTES = 30;
+const MAX_NOTE_TEXT = 300;
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -56,6 +66,31 @@ export function toLiveState(s: AppState): LiveState {
     if (Object.keys(kept).length) manual[t.id] = kept;
   });
 
+  // Auslosung: wer in welcher Staffel ist; die Gerätekennungen bleiben auf dem Gerät der Turnierleitung
+  const draw: Record<string, DrawState> = {};
+  s.tournaments.forEach((t) => {
+    const d = s.draw?.[t.id];
+    if (!d) return;
+    draw[t.id] = { status: d.status, teams: d.teams.slice(), groups: d.groups, openedAt: d.openedAt, picks: d.picks.map((p) => ({ team: p.team, group: p.group, at: p.at, by: p.by })) };
+  });
+
+  // Hinweise: nur Text, Turnier, Anheften und Zeit
+  const notes: TourNote[] = (s.notes ?? [])
+    .filter((n) => n && typeof n.text === 'string' && n.text.trim())
+    .slice(-MAX_LIVE_NOTES)
+    .map((n) => ({ id: n.id, text: n.text.trim().slice(0, MAX_NOTE_TEXT), at: n.at, ...(n.tId ? { tId: n.tId } : {}), ...(n.pinned ? { pinned: true } : {}) }));
+
+  // Handänderungen am Zeitplan: nur für Spiele, die es gibt
+  const schedEdits: Record<string, SchedEdit> = {};
+  Object.keys(s.schedEdits ?? {}).forEach((id) => {
+    const e = (s.schedEdits ?? {})[id];
+    if (!matchIds.has(id) || !e) return;
+    const out: SchedEdit = {};
+    if (typeof e.court === 'number' && Number.isInteger(e.court) && e.court >= 0 && e.court < 8) out.court = e.court;
+    if (typeof e.start === 'number' && Number.isFinite(e.start) && e.start >= 0 && e.start < 1440) out.start = Math.round(e.start);
+    if (out.court !== undefined || out.start !== undefined) schedEdits[id] = out;
+  });
+
   return {
     v: 1,
     venue: { ...clone(s.venue), organizer: '' },
@@ -64,6 +99,9 @@ export function toLiveState(s: AppState): LiveState {
     manual,
     plan: { ...s.plan },
     running,
+    ...(Object.keys(draw).length ? { draw } : {}),
+    notes,
+    schedEdits,
   };
 }
 
@@ -80,6 +118,9 @@ export function fromLiveState(l: LiveState): AppState {
     pdf: { ...DEFAULT_PDF },
     running: clone(l.running ?? {}),
     votes: [],
+    ...(l.draw ? { draw: clone(l.draw) } : {}),
+    notes: clone(l.notes ?? []),
+    schedEdits: clone(l.schedEdits ?? {}),
   };
 }
 
@@ -167,6 +208,41 @@ function isPlan(p: unknown): p is PlanOptions {
   return isInt(p.seed, 0, 4294967295) && isNum(p.lookahead) && isNum(p.wRound) && isNum(p.wWait) && isNum(p.wBalance);
 }
 
+function isDraw(d: unknown): d is DrawState {
+  if (!isObj(d)) return false;
+  if (d.status !== 'open' && d.status !== 'closed') return false;
+  if (!Array.isArray(d.teams) || d.teams.length > 12 || !d.teams.every((n) => isText(n))) return false;
+  if (!isInt(d.groups, 2, 8) || !isNum(d.openedAt, Number.MAX_SAFE_INTEGER)) return false;
+  const n = d.teams.length;
+  if (!Array.isArray(d.picks) || d.picks.length > n) return false;
+  const seen = new Set<number>();
+  return d.picks.every((p) => {
+    if (!isObj(p) || !isInt(p.team, 0, n - 1) || seen.has(p.team) || !isInt(p.group, 0, (d.groups as number) - 1)) return false;
+    seen.add(p.team);
+    return isNum(p.at, Number.MAX_SAFE_INTEGER) && (p.by === 'handy' || p.by === 'leitung');
+  });
+}
+
+function isDraws(x: unknown, ids: string[]): boolean {
+  if (!isObj(x)) return false;
+  return Object.keys(x).every((k) => ids.includes(k) && isDraw(x[k]));
+}
+
+function isNotes(n: unknown): n is TourNote[] {
+  if (!Array.isArray(n) || n.length > MAX_LIVE_NOTES) return false;
+  return n.every((x) => isObj(x) && typeof x.id === 'string' && ID.test(x.id) && isText(x.text, MAX_NOTE_TEXT) && typeof x.at === 'number' && Number.isFinite(x.at) && (x.tId === undefined || x.tId === null || (typeof x.tId === 'string' && ID.test(x.tId))) && (x.pinned === undefined || typeof x.pinned === 'boolean'));
+}
+
+function isSchedEdits(e: unknown): e is Record<string, SchedEdit> {
+  if (!isObj(e)) return false;
+  const keys = Object.keys(e);
+  if (keys.length > 400) return false;
+  return keys.every((k) => {
+    const v = e[k];
+    return k.length <= 120 && isObj(v) && (v.court === undefined || isInt(v.court, 0, 7)) && (v.start === undefined || isInt(v.start, 0, 1439));
+  });
+}
+
 /** Prüft Daten, die von außen kommen, bevor die Engine damit rechnet. */
 export function isLiveState(x: unknown): x is LiveState {
   if (!isObj(x) || x.v !== 1) return false;
@@ -175,5 +251,8 @@ export function isLiveState(x: unknown): x is LiveState {
   const ids = x.tournaments.map((t) => t.id);
   if (new Set(ids).size !== ids.length) return false;
   if (x.running !== undefined && !isResults(x.running)) return false;
+  if (x.draw !== undefined && !isDraws(x.draw, ids)) return false;
+  if (x.notes !== undefined && !isNotes(x.notes)) return false;
+  if (x.schedEdits !== undefined && !isSchedEdits(x.schedEdits)) return false;
   return isResults(x.results) && isManual(x.manual) && isPlan(x.plan);
 }

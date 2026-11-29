@@ -413,6 +413,17 @@ function finish(
   return { items, byId, unscheduled, firstStart: frame.firstStart, latestEnd: frame.latestEnd, endOfPlay, overrun, teamStats, windows, courtLoad, cost };
 }
 
+/**
+ * Zeitplan aus fertigen Einträgen neu zusammenfassen: Sortierung, Spielende, Wartezeiten, Auslastung.
+ * Für Handänderungen am Plan (siehe schedEdits.ts); die Einträge selbst bleiben, wie sie sind.
+ */
+export function summarizeSchedule(venue: Venue, plans: TournamentPlan[], items: ScheduleItem[], unscheduled: string[]): ScheduleResult {
+  const sorted = items.slice().sort((x, y) => x.start - y.start || x.court - y.court);
+  const byId: Record<string, ScheduleItem> = {};
+  sorted.forEach((it) => (byId[it.matchId] = it));
+  return finish(venue, plans, dayFrame(venue), sorted, byId, unscheduled.slice());
+}
+
 export function scheduleState(state: AppState): { plans: TournamentPlan[]; schedule: ScheduleResult } {
   const plans = planTournaments(state);
   return { plans, schedule: buildSchedule(state.venue, plans, state.plan) };
@@ -461,7 +472,7 @@ export function validateSchedule(venue: Venue, plans: TournamentPlan[], s: Sched
       if (it.span !== span) out.push(`${tp.short}: ${m.label} belegt ${it.span} statt ${span} Felder.`);
       for (let k = 0; k < it.span; k++) {
         const c = it.court + k;
-        if (c < 0 || c >= nCourts) out.push(`${tp.short}: ${m.label} liegt außerhalb der Halle.`);
+        if (c < 0 || c >= nCourts) out.push(`${tp.short}: ${m.label} liegt auf einem Feld, das es nicht gibt.`);
         else if (!allowed.has(c)) out.push(`${tp.short}: ${m.label} liegt auf ${courtName(c)}, das für dieses Turnier nicht freigegeben ist.`);
       }
       if (it.start < start) out.push(`${tp.short}: ${m.label} beginnt vor dem frühesten Spielbeginn.`);

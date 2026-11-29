@@ -14,6 +14,7 @@ import { LiveBoard } from './LiveView';
 import { checkLive, endLive, liveHelperLink, liveLink, liveScreenLink, liveVoteLink, pollInbox, renewPin, sendLive, setPublicBase, startLive, useLive } from './liveStore';
 import { localScreenUrl } from './sync';
 import { applyInbox } from './inbox';
+import { applyDrawRequests, cryptoRandom } from '../engine/draw';
 import { cardToken, sameToken } from './cardToken';
 import { loadSession } from './sync';
 
@@ -44,16 +45,20 @@ export function LiveSync() {
     const id = window.setTimeout(() => sendLive(state), 700);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running]);
+  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running, state.draw, state.notes, state.schedEdits]);
 
-  // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen
+  // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen,
+  // während einer offenen Auslosung öfter, damit das Handy sein Los schnell sieht
+  const drawing = Object.values(state.draw ?? {}).some((d) => d.status === 'open');
   useEffect(() => {
     if (!code) return;
     const tick = () => {
       if (document.visibilityState === 'hidden' && !navigator.onLine) return;
       void pollInbox((items) => {
         const key = loadSession()?.key;
-        dispatch({ type: 'sync', fn: (s) => applyInbox(s, items, key) });
+        // Der Zufall für die Auslosung wird hier gezogen, nicht im Reducer (der bleibt rein)
+        const rands = items.filter((i) => i.kind === 'draw').map(() => cryptoRandom());
+        dispatch({ type: 'sync', fn: (s) => applyDrawRequests(applyInbox(s, items, key), items, rands) });
         // Spielberichte von der Schiedsrichterkarte kurz melden (nur mit passendem Kartenschlüssel)
         const reports = items.filter((i) => i.kind === 'report' && key && sameToken(i.token, cardToken(key, i.matchId)));
         if (reports.length === 1 && reports[0].kind === 'report') notify(`Spielbericht zu Spiel ${reports[0].matchNr} eingegangen.`, false);
@@ -61,9 +66,9 @@ export function LiveSync() {
       });
     };
     tick();
-    const id = window.setInterval(tick, 3000);
+    const id = window.setInterval(tick, drawing ? 1500 : 3000);
     return () => window.clearInterval(id);
-  }, [code, dispatch]);
+  }, [code, dispatch, drawing]);
 
   // Lebenszeichen: Auch ohne Änderung geht der Stand regelmäßig raus. Verliert ein Online-Speicher
   // den Eintrag, ist er so nach spätestens zwei Minuten wieder da.
@@ -127,7 +132,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** Der QR-Code groß: für Beamer, Bildschirm am Eingang oder zum Abfotografieren. */
-function QrSheet({ link, title, sub, hint = 'Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.', onClose }: { link: string; title: string; sub: string; hint?: string; onClose: () => void }) {
+export function QrSheet({ link, title, sub, hint = 'Mit der Handy-Kamera scannen und Ergebnisse live verfolgen.', onClose }: { link: string; title: string; sub: string; hint?: string; onClose: () => void }) {
   return (
     <Sheet label={`QR-Code: ${title}`} onClose={onClose}>
       <div className="panel flex w-[min(92vw,34rem)] flex-col items-center gap-4 p-6 text-center sm:p-8">
@@ -160,13 +165,13 @@ function PreviewSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Öffnet die Anzeige für Beamer oder Fernseher in einem eigenen Fenster, das sich auf den zweiten Bildschirm ziehen lässt. */
-function openLocalScreen() {
+export function openLocalScreen() {
   const w = window.open(localScreenUrl(), 'jtfo-vollbild', 'popup,width=1280,height=720');
   if (!w) notify('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.', false);
 }
 
 /** Schaltfläche, die eine Adresse kopiert und das kurz bestätigt. */
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -203,7 +208,7 @@ function LiveExtras({ onQr }: { onQr: (q: { link: string; title: string; sub: st
           <Icon name="monitor" size={18} />
           Vollbild für Beamer oder Fernseher
         </h4>
-        <p className="text-sm text-ink-2">Spielstände, Spieltag und Tabellen groß für die Halle. Auf diesem Rechner als eigenes Fenster für den zweiten Bildschirm, auf einem anderen Gerät über den Link.</p>
+        <p className="text-sm text-ink-2">Spielstände, Spieltag, Tabellen und Hinweise groß für alle am Spielort. Auf diesem Rechner als eigenes Fenster für den zweiten Bildschirm, auf einem anderen Gerät über den Link.</p>
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={openLocalScreen}>
             Hier öffnen
@@ -245,12 +250,12 @@ function LiveExtras({ onQr }: { onQr: (q: { link: string; title: string; sub: st
           <Icon name="trophy" size={18} />
           Abstimmung
         </h4>
-        <p className="text-sm text-ink-2">Beste Spielerin, bester Spieler und Torwart mit Schule und Rückennummer. Der QR-Code steht auf jeder Schiedsrichterkarte; hier gibt es ihn auch für alle.</p>
+        <p className="text-sm text-ink-2">Wer den QR-Code scannt, stimmt für die beste Spielerin oder den besten Spieler und den besten Torwart: Mannschaft wählen, Rückennummer eintragen.</p>
         <p className="text-sm font-semibold" role="status">
           {votes === 0 ? 'Noch keine Stimme eingegangen.' : `${votes} ${votes === 1 ? 'Stimme' : 'Stimmen'} eingegangen. Die Auszählung steht weiter unten.`}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
-          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveVoteLink(), title: 'Abstimmung', sub: 'Beste Spielerin, bester Spieler, bester Torwart', hint: 'Scannen, Schule und Rückennummer wählen.' })}>
+          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveVoteLink(), title: 'Abstimmung', sub: 'Beste Spielerin, bester Spieler, bester Torwart', hint: 'Scannen, Mannschaft und Rückennummer wählen.' })}>
             QR-Code
           </button>
           <CopyButton text={liveVoteLink()} label="Link kopieren" />
@@ -298,7 +303,7 @@ export function LivePanel() {
     notify('Übertragung beendet. Alle QR-Codes dieser Übertragung führen jetzt ins Leere, auch gedruckte.', false);
   };
 
-  // Aushang mit großem QR-Code: zum Ausdrucken und Aufhängen in der Halle
+  // Aushang mit großem QR-Code: zum Ausdrucken und Aufhängen am Spielort
   const poster = async () => {
     try {
       const out = await saveFile(qrPosterFileName(state.venue), await buildQrPoster(state.venue, link));
@@ -353,7 +358,7 @@ export function LivePanel() {
       ) : !live.available ? (
         <div>
           <p className="max-w-[64ch] text-ink-2">
-            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über einen Live-Server laufen: online (zum Beispiel auf Vercel) oder mit dem mitgelieferten Server im WLAN der Halle. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
+            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über einen Live-Server laufen: online (zum Beispiel auf Vercel) oder mit dem mitgelieferten Server im WLAN vor Ort. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
           </p>
           <details className="inset mt-4 px-4 py-3">
             <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold">
@@ -367,7 +372,7 @@ export function LivePanel() {
               <li>Der Server nennt die Adresse im WLAN. Öffne sie am Laptop statt dieser Seite; dein Plan liegt im Browser und muss dort neu geladen oder eingegeben werden.</li>
               <li>Schalte hier „Live“ ein. Handys im selben WLAN oder Hotspot scannen den QR-Code.</li>
             </ol>
-            <p className="mt-2 text-sm text-ink-3">Für den Betrieb über das Internet braucht der Server eine feste Adresse, zum Beispiel auf einem Schulserver.</p>
+            <p className="mt-2 text-sm text-ink-3">Für den Betrieb über das Internet braucht der Server eine feste Adresse, zum Beispiel auf einem Server des Vereins oder der Schule.</p>
           </details>
         </div>
       ) : !on ? (
@@ -401,7 +406,7 @@ export function LivePanel() {
             )}
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" role="status" style={{ color: live.phase === 'error' ? 'var(--bad)' : 'var(--ink-2)' }}>
               <Icon name={live.phase === 'error' ? 'error' : live.phase === 'sending' ? 'clock' : 'check'} size={16} />
-              {live.phase === 'error' ? `${live.error ?? 'Der Stand konnte nicht übertragen werden.'} Die App versucht es gleich noch einmal.` : live.lastPush ? `Zuletzt übertragen um ${stamp(live.lastPush)} Uhr. Übertragen werden Titel, Halle, Mannschaften, Spielplan und Ergebnisse.` : 'Stand wird übertragen …'}
+              {live.phase === 'error' ? `${live.error ?? 'Der Stand konnte nicht übertragen werden.'} Die App versucht es gleich noch einmal.` : live.lastPush ? `Zuletzt übertragen um ${stamp(live.lastPush)} Uhr. Übertragen werden Titel, Spielort, Mannschaften, Spielplan, Ergebnisse und Hinweise.` : 'Stand wird übertragen …'}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="btn btn-strong btn-sm" onClick={() => setSheet('qr')}>

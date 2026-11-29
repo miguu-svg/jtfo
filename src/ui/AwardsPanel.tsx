@@ -162,17 +162,20 @@ function AwardRow({ tp, cat, title }: { tp: TournamentPlan; cat: AwardCat; title
   );
 }
 
-/** Fair-Play: fairste Mannschaft und aufklappbare Tabelle; Noten kommen aus der Ergebnisliste. */
+/** Fair-Play: fairste Mannschaft und aufklappbare Tabelle; Noten und Wahl kommen aus der Ergebnisliste und den Spielberichten. */
 function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
   const { state } = useStore();
-  const rows = fairTableFor(tp, state.fairness, res);
-  const rated = rows.filter((r) => r.avg !== null);
+  const rows = fairTableFor(tp, state.fairness, res, state.fairPick);
+  const rated = rows.filter((r) => r.rank !== null);
   const best = fairest(rows);
+  const anyPick = rows.some((r) => r.picks > 0);
+  const why = (r: (typeof rows)[number]) =>
+    [r.picks ? `${r.picks}× gewählt` : '', r.avg !== null ? `Ø ${fmtAvg(r.avg)}${best.length === 1 ? ` aus ${r.rated} ${r.rated === 1 ? 'Spiel' : 'Spielen'}` : ''}` : ''].filter(Boolean).join(', ');
   return (
     <div className="inset mt-3 min-w-0 p-3.5">
       <p className="text-sm font-semibold text-ink-2">Fair-Play</p>
       {rated.length === 0 ? (
-        <p className="mt-1 text-sm text-ink-3">Fairness-Noten trägst du in der Ergebnisliste je Spiel ein (wie auf der Schiedsrichterkarte).</p>
+        <p className="mt-1 text-sm text-ink-3">Fairness-Noten und die Fair-Play-Mannschaft trägst du in der Ergebnisliste je Spiel ein, wie auf der Schiedsrichterkarte. Spielberichte per Handy kommen von selbst dazu.</p>
       ) : (
         <>
           <p className="mt-1">
@@ -183,13 +186,9 @@ function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
                 <span className="font-semibold">{teamName(tp, r.team)}</span>
               </span>
             ))}
-            <span className="num text-ink-2">
-              {' '}
-              (Ø {fmtAvg(best[0].avg)}
-              {best.length === 1 ? ` aus ${best[0].rated} ${best[0].rated === 1 ? 'Spiel' : 'Spielen'}` : ''})
-            </span>
+            <span className="num text-ink-2"> ({why(best[0])})</span>
           </p>
-          {best.length > 1 && <p className="mt-1 text-sm text-ink-3">Gleicher Durchschnitt: Die Turnierleitung entscheidet.</p>}
+          {best.length > 1 && <p className="mt-1 text-sm text-ink-3">Gleichstand: Die Turnierleitung entscheidet.</p>}
           <details className="mt-2">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
               <Icon name="down" size={16} className="chev shrink-0 text-ink-3" />
@@ -203,7 +202,8 @@ function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
                       Pl.
                     </th>
                     <th className="l">Mannschaft</th>
-                    <th>Spiele</th>
+                    {anyPick && <th>gewählt</th>}
+                    <th>benotet</th>
                     <th>Ø</th>
                   </tr>
                 </thead>
@@ -212,6 +212,7 @@ function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
                     <tr key={r.team}>
                       <td className="l">{r.rank ?? '–'}</td>
                       <td className={`l wrapcell ${r.rank === 1 ? 'font-semibold' : ''}`}>{teamName(tp, r.team)}</td>
+                      {anyPick && <td className="num">{r.picks}</td>}
                       <td className="num">{r.rated}</td>
                       <td className="num">{fmtAvg(r.avg)}</td>
                     </tr>
@@ -219,7 +220,7 @@ function FairPlay({ tp, res }: { tp: TournamentPlan; res: Resolved | null }) {
                 </tbody>
               </table>
             </div>
-            <p className="mt-1 text-xs text-ink-3">Noten 1 (sehr fair) bis 5 (unfair); gleicher Durchschnitt heißt gleicher Platz.</p>
+            <p className="mt-1 text-xs text-ink-3">Zuerst zählt, wie oft die Schiedsrichter eine Mannschaft als Fair-Play-Mannschaft gewählt haben, dann der Durchschnitt der Noten 1 (sehr fair) bis 5 (unfair).</p>
           </details>
         </>
       )}
@@ -233,6 +234,7 @@ export function AwardsPanel() {
   if (!plans.length) return null;
   return (
     <Panel
+      id="auszeichnungen"
       reveal
       title="Auszeichnungen"
       action={

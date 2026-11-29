@@ -193,6 +193,26 @@ describe('Live-Stand', () => {
     });
   });
 
+  it('überträgt Hinweise und Handänderungen am Zeitplan und prüft sie', () => {
+    const state = (PRESETS.find((p) => p.id === 'verein8') ?? PRESETS[0]).build();
+    const plans = planTournaments(state);
+    const base = buildSchedule(state.venue, plans, state.plan);
+    const [a] = base.items;
+    state.schedEdits = { [a.matchId]: { start: a.start + 20, court: 1 }, 'gibt-es-nicht': { start: 600 } };
+    state.notes = [{ id: 'n1', text: ' Finale 15 Minuten später ', at: 1000, pinned: true }];
+    const live = toLiveState(state);
+    expect(Object.keys(live.schedEdits ?? {})).toEqual([a.matchId]);
+    expect(live.notes).toEqual([{ id: 'n1', text: 'Finale 15 Minuten später', at: 1000, pinned: true }]);
+    expect(isLiveState(JSON.parse(JSON.stringify(live)))).toBe(true);
+    const back = fromLiveState(live);
+    expect(back.schedEdits).toEqual(live.schedEdits);
+    expect(back.notes).toEqual(live.notes);
+    // fremde Daten: zu langer Hinweis, unsinnige Zeit
+    expect(isLiveState({ ...live, notes: [{ id: 'n1', text: 'x'.repeat(301), at: 1 }] })).toBe(false);
+    expect(isLiveState({ ...live, schedEdits: { [a.matchId]: { start: 99999 } } })).toBe(false);
+    expect(isLiveState({ ...live, schedEdits: { [a.matchId]: { court: 9 } } })).toBe(false);
+  });
+
   it('nimmt Entscheide nur für vorhandene Teams mit und lässt leere Ergebnisse weg', () => {
     const state = (PRESETS.find((p) => p.id === 'basket2') ?? PRESETS[0]).build();
     const id = state.tournaments[0].id;

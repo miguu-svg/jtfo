@@ -28,6 +28,8 @@ interface Best {
 interface Draft {
   raw: RawResult;
   fairness: (number | null)[];
+  /** Fair-Play-Mannschaft des Spiels: 0 = erstgenannte, 1 = zweitgenannte */
+  fairPick: 0 | 1 | null;
   best: Record<Cat, Best>;
   note: string;
   /** Was zuletzt erfolgreich gesendet wurde (JSON des Berichts), '' = noch nichts */
@@ -42,7 +44,7 @@ const EMPTY_BEST: Best = { team: null, no: '', name: '' };
 const draftKey = (code: string, match: number, token: string) => `jtfo-turnierplaner:bericht:${code}:${match}:${token}`;
 
 function emptyDraft(raw: RawResult): Draft {
-  return { raw, fairness: [null, null], best: { player: { ...EMPTY_BEST }, keeper: { ...EMPTY_BEST } }, note: '', sent: '', sentAt: 0 };
+  return { raw, fairness: [null, null], fairPick: null, best: { player: { ...EMPTY_BEST }, keeper: { ...EMPTY_BEST } }, note: '', sent: '', sentAt: 0 };
 }
 
 /** Gespeicherten Entwurf lesen; alles Unplausible fällt auf leer zurück. */
@@ -62,6 +64,7 @@ function loadDraft(code: string, match: number, token: string): Draft | null {
         const v = Array.isArray(d.fairness) ? d.fairness[i] : null;
         return typeof v === 'number' && v >= 1 && v <= 5 ? v : null;
       }),
+      fairPick: d.fairPick === 0 || d.fairPick === 1 ? d.fairPick : null,
       best: { player: best(d.best?.player), keeper: best(d.best?.keeper) },
       note: typeof d.note === 'string' ? d.note.slice(0, NOTE_MAX) : '',
       sent: typeof d.sent === 'string' ? d.sent : '',
@@ -119,6 +122,37 @@ function FairNotes({ id, team, value, onChange }: { id: string; team: string; va
         })}
       </div>
     </div>
+  );
+}
+
+/** Fair-Play-Mannschaft dieses Spiels: eine der beiden oder keine; erneutes Tippen hebt die Wahl auf. */
+function FairPickChoice({ teams, value, onChange }: { teams: [string, string]; value: 0 | 1 | null; onChange: (v: 0 | 1 | null) => void }) {
+  return (
+    <fieldset className="hairline mt-4 pt-4">
+      <legend className="sr-only">Fair-Play-Mannschaft dieses Spiels</legend>
+      <p className="font-semibold leading-snug" aria-hidden="true">
+        Fair-Play-Mannschaft dieses Spiels
+      </p>
+      <p id="rp-pick-hint" className="mt-1 text-sm text-ink-2">
+        Freiwillig. Wer war die fairere Mannschaft? Zählt für die Fair-Play-Wertung.
+      </p>
+      <div className="rp-pick mt-3" role="radiogroup" aria-label="Fair-Play-Mannschaft dieses Spiels" aria-describedby="rp-pick-hint">
+        {teams.map((t, i) => {
+          const side = i as 0 | 1;
+          const on = value === side;
+          return (
+            <button key={i} type="button" role="radio" aria-checked={on} className="rp-pick-btn" data-on={on || undefined} onClick={() => onChange(on ? null : side)}>
+              <span className="rp-pick-mark" aria-hidden="true">
+                {on && <Icon name="check" size={16} strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 text-left" style={{ overflowWrap: 'anywhere' }}>
+                {t}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -300,7 +334,7 @@ export function ReportApp({ code, match, token }: { code: string; match: number;
       const b = d.best[c];
       if (bestComplete(b)) best[c] = { team: b.team as number, no: Number(b.no), name: b.name.trim().slice(0, 60) };
     });
-    return { matchId: row.m.id, matchNr: row.nr, token, raw: trimRaw(raw), fairness: d.fairness.slice(0, 2), best, note: d.note.trim().slice(0, NOTE_MAX) };
+    return { matchId: row.m.id, matchNr: row.nr, token, raw: trimRaw(raw), fairness: d.fairness.slice(0, 2), fairPick: d.fairPick, best, note: d.note.trim().slice(0, NOTE_MAX) };
   };
 
   const send = async () => {
@@ -351,6 +385,8 @@ export function ReportApp({ code, match, token }: { code: string; match: number;
               <dd>
                 {row.pair.a}: {sent.fairness[0] ?? '–'} · {row.pair.b}: {sent.fairness[1] ?? '–'}
               </dd>
+              <dt>Fair-Play</dt>
+              <dd>{sent.fairPick === 0 ? row.pair.a : sent.fairPick === 1 ? row.pair.b : '–'}</dd>
               {cats.map((c) => {
                 const b = sent?.best[c];
                 return [
@@ -461,6 +497,7 @@ export function ReportApp({ code, match, token }: { code: string; match: number;
                 />
               ))}
             </div>
+            <FairPickChoice teams={[row.pair.a, row.pair.b]} value={d.fairPick} onChange={(fairPick) => setDraft({ ...d, fairPick })} />
           </section>
 
           {cats.map((c) => (

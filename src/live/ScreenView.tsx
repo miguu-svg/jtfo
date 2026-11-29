@@ -6,9 +6,9 @@
  * am Rechner der Turnierleitung, auch ohne Netz) oder über den Live-Server (anderes Gerät).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { AppState, RawResult } from '../engine/types';
+import type { AppState, RawResult, TourNote } from '../engine/types';
 import { planTournaments, resolvePlan, teamName, type Resolved } from '../engine/plan';
-import { buildSchedule } from '../engine/scheduler';
+import { scheduleWithEdits } from '../engine/schedEdits';
 import { planRows, shortTeam, type PlanRow } from '../engine/view';
 import { jtNorm, jtSigned } from '../engine/core/standings-core.js';
 import { coreScoring } from '../engine/rules';
@@ -18,6 +18,7 @@ import type { TournamentPlan } from '../engine/types';
 import { BrandMark, Icon, tColor } from '../ui/kit';
 import { fromLiveState, isLiveState } from './snapshot';
 import { appBase, pullLive, type LiveEnvelope } from './sync';
+import { DrawBoard, showsDraw } from './DrawBoard';
 import './screen.css';
 
 export type ScreenMode = 'live' | 'stale' | 'local';
@@ -99,7 +100,7 @@ interface View {
 
 function buildView(state: AppState): View {
   const plans = planTournaments(state);
-  const schedule = buildSchedule(state.venue, plans, state.plan);
+  const schedule = scheduleWithEdits(state.venue, plans, state);
   const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
   const rows = planRows(state.venue, plans, schedule, resolved);
   const scores = new Map<string, Score | null>();
@@ -189,6 +190,43 @@ function Duel({ row, score, big }: { row: PlanRow; score: Score | null; big?: bo
 }
 
 const roundOf = (r: PlanRow) => (r.m.phase === 'ko' ? r.m.label : r.tp.structure.groups.length > 1 ? r.m.label : '');
+
+/* ------------------------------------------------------------------ */
+/* Unten: Hinweise der Turnierleitung                                  */
+/* ------------------------------------------------------------------ */
+
+const NOTE_MS = 9000;
+
+/** Laufband unter den Feldern: ein Hinweis zur Zeit, angeheftete zuerst; mehrere wechseln sich ab. */
+function NotesBand({ notes, plans }: { notes: TourNote[]; plans: TournamentPlan[] }) {
+  const [i, setI] = useState(0);
+  const n = notes.length;
+  useEffect(() => {
+    if (n < 2) return;
+    const id = window.setInterval(() => setI((k) => (k + 1) % n), NOTE_MS);
+    return () => window.clearInterval(id);
+  }, [n]);
+  const note = notes[i % n];
+  if (!note) return null;
+  const tp = note.tId ? plans.find((t) => t.cfg.id === note.tId) : undefined;
+  return (
+    <section className="tv-notes" data-pinned={note.pinned || undefined} aria-label="Hinweise der Turnierleitung">
+      <span className="tv-notes-tag">
+        <Icon name={note.pinned ? 'pin' : 'note'} size={22} />
+        Hinweis
+      </span>
+      <p key={note.id} className="tv-notes-text">
+        {tp && <Bib index={tp.index} label={tp.label} />}
+        <span>{note.text}</span>
+      </p>
+      {n > 1 && (
+        <span className="tv-notes-count num" aria-hidden="true">
+          {(i % n) + 1}/{n}
+        </span>
+      )}
+    </section>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Links: die Felder                                                   */
@@ -422,10 +460,12 @@ function buildPages(view: View, state: AppState): Page[] {
     const from = firstOpen >= 0 ? Math.min(firstOpen, Math.max(0, view.rows.length - win)) : Math.max(0, view.rows.length - win);
     const slice = view.rows.slice(from, from + win);
     const last = slice[slice.length - 1];
+    // Nach Handänderungen am Zeitplan stehen die Nummern nicht mehr der Reihe nach: dann nach der Uhrzeit benennen.
+    const inOrder = slice.every((r, k) => k === 0 || r.nr === slice[k - 1].nr + 1);
     pages.push({
       key: 'day',
       title: 'Spieltag',
-      kicker: firstOpen >= 0 ? `Spiele ${slice[0].nr} bis ${last.nr} von ${view.rows.length}` : `Alle ${view.rows.length} Spiele gewertet`,
+      kicker: firstOpen < 0 ? `Alle ${view.rows.length} Spiele gewertet` : inOrder ? `Spiele ${slice[0].nr} bis ${last.nr} von ${view.rows.length}` : `Ab ${fmtTime(slice[0].item.start)} Uhr, ${view.rows.length} Spiele insgesamt`,
       body: <GamesPage rows={slice} view={view} />,
     });
   }
@@ -477,6 +517,7 @@ const fsElement = () => document.fullscreenElement ?? (document as FsDoc).webkit
 
 export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode: ScreenMode; updatedAt?: number }) {
   const view = useMemo(() => buildView(state), [state]);
+  const notes = useMemo(() => (state.notes ?? []).slice().sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.at - a.at), [state.notes]);
 
   // Die Uhr entscheidet mit, welches Spiel "läuft": alle 15 Sekunden neu bewerten
   const [now, setNow] = useState(clockMin);
@@ -587,7 +628,7 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
   const twoCols = courts > 4;
 
   return (
-    <div ref={root} className="tv" data-idle={idle || undefined} data-fs={fs || undefined}>
+    <div ref={root} className="tv" data-idle={idle || undefined} data-fs={fs || undefined} data-notes={notes.length > 0 || undefined}>
       <div className="tv-bg" aria-hidden="true" />
 
       <header className="tv-head">
@@ -646,6 +687,8 @@ export function ScreenBoard({ state, mode, updatedAt }: { state: AppState; mode:
           )}
         </section>
       </main>
+
+      {notes.length > 0 && <NotesBand notes={notes} plans={view.plans} />}
 
       <div className="tv-ctl" role="toolbar" aria-label="Anzeige steuern">
         <button type="button" className="tv-btn" onClick={() => step(-1)} aria-label="Vorherige Seite" disabled={pages.length < 2}>
@@ -735,7 +778,12 @@ function LocalScreen() {
   }, [raw]);
   const stable = useStable(state);
   if (!stable) return <Notice title="Noch kein Turnier auf diesem Gerät" text="Diese Anzeige zeigt den Plan, der im Turnierplaner in diesem Browser angelegt ist. Lege dort ein Turnier an; die Anzeige füllt sich von selbst." action={{ label: 'Zum Turnierplaner', href: `${appBase()}#planer` }} />;
-  return <ScreenBoard state={stable} mode="local" />;
+  return <Board state={stable} mode="local" code={null} />;
+}
+
+/** Während einer offenen Auslosung zeigt das Vollbild die Auslosungstafel, danach wieder den Spielbetrieb. */
+function Board({ code, ...p }: { state: AppState; mode: ScreenMode; updatedAt?: number; code: string | null }) {
+  return showsDraw(p.state) ? <DrawBoard state={p.state} code={code} /> : <ScreenBoard {...p} />;
 }
 
 /** Behält dasselbe Objekt, solange sich der Inhalt nicht ändert (spart das Neurechnen des Plans). */
@@ -782,7 +830,7 @@ function RemoteScreen({ code }: { code: string }) {
   if (!state || !env) {
     return phase === 'offline' ? <Notice title="Keine Verbindung zum Live-Server" text="Prüfe das Netz dieses Geräts. Die Anzeige versucht es von selbst weiter." /> : <Notice title="Stand wird geladen …" text="Einen Moment, die Anzeige holt den aktuellen Turnierstand." />;
   }
-  return <ScreenBoard state={state} mode={phase === 'offline' ? 'stale' : 'live'} updatedAt={env.updatedAt} />;
+  return <Board state={state} mode={phase === 'offline' ? 'stale' : 'live'} updatedAt={env.updatedAt} code={code} />;
 }
 
 /** ?screen=local (code = null): Stand aus diesem Browser. ?screen=CODE: Stand vom Live-Server. */

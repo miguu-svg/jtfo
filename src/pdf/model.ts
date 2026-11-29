@@ -162,7 +162,8 @@ export function prepare(input: PdfInput, opts: PdfOptions): Prepared {
     return 0;
   };
   rows.sort(order);
-  rows.forEach((r, i) => (r.nr = i + 1));
+  // Feste Spielnummern aus dem errechneten Plan: Verlegte Spiele behalten ihre Nummer (Karten, Spielbericht-Links)
+  rows.forEach((r, i) => (r.nr = input.schedule.nr?.[r.m.id] ?? i + 1));
   tours.forEach((t) => t.rows.sort((a, b) => a.nr - b.nr));
 
   const v = input.venue;

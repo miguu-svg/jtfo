@@ -3,7 +3,7 @@
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { PDFFont, PDFImage } from 'pdf-lib';
-import type { ScheduleItem, Venue, Vote, Award, AwardCat } from '../../engine/types';
+import type { ScheduleItem, Venue, Vote, Award, AwardCat, TourNote } from '../../engine/types';
 import { fmtDate } from '../../engine/time';
 import { APP_NAME, basisOf } from '../../engine/rules';
 import { prepare } from '../model';
@@ -11,7 +11,41 @@ import type { MatchRow, PdfInput, Prepared, TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
 
-export type DocKind = 'schedule' | 'clipboard' | 'refcards' | 'doorsigns' | 'report';
+export type DocKind = 'schedule' | 'clipboard' | 'refcards' | 'doorsigns' | 'fieldcards' | 'report' | 'certificates';
+
+/** Welche Urkunden entstehen und was darauf steht (Schritt 6). */
+export interface CertOptions {
+  /** Je Mannschaft eine Urkunde mit ihrer Platzierung */
+  places: boolean;
+  /** Beste Spielerin / bester Spieler */
+  player: boolean;
+  /** Beste Torhüterin / bester Torwart (nur Sportarten mit Tor) */
+  keeper: boolean;
+  /** Fair-Play-Mannschaft */
+  fair: boolean;
+  /** Anlass in der Kopfzeile; leer = Titel der Veranstaltung */
+  title: string;
+  /** Ort; leer = Spielort */
+  place: string;
+  /** Datum als Text; leer = Datum der Veranstaltung */
+  date: string;
+  /** Bis zu zwei Unterschriften; leere Namen ergeben eine Linie zum Unterschreiben */
+  signers: { name: string; role: string }[];
+  /** Logo des Veranstalters oben (wenn vorhanden) */
+  orgLogo: boolean;
+}
+
+export const DEFAULT_CERT: CertOptions = {
+  places: true,
+  player: true,
+  keeper: true,
+  fair: true,
+  title: '',
+  place: '',
+  date: '',
+  signers: [{ name: '', role: 'Turnierleitung' }],
+  orgLogo: true,
+};
 
 export interface DocInput extends PdfInput {
   votes?: Vote[];
@@ -19,6 +53,10 @@ export interface DocInput extends PdfInput {
   awards?: Record<string, Partial<Record<AwardCat, Award>>>;
   /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft] */
   fairness?: Record<string, (number | null)[]>;
+  /** matchId -> Fair-Play-Mannschaft des Spiels (0 = erstgenannte, 1 = zweitgenannte) */
+  fairPick?: Record<string, 0 | 1>;
+  /** Hinweise der Turnierleitung */
+  notes?: TourNote[];
 }
 
 export interface DocOptions {
@@ -34,8 +72,10 @@ export interface DocOptions {
   tId?: string | null;
   /** Logo des Veranstalters als data:-URL (PNG oder JPEG); erscheint im Kopf der Dokumente. */
   orgLogo?: string;
-  /** Klemmbrett: Adresse der Handy-Ansicht für den QR-Code. Fehlt sie, gibt es keinen QR-Code. */
+  /** Klemmbrett und Feldkarten: Adresse der Handy-Ansicht für den QR-Code. Fehlt sie, gibt es keinen QR-Code. */
   liveUrl?: string;
+  /** Urkunden: Auswahl und Texte */
+  cert?: CertOptions;
 }
 
 export interface Doc {
@@ -167,6 +207,53 @@ export function rowsFor(doc: Doc): MatchRow[] {
 export function toursFor(doc: Doc): TourModel[] {
   const id = doc.opts.tId;
   return id ? doc.prep.tours.filter((t) => t.tp.cfg.id === id) : doc.prep.tours;
+}
+
+/**
+ * Hinweise der Turnierleitung für ein Dokument: ohne Turnier alle, sonst die allgemeinen und die dieses Turniers.
+ * Angeheftete zuerst, dann die neuesten.
+ */
+export function notesFor(doc: Pick<Doc, 'input' | 'opts'>, tId: string | null = doc.opts.tId ?? null): TourNote[] {
+  return (doc.input.notes ?? [])
+    .filter((n) => n && typeof n.text === 'string' && n.text.trim() !== '' && (!tId || !n.tId || n.tId === tId))
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.at ?? 0) - (a.at ?? 0));
+}
+
+/**
+ * Hinweise als Band: Orange-Leiste links, „Hinweise“ und die Texte als Aufzählung (angeheftete fett).
+ * Höchstens maxLines Zeilen; was nicht passt, endet mit „…“ und „+ n weitere“. Gibt die Höhe zurück (0 ohne Hinweise).
+ */
+export function drawNotes(sh: Sheet, notes: TourNote[], x: number, top: number, width: number, maxLines = 3, size = 8): number {
+  if (notes.length === 0) return 0;
+  const lead = size * 1.3;
+  const pad = 5;
+  const labelW = sh.widthOf('Hinweise', size * 0.92, true) + 10;
+  const textX = x + 8 + labelW;
+  const textW = width - (textX - x) - pad;
+  const lines: { text: string; bold: boolean; first: boolean }[] = [];
+  let shown = 0;
+  for (const n of notes) {
+    const wrapped = sh.wrap(winAnsi(n.text.trim().replace(/\s+/g, ' ')), textW - 8, size, !!n.pinned);
+    if (lines.length + 1 > maxLines) break;
+    const room = maxLines - lines.length;
+    const take = wrapped.slice(0, room);
+    if (wrapped.length > room) take[take.length - 1] = sh.fit(`${take[take.length - 1]} …`, textW - 8, size, !!n.pinned, size).text;
+    take.forEach((t, i) => lines.push({ text: t, bold: !!n.pinned, first: i === 0 }));
+    shown++;
+    if (wrapped.length > room) break;
+  }
+  const rest = notes.length - shown;
+  const h = lines.length * lead + pad * 2 - (lead - size) + (rest > 0 ? lead * 0.85 : 0);
+  sh.rect(x, top, width, h, { fill: C.input });
+  sh.rect(x, top, 3, h, { fill: C.hot });
+  sh.text('Hinweise', x + 8, top - pad - size * 0.82, { size: size * 0.92, bold: true, color: C.hotInk });
+  lines.forEach((l, i) => {
+    const base = top - pad - size * 0.82 - i * lead;
+    if (l.first) sh.text('•', textX, base, { size, bold: true, color: C.hotInk });
+    sh.text(l.text, textX + 8, base, { size, bold: l.bold });
+  });
+  if (rest > 0) sh.text(`+ ${rest} ${rest === 1 ? 'weiterer Hinweis' : 'weitere Hinweise'} in der Live-Ansicht`, textX + 8, top - pad - size * 0.82 - lines.length * lead + 1, { size: size * 0.85, color: C.muted });
+  return h;
 }
 
 /** Leere Seite mit einem Hinweis, damit nie ein PDF ohne Seiten entsteht. */

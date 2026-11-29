@@ -1,12 +1,16 @@
 /**
- * Dokumente zum Drucken: Spielplan auf einer Seite, Schiedsrichterkarten, Kabinenschilder, Abschlussprotokoll.
- * Dazu die Logos der Schulen (für die Kabinenschilder) und die Auszählung der Abstimmung.
+ * Dokumente zum Drucken: Klemmbrett, Spielplan auf einer Seite, Schiedsrichterkarten, Kabinenschilder,
+ * Feldkarten, Turnierverlauf bzw. Abschlussprotokoll und der Weg zu den Urkunden (Schritt 6).
+ * Dazu die Logos der Mannschaften (für die Kabinenschilder).
+ * Mit `kinds` zeigt die Liste nur diese Dokumente (Schritt 5 zum Beispiel nur den Turnierverlauf).
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
 import { Icon, Panel, Segmented, Select } from './kit';
 import { saveFile } from './download';
-import { buildDoc, docFileName, type DocKind } from '../pdf/docs';
+import { buildDoc, docFileName, docTitle, type DocKind } from '../pdf/docs';
+import { loadCertOptions } from './StepCertificates';
+import { withTransition } from './uiState';
 import { logoKey, removeLogo, setLogoFromFile, useLogos, useOrgLogo } from './logos';
 import { liveLink, liveReportLink, useLive } from '../live/liveStore';
 import { teamName } from '../engine/plan';
@@ -88,8 +92,11 @@ function Logos({ schools }: { schools: string[] }) {
   );
 }
 
-export function DocsPanel() {
-  const { state, plans, schedule, resolved } = useStore();
+/** Schritt der Urkunden (0-basiert): der sechste Schritt. */
+const CERT_STEP = 5;
+
+export function DocsPanel({ kinds, title = 'Dokumente zum Drucken', i = 1 }: { kinds?: DocKind[]; title?: string; i?: number } = {}) {
+  const { state, dispatch, plans, schedule, resolved } = useStore();
   const live = useLive();
   const logos = useLogos();
   const orgLogo = useOrgLogo();
@@ -114,19 +121,30 @@ export function DocsPanel() {
   const total = resolved.reduce((n, r) => n + r.total, 0);
   const played = resolved.reduce((n, r) => n + r.played, 0);
   const liveOn = !!live.session;
+  const interim = played < total;
 
-  const rows: DocRow[] = [
+  const all: DocRow[] = [
     {
       kind: 'clipboard',
       icon: 'list',
-      title: 'Klemmbrett: Spielplan, Tabelle und QR-Code',
-      hint: `Je Turnier ein A4-Blatt mit Spielplan, Tabelle zum Mitschreiben und Endplatzierung. ${liveOn ? 'Mit QR-Code zur Handy-Ansicht.' : 'Mit QR-Code, solange Live läuft.'}${orgLogo ? ' Mit deinem Logo.' : ''}`,
+      title: 'Klemmbrett: Spielplan, Kreuztabelle und QR-Code',
+      hint: `Je Turnier ein A4-Blatt mit Spielplan, Kreuztabelle zum Ausrechnen, Endplatzierung und deinen Hinweisen. ${liveOn ? 'Mit QR-Code zum Live-Stand.' : 'Der QR-Code zum Live-Stand kommt dazu, sobald Live läuft.'}${orgLogo ? ' Mit deinem Logo.' : ''}`,
     },
     { kind: 'schedule', icon: 'rows', title: 'Spielplan auf einer Seite', hint: 'Alle Spiele mit Zeit, Feld und Kästchen für das Ergebnis, eingepasst auf ein A4-Blatt.' },
-    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code: Der Schiedsrichter meldet Ergebnis, Fairness und die Besten per Handy, ohne PIN; jede Karte gilt nur für ihr Spiel.' : 'Vier Karten je Blatt, eine je Spiel: Ergebnis, Fairness und die Besten zum Ausfüllen. Mit „Live schalten“ kommt ein QR-Code für den Spielbericht per Handy dazu.' },
+    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code: Die Schiedsrichter melden Ergebnis, Fairness, Fair-Play-Mannschaft und die Besten per Handy, ohne PIN. Jede Karte gilt nur für ihr Spiel.' : 'Vier Karten je Blatt, eine je Spiel: Ergebnis, Fairness, Fair-Play-Mannschaft und die Besten zum Ankreuzen. Sobald Live läuft, kommt ein QR-Code für den Spielbericht per Handy dazu.' },
     { kind: 'doorsigns', icon: 'flag', title: 'Kabinenschilder', hint: withLogo ? `Ein Blatt je Mannschaft, ${withLogo} von ${schools.length} mit Logo.` : 'Ein Blatt je Mannschaft. Mit Logo, sobald du eines hochgeladen hast.' },
-    { kind: 'report', icon: 'trophy', title: 'Abschlussprotokoll', hint: `Endplatzierung, Tabellen, alle Ergebnisse, Auszeichnungen und Unterschriften. ${played} von ${total} Spielen gewertet.` },
+    { kind: 'fieldcards', icon: 'grid', title: 'Feldkarten', hint: `Je Spielfeld ein großes Schild zum Aufhängen, mit den Turnieren auf dem Feld${liveOn ? ' und dem QR-Code zum Live-Stand' : ''}.` },
+    {
+      kind: 'report',
+      icon: 'trophy',
+      title: interim ? 'Turnierverlauf (Zwischenstand)' : 'Abschlussprotokoll',
+      hint: interim
+        ? `Ergebnisse, Tabellen, Auszeichnungen und Fair-Play nach dem aktuellen Stand: ${played} von ${total} Spielen gewertet. Sind alle gewertet, wird daraus das Abschlussprotokoll mit Unterschriften.`
+        : 'Endplatzierung, Tabellen, alle Ergebnisse, Auszeichnungen, Fair-Play und Unterschriften.',
+    },
+    { kind: 'certificates', icon: 'spark', title: 'Urkunden', hint: 'Für jede Mannschaft nach Platzierung, für die Besten und die Fair-Play-Mannschaft. Texte und Unterschriften stellst du in Schritt 6 ein.' },
   ];
+  const rows = kinds ? all.filter((r) => kinds.includes(r.kind)) : all;
 
   const make = async (kind: DocKind) => {
     if (running.current || noPlan) return;
@@ -136,10 +154,18 @@ export function DocsPanel() {
     try {
       const bytes = await buildDoc(
         kind,
-        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [], awards: state.awards ?? {}, fairness: state.fairness },
-        { orientation, tId, logos, orgLogo: orgLogo || undefined, reportUrl: liveOn ? (matchId: string, nr: number) => liveReportLink(matchId, nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
+        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [], awards: state.awards ?? {}, fairness: state.fairness, fairPick: state.fairPick ?? {}, notes: state.notes ?? [] },
+        {
+          orientation,
+          tId,
+          logos,
+          orgLogo: orgLogo || undefined,
+          reportUrl: liveOn ? (matchId: string, nr: number) => liveReportLink(matchId, nr) : undefined,
+          liveUrl: liveOn ? liveLink() || undefined : undefined,
+          cert: kind === 'certificates' ? loadCertOptions(state.venue) : undefined,
+        },
       );
-      const name = docFileName(kind, state.venue);
+      const name = docFileName(kind, state.venue, interim);
       const out = await saveFile(name, bytes);
       setStatus(out === 'saved' ? { tone: 'ok', text: `Gespeichert: ${name}` } : out === 'declined' ? { tone: 'bad', text: 'Speichern abgebrochen.' } : { tone: 'bad', text: 'Diese Ansicht kann keine Dateien speichern. Öffne den Planer in einem Browserfenster.' });
     } catch (e) {
@@ -152,9 +178,9 @@ export function DocsPanel() {
 
   return (
     <Panel
-      id="dokumente"
-      i={1}
-      title="Dokumente zum Drucken"
+      id={kinds ? undefined : 'dokumente'}
+      i={i}
+      title={title}
       action={
         plans.length > 1 ? (
           <Select id="doc-turnier" label="Turnier" className="w-full sm:w-64" value={tId ?? 'all'} onChange={setOnly} options={[{ value: 'all', label: 'Alle Turniere' }, ...plans.map((tp) => ({ value: tp.cfg.id, label: tp.label }))]} />
@@ -183,12 +209,18 @@ export function DocsPanel() {
                   ]}
                 />
               )}
+              {r.kind === 'certificates' && (
+                <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 44 }} onClick={() => withTransition('fwd', () => dispatch({ type: 'step', step: CERT_STEP }))}>
+                  Einstellen
+                  <Icon name="right" size={16} />
+                </button>
+              )}
               {r.kind === 'doorsigns' && (
                 <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 44 }} aria-expanded={showLogos} aria-controls="doc-logos" onClick={() => setShowLogos((v) => !v)}>
                   Logos
                 </button>
               )}
-              <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44, ...(noPlan ? OFF : busy === r.kind ? { cursor: 'progress' } : {}) }} aria-disabled={noPlan || busy !== null} aria-busy={busy === r.kind} onClick={() => make(r.kind)} aria-label={`${r.title} als PDF herunterladen`}>
+              <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44, ...(noPlan ? OFF : busy === r.kind ? { cursor: 'progress' } : {}) }} aria-disabled={noPlan || busy !== null} aria-busy={busy === r.kind} onClick={() => make(r.kind)} aria-label={`${r.kind === 'report' ? docTitle('report', interim) : r.title} als PDF herunterladen`}>
                 <Icon name="download" size={16} />
                 {busy === r.kind ? 'Wird erzeugt …' : 'PDF'}
               </button>
@@ -208,7 +240,7 @@ export function DocsPanel() {
             <span className="min-w-0 break-words">{status.text}</span>
           </>
         ) : (
-          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Klemmbrett, Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
+          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Außer dem Spielplan enthalten sie nur das gewählte Turnier.' : ''}</span>
         )}
       </p>
     </Panel>

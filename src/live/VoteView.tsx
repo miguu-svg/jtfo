@@ -28,7 +28,7 @@ const CAT_TITLE: Record<Cat, string> = { player: 'Beste Spielerin\u00a0/ bester 
 const DEVICE_KEY = 'jtfo-turnierplaner:geraet';
 
 /** Zehn Zeichen, die dieses Gerät wiedererkennbar machen – nur damit eine neue Stimme die alte ersetzt. */
-function deviceId(): string {
+export function deviceId(): string {
   const known = store.get('local', DEVICE_KEY);
   if (known && /^[A-Za-z0-9]{10}$/.test(known)) return known;
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -120,7 +120,7 @@ function Category({ cat, tp, matchTeams, pick, onChange, error }: { cat: Cat; tp
       </div>
 
       <p id={`vt-${cat}-schule`} className="field-label mb-2 mt-3">
-        Schule
+        Mannschaft
       </p>
       <TeamTiles cat={cat} tp={tp} teams={teams} value={pick.team} onChange={(team) => onChange({ ...pick, team })} />
       {matchTeams !== null && !showAll && tp.cfg.teams.length > matchTeams.length && (
@@ -220,10 +220,10 @@ export function VoteApp({ code, match }: { code: string; match?: number }) {
     cats.forEach((c) => {
       const p = picks[c];
       if (!started(p) || complete(p)) return;
-      next[c] = p.team === null ? 'Wähle noch die Schule.' : 'Trag noch die Rückennummer ein.';
+      next[c] = p.team === null ? 'Wähle noch die Mannschaft.' : 'Trag noch die Rückennummer ein.';
     });
     const ready = cats.filter((c) => complete(picks[c]));
-    if (!next.player && !next.keeper && ready.length === 0) next.form = cats.length > 1 ? 'Wähle in mindestens einer Kategorie Schule und Rückennummer.' : 'Wähle Schule und Rückennummer.';
+    if (!next.player && !next.keeper && ready.length === 0) next.form = cats.length > 1 ? 'Wähle in mindestens einer Kategorie Mannschaft und Rückennummer.' : 'Wähle Mannschaft und Rückennummer.';
     setErrors(next);
     if (next.player || next.keeper || next.form) {
       const bad = cats.find((c) => next[c]);
@@ -356,7 +356,7 @@ export function VoteApp({ code, match }: { code: string; match?: number }) {
       )}
 
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-        <p className="text-ink-2">{cats.length > 1 ? 'Wähle je Kategorie die Schule und trag die Rückennummer ein. Eine Kategorie darfst du auslassen.' : 'Wähle die Schule und trag die Rückennummer ein.'}</p>
+        <p className="text-ink-2">{cats.length > 1 ? 'Wähle je Kategorie die Mannschaft und trag die Rückennummer ein. Eine Kategorie darfst du auslassen.' : 'Wähle die Mannschaft und trag die Rückennummer ein.'}</p>
         {cats.map((c) => (
           <Category
             key={`${scope}-${c}`}
@@ -398,7 +398,7 @@ export function VoteApp({ code, match }: { code: string; match?: number }) {
           </button>
         </div>
       </form>
-      <p className="mt-5 text-sm text-ink-3">Gespeichert werden nur Schule, Rückennummer und eine zufällige Gerätekennung, damit jede Stimme einmal zählt. Kein Name, keine Anmeldung.</p>
+      <p className="mt-5 text-sm text-ink-3">Gespeichert werden nur Mannschaft, Rückennummer und eine zufällige Kennung dieses Handys, damit jede Stimme nur einmal zählt. Kein Name, keine Anmeldung.</p>
     </PageShell>
   );
 }

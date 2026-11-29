@@ -1,5 +1,5 @@
 /**
- * Aushang für die Halle: eine A4-Seite mit großem QR-Code zum Live-Stand.
+ * Aushang für den Spielort: eine A4-Seite mit großem QR-Code zum Live-Stand.
  * Schwarzweiß-tauglich; der Code steht dunkel auf weiß mit breiter Ruhezone.
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
@@ -10,6 +10,7 @@ import { A4, C } from './sheet';
 import { slug, winAnsi } from './winansi';
 import { embedImage } from './docs/common';
 import { getOrgLogo } from '../ui/logos';
+import { BRAND_LONG, BRAND_SITE } from '../brand';
 
 /** orgLogo: Logo des Veranstalters (data:-URL); Standard ist das im Browser gespeicherte. */
 export async function buildQrPoster(venue: Venue, url: string, orgLogo: string = getOrgLogo()): Promise<Uint8Array> {
@@ -53,12 +54,14 @@ export async function buildQrPoster(venue: Venue, url: string, orgLogo: string =
   center('Du siehst die laufenden Spiele, alle Ergebnisse und die Tabellen. Eine Anmeldung ist nicht nötig.', top - size - 70, 12, regular, C.muted);
   center(url, top - size - 104, 12, bold);
   if (/^https?:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url)) {
-    center('Diese Adresse ist nur im WLAN der Halle erreichbar.', top - size - 122, 11, regular, C.muted);
+    center('Diese Adresse ist nur im WLAN vor Ort erreichbar.', top - size - 122, 11, regular, C.muted);
   }
 
   page.drawLine({ start: { x: 48, y: 60 }, end: { x: A4.w - 48, y: 60 }, thickness: 0.75, color: C.line });
   drawBrandMark(page, 48, 54, 14);
-  page.drawText(winAnsi('Spielstand – Der Turnierplaner'), { x: 68, y: 44, size: 8, font: bold, color: C.ink });
+  const name = winAnsi(BRAND_LONG);
+  page.drawText(name, { x: 68, y: 44, size: 8, font: bold, color: C.ink });
+  page.drawText(winAnsi(` · ${BRAND_SITE}`), { x: 68 + bold.widthOfTextAtSize(name, 8) + 3, y: 44, size: 8, font: regular, color: C.muted });
 
   return pdf.save();
 }

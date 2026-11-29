@@ -1,22 +1,28 @@
 import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { StoreProvider, useHistory, useStore } from './state/store';
+import { STEP_COUNT, StoreProvider, useHistory, useStore } from './state/store';
 import { BrandMark, Icon } from './ui/kit';
 import { ThemeSwitch } from './ui/ThemeSwitch';
 import { StepVenue } from './ui/StepVenue';
 import { StepTeams } from './ui/StepTeams';
 import { StepPlan } from './ui/StepPlan';
 import { StepExport } from './ui/StepExport';
+import { StepRun } from './ui/StepRun';
+import { StepCertificates } from './ui/StepCertificates';
 import { CommandPalette } from './ui/CommandPalette';
 import { LiveSync } from './live/LivePanel';
 import { clearToast, notify, openPalette, pauseToast, reducedMotion, resumeToast, useToast, withTransition } from './ui/uiState';
 import { fmtDur, fmtTime } from './engine/time';
 
+/** short: Tablet und schmaler Desktop, mid: breiter Desktop, long: Vorlesen und Fußleiste */
 const STEPS = [
-  { short: 'Halle und Tag', long: 'Halle und Tag' },
-  { short: 'Teams', long: 'Sportarten und Teams' },
-  { short: 'Planung', long: 'Planung und Prüfung' },
-  { short: 'Vorschau, PDF', long: 'Vorschau und PDF' },
+  { short: 'Spielort', mid: 'Spielort und Tag', long: 'Spielort und Tag' },
+  { short: 'Teams', mid: 'Sportarten, Teams', long: 'Sportarten und Mannschaften' },
+  { short: 'Planung', mid: 'Planung, Prüfung', long: 'Planung und Prüfung' },
+  { short: 'Druck', mid: 'Vorschau, Druck', long: 'Vorschau und Druck' },
+  { short: 'Verlauf', mid: 'Turnierverlauf', long: 'Turnierverlauf' },
+  { short: 'Urkunden', mid: 'Urkunden', long: 'Urkunden' },
 ];
+const LAST = STEPS.length - 1;
 
 function StatusPill() {
   const { schedule, plans } = useStore();
@@ -109,14 +115,14 @@ function Shell() {
 
       <header className="gutter sticky z-40 pt-3" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="wrap glass glass-bar relative overflow-hidden" style={{ borderRadius: 'var(--r-4)', boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
-          <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. */}
+          <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 sm:gap-3 sm:px-5">
+            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. Unter 380 px passt nur die Bildmarke, der Name steht im aria-label. */}
             <h1 className="min-w-0">
-              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-3 rounded-[12px] pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
+              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-2 rounded-[12px] sm:gap-3 sm:pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
                 <span className="brand-link-mark inline-flex">
                   <BrandMark size={34} />
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 max-[379px]:hidden">
                   <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>
                   <span className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block">Der Turnierplaner</span>
                 </span>
@@ -124,6 +130,11 @@ function Shell() {
             </h1>
             <div className="flex shrink-0 items-center gap-2">
               <StatusPill />
+              {/* Erklärseite mit allen Schritten und häufigen Fragen */}
+              <a href="#so-funktionierts" className="btn btn-ghost btn-sm" aria-label="Hilfe: So funktioniert Spielstand" title="So funktioniert Spielstand">
+                <Icon name="info" size={16} />
+                <span className="hidden md:inline">Hilfe</span>
+              </a>
               <button type="button" className="btn btn-ghost btn-sm" onClick={openPalette} aria-label="Suchen und springen" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
                 <Icon name="search" size={16} />
                 <span className="hidden md:inline">Suchen</span>
@@ -134,30 +145,33 @@ function Shell() {
           </div>
 
           <nav aria-label="Schritte" className="px-2 pb-2 sm:px-3">
-            <ol className="relative flex gap-1 sm:grid sm:grid-cols-4 sm:gap-0" style={{ '--i': step } as CSSProperties}>
-              {/* Ab Tablet-Breite gleitet eine Fläche zum aktiven Schritt; am Handy wächst der aktive Schritt selbst. */}
-              <li aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 p-0.5 sm:block" style={{ transform: 'translateX(calc(var(--i) * 100%))', transition: 'transform var(--dur-3) var(--spring-soft)' }}>
+            <ol className="relative flex gap-0.5 sm:gap-1 lg:grid lg:grid-cols-6 lg:gap-0" style={{ '--i': step } as CSSProperties}>
+              {/* Ab Desktop-Breite gleitet eine Fläche zum aktiven Schritt; an Handy und Tablet wächst der aktive Schritt selbst. */}
+              <li aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/6 p-0.5 lg:block" style={{ transform: 'translateX(calc(var(--i) * 100%))', transition: 'transform var(--dur-3) var(--spring-soft)' }}>
                 <span className="block h-full rounded-[14px] border border-line bg-thumb" style={{ boxShadow: 'var(--e1)' }} />
               </li>
               {STEPS.map((s, i) => {
                 const active = i === step;
                 const done = i < step;
                 return (
-                  <li key={s.short} className={`relative min-w-0 ${active ? 'flex-1' : 'flex-none'} sm:flex-auto`}>
+                  <li key={s.short} className={`relative min-w-0 ${active ? 'flex-1' : 'flex-none'} lg:flex-auto`}>
                     <button
                       type="button"
                       onClick={() => go(i)}
                       aria-current={active ? 'step' : undefined}
                       aria-label={`Schritt ${i + 1}: ${s.long}`}
-                      className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] px-2.5 py-1.5 text-left sm:px-3.5 ${active ? 'max-sm:border max-sm:border-line max-sm:bg-thumb' : 'hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
+                      className={`flex min-h-11 w-full items-center gap-1.5 rounded-[14px] py-1.5 text-left min-[380px]:gap-2 lg:px-3 xl:px-3.5 ${active ? 'px-2 min-[380px]:px-2.5 max-lg:border max-lg:border-line max-lg:bg-thumb' : 'px-1 min-[380px]:px-1.5 sm:px-2 hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
                       style={active ? { boxShadow: 'var(--e1)' } : undefined}
                     >
                       <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-edge, transparent)' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
                         {done ? <Icon name="check" size={15} strokeWidth={3} /> : i + 1}
                       </span>
-                      <span className={`min-w-0 truncate text-[0.9375rem] font-semibold ${active ? '' : 'max-sm:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
-                        <span className="lg:hidden">{s.short}</span>
-                        <span className="hidden lg:inline">{s.long}</span>
+                      <span className={`min-w-0 truncate text-[0.875rem] font-semibold min-[380px]:text-[0.9375rem] ${active ? '' : 'max-lg:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
+                        {/* Handy: kurz; Tablet (nur der aktive Schritt hat Text): lang; schmaler Desktop: kurz; breit: mittel */}
+                        <span className="sm:hidden">{s.short}</span>
+                        <span className="hidden sm:inline lg:hidden">{s.long}</span>
+                        <span className="hidden lg:inline xl:hidden">{s.short}</span>
+                        <span className="hidden xl:inline">{s.mid}</span>
                       </span>
                     </button>
                   </li>
@@ -175,6 +189,8 @@ function Shell() {
           {step === 1 && <StepTeams />}
           {step === 2 && <StepPlan notify={notify} />}
           {step === 3 && <StepExport notify={notify} />}
+          {step === 4 && <StepRun notify={notify} />}
+          {step === 5 && <StepCertificates notify={notify} />}
         </div>
       </main>
 
@@ -226,9 +242,9 @@ function Shell() {
               )}
             </div>
             <p className="min-w-0 flex-1 text-center text-sm text-ink-2 max-sm:sr-only" aria-live="polite">
-              Schritt {step + 1} von 4, {STEPS[step].long}
+              Schritt {step + 1} von {STEP_COUNT}, {STEPS[step].long}
             </p>
-            {step < 3 ? (
+            {step < LAST ? (
               <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
                 <span>
                   Weiter<span className="hidden md:inline">: {STEPS[step + 1].long}</span>
@@ -240,13 +256,13 @@ function Shell() {
                 type="button"
                 className="btn btn-strong"
                 onClick={() => {
-                  const el = document.getElementById('pdf-export');
+                  const el = document.getElementById('step-export');
                   el?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
                   el?.focus({ preventScroll: true });
                 }}
               >
                 <Icon name="download" size={18} />
-                <span>Zum Export</span>
+                <span>Zum Download</span>
               </button>
             )}
           </div>

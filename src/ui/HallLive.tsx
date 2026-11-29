@@ -1,5 +1,5 @@
 /**
- * Halle live: die Halle von oben mit Zeitregler.
+ * Felder im Tagesverlauf: die Felder von oben mit Zeitregler.
  * Zeigt für jede Uhrzeit, wer auf welchem Feld spielt, wie lange das Spiel noch läuft und was danach kommt.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
@@ -182,7 +182,7 @@ export function HallLive({ venue, plans, schedule, rows }: { venue: Venue; plans
   }, [rows, venue.courts, now]);
 
   if (!has) {
-    return <p className="text-ink-2">Noch keine Spiele im Plan. Sobald ein Turnier mindestens zwei Mannschaften hat, zeigt die Halle hier den Tagesablauf.</p>;
+    return <p className="text-ink-2">Noch keine Spiele im Plan. Sobald ein Turnier mindestens zwei Mannschaften hat, zeigt sich hier der Tagesablauf auf den Feldern.</p>;
   }
 
   const running = cells.filter((c) => c.row).length;
@@ -203,7 +203,7 @@ export function HallLive({ venue, plans, schedule, rows }: { venue: Venue; plans
   };
 
   return (
-    <section aria-label="Halle live">
+    <section aria-label="Felder live">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" className="icon-btn" aria-label={playing ? 'Wiedergabe anhalten' : now >= t1 ? 'Tagesablauf von vorn abspielen' : 'Tagesablauf abspielen'} onClick={toggle}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

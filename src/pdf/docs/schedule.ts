@@ -10,7 +10,7 @@ import { shortTeam } from '../../engine/view';
 import type { MatchRow, PairSpec } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { footOf, programOf, courtLabel, drawLogo, mark, runTitle, sideNames } from './common';
+import { footOf, programOf, courtLabel, drawLogo, drawNotes, mark, notesFor, runTitle, sideNames } from './common';
 import type { Doc, SideName } from './common';
 
 export const MAX_FS = 10.5;
@@ -237,7 +237,7 @@ function drawHead(doc: Doc, sh: Sheet, lines: Line[], cont: boolean): void {
   sh.text(programOf(doc), rx, top - 15, { size: 7, color: C.muted, align: 'r' });
   sh.text(cont ? 'Spielplan, Fortsetzung' : 'Spielplan', rx, top - 25, { size: 8, bold: true, color: C.petrol, align: 'r' });
   sh.text(v.title || 'Spielplan', sh.left, top - 25, { size: 17, bold: true, maxW: sh.width - 190 - (lw ? lw + 10 : 0), minSize: 10 });
-  const info = [fmtDate(v.date), v.hall, `Hallenzeit ${v.start}–${v.end} Uhr`, `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}`];
+  const info = [fmtDate(v.date), v.hall, `Zeitrahmen ${v.start}–${v.end} Uhr`, `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}`];
   if (v.courts === 1) info.push(`alle auf ${winAnsi(v.courtNames[0] ?? '') || 'Feld 1'}`);
   sh.text(info.filter(Boolean).join('  ·  '), sh.left, top - 38, { size: 8, color: C.muted, maxW: sh.width });
   sh.y = top - 46;
@@ -259,6 +259,12 @@ function drawHead(doc: Doc, sh: Sheet, lines: Line[], cont: boolean): void {
       x += w;
     });
     sh.y = y - 14;
+  }
+
+  // Hinweise der Turnierleitung (nur auf der ersten Seite)
+  if (!cont) {
+    const h = drawNotes(sh, notesFor(doc), sh.left, sh.y, sh.width, 3);
+    if (h) sh.y -= h + 8;
   }
 }
 
@@ -353,9 +359,6 @@ export function drawSchedule(doc: Doc): void {
   const n = sh.pages.length;
   sh.pages.forEach((p, k) => {
     sh.page = p;
-    const fy = sh.mb - 16;
-    sh.hline(sh.left, sh.right, fy + 9, C.hair, 0.5);
-    sh.text(`${runTitle(input.venue)}  ·  ${footOf(doc)}`, sh.left, fy, { size: 6.5, color: C.muted, maxW: sh.width * 0.8 });
-    sh.text(`Seite ${k + 1} von ${n}`, sh.right, fy, { size: 6.5, color: C.muted, align: 'r' });
+    sh.footer(`${runTitle(input.venue)}  ·  ${footOf(doc)}`, k, n);
   });
 }

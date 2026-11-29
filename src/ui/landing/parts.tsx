@@ -36,7 +36,7 @@ export function Shirt({ index, size = 30, label }: { index: number; size?: numbe
 
 /**
  * Zeitplan als Balken je Feld. Die Größen hängen an der Schriftgröße (em), damit derselbe Baustein
- * im Film und in den Abschnitten passt. Mit `stagger` bekommt jeder Balken eine Startmarke --a.
+ * in mehreren Abschnitten passt. Mit `stagger` bekommt jeder Balken eine Startmarke --a.
  */
 export function MiniTimeline({ sample, to, stagger, className = '', label }: { sample: Sample; to?: number; stagger?: [number, number]; className?: string; label: string }) {
   const { schedule, state, rows } = sample;
