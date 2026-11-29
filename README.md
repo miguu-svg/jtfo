@@ -1,16 +1,22 @@
 # Spielstand – Der Turnierplaner
 
 Turniere anlegen, planen und leiten – für Vereine, Schulen, Betriebs- und Freizeitturniere.
-Ein bis vier Turniere an einem Tag in einer Halle: Die App verzahnt die Spiele auf den Feldern,
-prüft Zeitfenster und Pausen, rechnet Auswege bei Zeitnot durch, zeigt Ergebnisse live auf Handys
-und Bildschirmen und erzeugt Spielpläne, Schiedsrichterkarten, Kabinenschilder und Protokolle.
+Ein bis vier Turniere an einem Tag an einem Spielort, in der Halle oder draußen: Die App verzahnt
+die Spiele auf den Feldern, prüft Zeitfenster und Pausen, rechnet Auswege bei Zeitnot durch, lässt
+den Zeitplan am Turniertag von Hand anpassen, zeigt Ergebnisse live auf Handys und Bildschirmen und
+erzeugt Spielpläne, Klemmbrett, Schiedsrichterkarten, Feldkarten, Kabinenschilder, Protokolle und
+Urkunden.
+
+Live: [jtfo.vercel.app](https://jtfo.vercel.app) · Erklärseite mit häufigen Fragen:
+[jtfo.vercel.app/#so-funktionierts](https://jtfo.vercel.app/#so-funktionierts)
 
 Regeln je Sportart sind frei einstellbar. Als Vorlage liegt „Jugend trainiert für Olympia &
 Paralympics, Brandenburg 2026/27" bei: Werte, Klassen und Wertung nach der Broschüre
 *Schulsport im Land Brandenburg, Schuljahr 2026/2027* (Stand 18.09.2026,
 [bildungsserver.berlin-brandenburg.de/jtfo](https://bildungsserver.berlin-brandenburg.de/jtfo)).
 
-Alles läuft im Browser. Es gibt keinen Server und keine Datenübertragung; Schriften liegen im Bundle.
+Geplant wird im Browser, ohne Konto; der Plan bleibt auf dem Gerät. Daten verlassen das Gerät nur,
+wenn die Turnierleitung den Live-Modus einschaltet (siehe unten). Schriften liegen im Bundle.
 
 ## Starten
 
@@ -31,19 +37,23 @@ npm run build
 ```
 
 `dist/` ist eine statische Seite mit relativen Pfaden. Sie läuft von jedem Webspace, von einem
-Schulserver oder direkt von einem Laptop in der Halle.
+Schulserver oder direkt von einem Laptop am Spielort.
 
-## Ablauf in vier Schritten
+## Ablauf in sechs Schritten
 
-1. **Halle und Tagesrahmen** – Datum, Halle, Felder, Hallenzeit, Aufbau, Eröffnung, Siegerehrung,
-   Abbau, Puffer; ein bis vier Turniere anlegen. Beim ersten Besuch erklärt eine kurze Einführung
-   in Slides die App; Beispiele und Vorlagen stehen auf der letzten Slide und im Menü „Beispiel laden".
-2. **Sportarten, Klassen, Teams** – Regelwerk wählen (Standard oder Vorlage), Mannschaften eintragen
-   oder auslosen, Spielmodus wählen, Regelwerte prüfen und anpassen.
-3. **Planung und Konfliktprüfung** – Zeitstrahl, Raster, Liste; Smart-Check mit durchgerechneten
+1. **Spielort und Tag** – Datum, Spielort, Felder (Hallendrittel, Rasenplatz, Netz …), Zeitrahmen,
+   Aufbau, Eröffnung, Siegerehrung, Abbau, Puffer, Veranstalter-Logo; ein bis vier Turniere anlegen.
+   Beim ersten Besuch erklärt eine kurze Einführung die App; Beispiele stehen dort und im Menü
+   „Beispiel laden".
+2. **Sportarten und Mannschaften** – Regelwerk wählen (Allgemein oder Vorlage), Mannschaften
+   eintragen, Spielmodus wählen, Regelwerte prüfen und anpassen. Bei zwei Staffeln optional die
+   **Auslosung per Handy**.
+3. **Planung und Prüfung** – Zeitstrahl, Raster, Liste; Smart-Check mit durchgerechneten
    Vorschlägen; Pausen je Mannschaft.
-4. **Vorschau und PDF** – Ergebnisse eintragen oder simulieren, Tabellen live, interaktives PDF
-   oder Druck-PDF, Live-Modus mit QR-Code fürs Handy.
+4. **Vorschau und Druck** – Turnierplan-PDF und alle Unterlagen für den Turniertag.
+5. **Turnierverlauf** – Live-Modus, Ergebnisse, Fairness und Fair-Play-Mannschaft, Auszeichnungen,
+   Tabellen, Zeitplan von Hand ändern, Hinweise der Turnierleitung, Turnierverlauf als PDF.
+6. **Urkunden** – Urkunden für alle Platzierungen, die Besten und die Fair-Play-Mannschaft.
 
 ## Architektur
 
@@ -58,14 +68,21 @@ src/
     formats.ts          Spielmodus -> Staffeln, Spiele, Platzierungen
     core/standings-core.js   Wertungs-Kern in ES5 (App UND PDF nutzen dieselbe Datei)
     plan.ts             verbindet Eingaben, Regeln, Struktur und Kern
-    scheduler.ts        Belegung der Halle für 1-4 Turniere
+    scheduler.ts        Belegung der Felder für 1-4 Turniere
+    schedEdits.ts       Handänderungen am Zeitplan (Feld, Beginn) und ihre Konflikte
+    draw.ts             Auslosung der Staffeln per Handy
+    fairness.ts         Fair-Play-Wertung (Wahl der Schiedsrichter, dann Notendurchschnitt)
     smartcheck.ts       Prüfungen und durchgerechnete Vorschläge
     simulate.ts         plausible Zufallsergebnisse zum Testen
     presets.ts          Beispiele
-  pdf/                  PDF-Erzeugung mit pdf-lib (Formularfelder + eingebettetes JavaScript)
+  pdf/                  PDF-Erzeugung mit pdf-lib (Turnierplan, Dokumente, Urkunden)
+  live/                 Live-Modus: Handy, Vollbild, Helfer, Spielbericht, Abstimmung, Auslosung
   state/store.tsx       Zustand, Speichern im Browser, Rückgängig und Wiederholen
-  ui/                   vier Schritte, Zeitstrahl, Tabellen
-tests/                  Wertung, Spielmodi, Zeitplanung, PDF, Live-Abgleich, Rückgängig
+  ui/                   sechs Schritte, Zeitstrahl, Tabellen, Startseite (ui/landing/)
+  brand.ts              Name und Adresse von Spielstand (Fußzeilen, Urkunden, Startseite)
+api/live/[code].js      Live-API als Vercel Function
+server/                 Live-API (gemeinsamer Kern) und kleiner Live-Server fürs WLAN vor Ort
+tests/                  Wertung, Spielmodi, Zeitplanung, Handänderungen, Auslosung, PDF, Live, Rückgängig
 ```
 
 **Stack:** TypeScript, React 19, Vite, Tailwind CSS 4, pdf-lib, Vitest. Schriften (Geist, Big Shoulders Display) liegen im Bundle.
@@ -121,25 +138,25 @@ kürzere Wechselzeit, kürzere Spielzeit, anderer Modus, früherer Beginn …), 
 wirklich durch und zeigt nur Vorschläge mit belegter Wirkung: neues Ende, gesparte Minuten, passt
 oder passt nicht. Vorschläge, die einen Regelwert ändern, sind gekennzeichnet.
 
-## Gestaltung: „Hallenlicht"
+## Gestaltung
 
-Die App plant Hallen, also ist die Halle das Gestaltungsprinzip: Spielfelder mit den echten Linien je
-Sportart, davor weiches Flutlicht in den fünf olympischen Farben. Ringe und offizielle Logos kommen
-nicht vor, nur die Farben.
+Marke und Farben stehen in `brand/README.md`: Nacht (#0B1320) als Grund, Türkis (#22DDBE) als
+Markenfarbe, Orange (#F26A1B) als Akzent für Live und die nächste Aktion. Die Turnierfarben
+(Ozean, Beere, Flieder, Graphit) kennzeichnen die bis zu vier Turniere und sind Datenfarben. Die
+Bildmarke „Die Tafel" wird gerade überarbeitet; Alternativen liegen zur Auswahl vor. Name, Adresse
+und Bildmarke für Dokumente stehen je an einer Stelle (`src/brand.ts`, `src/pdf/brandMark.ts`).
 
-- **Farbe:** Weiß bzw. Nachtblau als Grund, fein abgestufte Neutraltöne. Gelb ist der einzige Akzent und
-  markiert die nächste Aktion. Blau, Rot, Grün und Schwarz sind die Leibchenfarben der bis zu vier
-  Turniere, also Datenfarben. Helles und dunkles Schema, umschaltbar oder nach System.
+- **Farbschema:** Hell, Dunkel oder Auto (nach System), umschaltbar.
 - **Schrift:** Big Shoulders Display für Überschriften und Zahlen (Anzeigetafel), Geist für Text.
 - **Ebenen:** Glas mit Hintergrundunschärfe nur für Schwebendes (Kopfleiste, Fußleiste, Aufklappmenüs,
   Befehlspalette). Formulare und Tabellen liegen auf deckenden Flächen.
 - **Bewegung:** feste Dauer- und Federwerte, animiert werden nur `transform` und `opacity`.
-  Schrittwechsel laufen über die View Transitions API (das Leibchen wandert mit), Inhalte gleiten beim
-  Scrollen ein, „Bewegung reduzieren" schaltet alles ab.
+  Schrittwechsel laufen über die View Transitions API, Inhalte gleiten beim Scrollen ein,
+  „Bewegung reduzieren" schaltet alles ab.
 - **Bausteine** (`src/ui/kit.tsx`, `src/ui/fx.tsx`): Aufklappmenü mit Tastaturbedienung, Regler,
   Umschalter mit gleitendem Griff, Schalter, Karten mit Lichtkegel, Fortschrittsring, Häkchen, Konfetti.
 - **Spielfelder** (`src/ui/Courts.tsx`): maßstäbliche Zeichnungen für alle sechs Sportarten, in der
-  Hallenansicht, je Turnier und in „Halle live" mit Zeitregler.
+  Ansicht „Die Felder von oben", je Turnier und im Tagesverlauf mit Zeitregler.
 - **Befehlspalette:** Strg/Cmd+K springt zu Schritten, Turnieren, Beispielen und zum Export.
 - **Rückgängig und Wiederholen:** Jede Änderung am Turnier ist ein eigener Schritt (Tippen im selben
   Feld zählt als einer). Zurück mit Strg/Cmd+Z oder dem Knopf in der Fußleiste, wieder vor mit
@@ -158,16 +175,16 @@ an andere Geräte weitergeben; dafür gibt es zwei Wege.
 Das Repository ist für Vercel eingerichtet (`vercel.json`): Vercel baut die App mit `npm run build`
 und stellt die Live-API als Function unter `/api/live/:code` bereit (`api/live/[code].js`, Region
 Frankfurt). Der Stand liegt im Vercel Runtime Cache; es braucht keine Datenbank und keine Schlüssel.
-Handys brauchen nur Internet, nicht das WLAN der Halle.
+Handys brauchen nur mobiles Internet, kein WLAN am Spielort.
 
 - Der Runtime Cache ist flüchtig. Die App der Turnierleitung sendet deshalb alle zwei Minuten ein
   Lebenszeichen, das einen verlorenen Eintrag wiederherstellt. Das Gerät muss dafür mit offener
   Seite online bleiben.
-- Gleiche Leseanfragen beantwortet das CDN vier Sekunden lang selbst; das schont die Function bei
+- Gleiche Leseanfragen beantwortet das CDN zwei Sekunden lang selbst; das schont die Function bei
   vielen Handys.
 - Jeder Push auf `main` wird automatisch neu veröffentlicht.
 
-### Im Hallen-WLAN ohne Internet
+### Im WLAN vor Ort ohne Internet
 
 Dafür liegt ein kleiner Server ohne Abhängigkeiten bei.
 
@@ -180,11 +197,12 @@ npm run live
 ```
 
 Der Server liefert die App aus und nennt beim Start die Adresse im WLAN. Die Turnierleitung öffnet
-diese Adresse am Laptop, schaltet in Schritt 4 „Live" ein und zeigt den QR-Code (groß am Bildschirm
-oder als Aushang-PDF). Handys im selben WLAN oder Hotspot rufen den Stand alle zehn Sekunden ab.
+diese Adresse am Laptop, schaltet in Schritt 5 „Live" ein und zeigt den QR-Code (groß am Bildschirm
+oder als Aushang-PDF). Handys im selben WLAN oder Hotspot rufen den Stand alle vier Sekunden ab.
 
-- Übertragen werden Titel, Datum, Halle, Mannschaftsnamen, Spielplan und Ergebnisse. Das Feld
-  „Ausrichter" bleibt auf dem Gerät.
+- Übertragen werden Titel, Datum, Spielort, Mannschaftsnamen, Spielplan mit Handänderungen,
+  Ergebnisse, Hinweise der Turnierleitung und eine laufende Auslosung (ohne Gerätekennungen). Das
+  Feld „Ausrichter" bleibt auf dem Gerät.
 - Jede Übertragung hat einen zufälligen sechsstelligen Code und einen Schreibschlüssel, der das
   Gerät der Turnierleitung nicht verlässt. Einträge verfallen nach 24 Stunden.
 - Die Handy-Ansicht rechnet Tabellen und Platzierungen mit demselben Wertungs-Kern wie die App.
@@ -195,36 +213,58 @@ Dateien: `server/live-server.mjs`, `server/live-api.mjs`, `api/live/[code].js`, 
 
 ## Dokumente zum Drucken
 
-Schritt 4 erzeugt neben dem Turnierplan-PDF vier Dokumente (`src/pdf/docs/`), alle auf dem Gerät:
+Schritt 4 erzeugt neben dem Turnierplan-PDF diese Dokumente (`src/pdf/docs/`), alle auf dem Gerät.
+Jedes trägt unten klein „Erstellt mit Spielstand – Der Turnierplaner" und die Adresse.
 
 | Dokument | Inhalt |
 | --- | --- |
-| Spielplan auf einer Seite | Alle Spiele mit Zeit, Feld und Ergebniskästchen, eingepasst auf ein A4-Blatt (hoch oder quer). Spalten und Schriftgröße wählt das Programm; erst ab sehr vielen Spielen gibt es eine zweite Seite. |
-| Schiedsrichterkarten | Vier Karten je Blatt, eine je Spiel: Ergebnisfelder passend zur Sportart, Sieger, Unterschrift, Felder für Schule und Rückennummer der besten Spielerin / des besten Spielers (bei Handball und Fußball auch Torwart). Läuft der Live-Modus, steht ein QR-Code zur Abstimmung auf jeder Karte. |
-| Kabinenschilder | Ein Blatt quer je Mannschaft mit großem Schulnamen und, falls hochgeladen, dem Logo der Schule. Logos bleiben im Browser (`src/ui/logos.ts`). |
-| Abschlussprotokoll | Endplatzierung, Abschlusstabellen, alle Ergebnisse, Auszeichnungen aus der Abstimmung, besondere Vorkommnisse, Unterschriften. Unvollständige Turniere sind gekennzeichnet. |
+| Spielplan auf einer Seite | Alle Spiele mit Zeit, Feld und Ergebniskästchen, eingepasst auf ein A4-Blatt (hoch oder quer). |
+| Klemmbrett | Eine A4-Seite je Turnier: Hinweise, Spielplan mit Ergebnisfeldern, Kreuztabelle zum Ausrechnen (Tore, Differenz, Punkte, Platz), Veranstalter-Logo, QR-Code zum Live-Stand. Passt es nicht, eine Seite je Staffel. |
+| Schiedsrichterkarten | Vier Karten je Blatt, eine je Spiel: Ergebnisfelder passend zur Sportart, Sieger, Fairness-Note 1–5 je Mannschaft, Fair-Play-Mannschaft, beste Spielerin / bester Spieler (bei Handball und Fußball auch Torwart), Unterschrift. Mit Live-Modus ein QR-Code zum Spielbericht per Handy. |
+| Feldkarten | Ein Schild je Feld (A4 quer) mit großer Feldnummer, Turnieren auf dem Feld, Kennfarbe und QR-Code. |
+| Kabinenschilder | Ein Blatt quer je Mannschaft mit großem Namen und, falls hochgeladen, ihrem Logo. Logos bleiben im Browser (`src/ui/logos.ts`). |
+| Turnierverlauf / Abschlussprotokoll | Endplatzierung, Tabellen, alle Ergebnisse, Auszeichnungen, Fair-Play-Wertung, Bemerkungen, Unterschriften. Solange Spiele offen sind, als „Turnierverlauf – Zwischenstand" (auch in Schritt 5). |
+| Urkunden (Schritt 6) | Eine je Platz für alle Mannschaften, dazu beste Spielerin / bester Spieler, Torwart und Fair-Play-Mannschaft; Texte und zwei Unterschriften einstellbar, Offenes bleibt als Linie zum Eintragen. |
 
-## Vollbild, Helfer am Feld, Abstimmung
+Beispiele aller Dokumente liegen in `beispiele/`.
 
-Alle drei hängen am Live-Modus (siehe oben) und kommen über die Adresse:
+## Vollbild, Helfer, Spielbericht, Abstimmung, Auslosung
+
+Alle hängen am Live-Modus (siehe oben) und kommen über die Adresse:
 
 | Adresse | Ansicht |
 | --- | --- |
 | `?screen=local` | Vollbild für Beamer oder Fernseher am selben Rechner. Liest den Stand direkt aus dem Browser, braucht keinen Server und kein Internet. Öffnet sich als eigenes Fenster für den zweiten Bildschirm. |
 | `?screen=CODE` | Dasselbe auf einem anderen Gerät, gespeist vom Live-Server. |
 | `?helfer=CODE` | Helferinnen und Helfer melden Zwischen- und Endstände ihres Feldes. Zugang mit der sechsstelligen PIN aus dem Live-Kasten. |
-| `?vote=CODE&m=12` | Abstimmung: Schule und Rückennummer für die beste Spielerin / den besten Spieler und den Torwart. Eine Stimme je Gerät und Spiel, änderbar. |
-| `?live=CODE` | Handy-Ansicht für Zuschauer (wie bisher), zeigt jetzt auch laufende Zwischenstände. |
+| `?bericht=CODE&m=12&k=…` | Spielbericht per Handy über den QR-Code der Schiedsrichterkarte: Ergebnis, Fairness, Fair-Play-Mannschaft, Beste, Bemerkung. Der Kartenschlüssel `k` gilt nur für dieses Spiel und wird im Planer geprüft. |
+| `?vote=CODE&m=12` | Abstimmung: Mannschaft und Rückennummer für die beste Spielerin / den besten Spieler und den Torwart. Eine Stimme je Gerät und Spiel, änderbar. |
+| `?los=CODE` | Auslosung per Handy: Jede Mannschaft wählt sich aus und zieht einmal ihr Los; Spielstand teilt sie ausgewogen einer Staffel zu. Das Vollbild zeigt währenddessen die Auslosungstafel. |
+| `?live=CODE` | Handy-Ansicht für Zuschauer mit laufenden Zwischenständen, Tabellen und Hinweisen. |
 
-Spielstände und Stimmen landen in einem Eingangskorb auf dem Live-Server; die App der Turnierleitung
-holt ihn alle fünf Sekunden ab und übernimmt die Einträge. Sie bleibt damit die einzige Quelle für
+Spielstände, Berichte, Stimmen und Ziehungen landen in einem Eingangskorb auf dem Live-Server; die
+App der Turnierleitung holt ihn alle drei Sekunden ab (während einer Auslosung alle 1,5 Sekunden)
+und übernimmt die Einträge. Sie bleibt damit die einzige Quelle für
 Tabellen und Platzierungen – und muss dafür geöffnet und online sein. Ein Zwischenstand zählt nicht
 für die Tabelle; erst der bestätigte Endstand wird zum Ergebnis.
 
+## Am Turniertag: Zeitplan, Hinweise, Fair-Play
+
+- **Zeitplan von Hand ändern** (Schritt 5, eingeklappt auch in Schritt 3): Feld und Beginn je Spiel,
+  zwei Spiele tauschen, ein Spiel gleichzeitig mit einem anderen legen (z. B. Spiel um Platz 3 und
+  Finale), Verzug je Feld. Konflikte (Feld doppelt belegt, Mannschaft zu knapp, Spiel vor seinen
+  Vorgängern, außerhalb des Zeitrahmens) werden angezeigt, nicht blockiert. Spielnummern bleiben
+  fest. Handy, Vollbild und alle PDFs übernehmen die Änderung sofort.
+- **Hinweise der Turnierleitung:** anlegen, anheften, für ein Turnier oder alle; sichtbar auf dem
+  Handy, im Vollbild und auf dem Klemmbrett.
+- **Fair-Play:** Je Spiel Fairness-Noten 1–5 und die Fair-Play-Mannschaft. Gewertet wird zuerst, wie
+  oft eine Mannschaft gewählt wurde, dann der Notendurchschnitt.
+
 ## Startseite
 
-`#start` zeigt die Startseite mit Erklärfilm und Scroll-Erzählung (`src/ui/Landing.tsx`,
-`src/ui/landing/`), `#planer` den Planer. Ohne Zusatz sehen neue Geräte die Startseite; wer den
+`#start` zeigt die Startseite mit Trailer-Video (`public/trailer/`) und Scroll-Erzählung
+(`src/ui/Landing.tsx`, `src/ui/landing/`), `#so-funktionierts` die Erklärseite mit allen Schritten,
+Rollen, Unterlagen und häufigen Fragen, `#planer` den Planer. Ohne Zusatz sehen neue Geräte die Startseite; wer den
 Planer schon benutzt hat, landet direkt darin.
 
 ## Vorlage Jugend trainiert: Regel- und Wertungsmatrix
@@ -268,3 +308,7 @@ benennen. Sie bekommen die Werte der Sportart aus der Vorlage und einen Hinweis.
 - Wartezeiten der Finalrunde sind nicht je Mannschaft ausgewiesen, weil die Gegner erst nach den
   Tabellen feststehen.
 - Schiedsgericht und Kampfgericht werden nicht eingeteilt.
+- Die Auslosung per Handy kennt nur zwei Staffeln und keine gesetzten Mannschaften.
+- Auf Schiedsrichterkarten mit QR-Code fehlt das Feld „Bemerkungen"; Bemerkungen kommen dann über den
+  Spielbericht per Handy.
+- Weiterplanen auf einem zweiten Gerät geht noch nicht; der Plan liegt im Browser der Turnierleitung.
