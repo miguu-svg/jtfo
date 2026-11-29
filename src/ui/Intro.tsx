@@ -122,7 +122,7 @@ const frameStyle: CSSProperties = { background: 'var(--surface-2)', boxShadow: '
 const courtStyle: CSSProperties = { background: 'var(--court)', boxShadow: 'inset 0 0 0 1px var(--line), inset 0 2px 10px rgba(10, 15, 26, 0.1)' };
 const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
 
-/** Slide 1: die Halle von oben, drei Felder, vier Leibchen. */
+/** Slide 1: der Spielort von oben, drei Felder, vier Leibchen. */
 function ArtHall({ on }: { on: boolean }) {
   const courts: { sport: SportId; classId: string; bibs: number[] }[] = [
     { sport: 'basketball', classId: 'U15', bibs: [0, 3] },
@@ -517,28 +517,28 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
   const slides: SlideDef[] = [
     {
-      title: 'Ein Tag, eine Halle, bis zu vier Turniere.',
-      text: 'Du legst fest, wann die Halle frei ist und wie viele Felder nebeneinander liegen. Der Planer verteilt die Spiele so, dass kein Feld und keine Mannschaft doppelt belegt ist.',
+      title: 'Ein Spielort, bis zu vier Turniere.',
+      text: 'Du trägst ein, wann gespielt wird und wie viele Felder du hast, in der Halle oder draußen. Spielstand verteilt die Spiele so, dass kein Feld und keine Mannschaft doppelt belegt ist.',
       art: (on) => <ArtHall on={on} />,
     },
     {
       title: 'Die Regeln stellst du ein.',
-      text: 'Spielzeit, Punkte und Wertungsreihenfolge sind je Sportart mit üblichen Werten vorbelegt und lassen sich an deine Ausschreibung anpassen. Vorlagen wie „Jugend trainiert für Olympia“ bringen ihre Werte gleich mit.',
+      text: 'Spielzeit, Punkte und was bei Gleichstand zählt, sind je Sportart vorbelegt. Du passt sie an deine Ausschreibung an. Vorlagen wie „Jugend trainiert für Olympia“ bringen ihre Werte gleich mit.',
       art: (on) => <ArtRules on={on} rows={demo.ruleRows} source={demo.ruleSource} />,
     },
     {
       title: 'Der Plan prüft sich selbst.',
-      text: 'Passt der Tag nicht ins Zeitfenster, rechnet der Smart-Check Auswege durch und zeigt ihre Wirkung. Ein Tipp übernimmt den Vorschlag.',
+      text: 'Passt der Tag nicht in dein Zeitfenster, rechnet der Smart-Check Lösungen durch und zeigt, was jede bringt. Ein Klick übernimmt den Vorschlag.',
       art: (on) => <ArtCheck on={on} d={demo.tight} />,
     },
     {
-      title: 'Ergebnisse eintragen, Tabellen rechnen mit.',
-      text: 'Tabellen, Finalrunde und Platzierungen entstehen sofort aus den Ergebnissen. Das gilt in der App und im ausfüllbaren PDF.',
+      title: 'Ergebnis rein, Tabelle steht.',
+      text: 'Mit jedem Ergebnis rechnen Tabellen, Finalrunde und Platzierungen neu. Das gilt im Planer und im ausfüllbaren PDF.',
       art: (on) => <ArtResults on={on} d={demo.play} />,
     },
     {
       title: 'So startest du.',
-      text: 'Lade ein Beispiel zum Ausprobieren oder mach mit deinem aktuellen Plan weiter. Beispiele und Vorlagen findest du später oben im Menü wieder.',
+      text: 'Probier ein Beispiel aus oder mach mit deinem Plan weiter. Beispiele und Vorlagen findest du später jederzeit oben im Menü.',
       textFirst: true,
       extra: (
         <button type="button" className="btn btn-ghost mt-3 max-sm:px-3 max-sm:text-[0.9375rem] sm:mt-4" style={{ whiteSpace: 'normal' }} onClick={onDone}>
