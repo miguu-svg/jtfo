@@ -11,7 +11,7 @@
  *
  * Rückkanal für Helfer am Feld und für die Abstimmung (Eingangskorb):
  *   PUT    api/live/:code          Body zusätzlich { helperPin } setzt oder löscht (null) die Helfer-PIN
- *   POST   api/live/:code          -> { ok, seq }               Body { kind: 'hello' | 'score' | 'vote' | 'report', … }
+ *   POST   api/live/:code          -> { ok, seq }               Body { kind: 'hello' | 'score' | 'vote' | 'report' | 'draw', … }
  *                                                               'report' = Spielbericht von der Schiedsrichterkarte; den Kartenschlüssel prüft die App der Turnierleitung
  *                                                               'hello' und 'score' brauchen den Header x-helper-pin
  *   GET    api/live/:code?inbox=N  -> { seq, items }            Header x-live-key; Einträge nach Nummer N
@@ -305,6 +305,19 @@ export function createLiveApi(options = {}) {
       }
       const note2 = typeof r.note === 'string' ? r.note.slice(0, 400) : '';
       return { kind: 'report', at: now(), matchId: r.matchId, matchNr: r.matchNr, token: r.token, raw: r.raw, fairness: r.fairness, best, note: note2 };
+    }
+    if (msg.kind === 'draw') {
+      // Auslosung per Handy: nur, solange sie offen ist und die Mannschaft noch nicht gezogen hat.
+      // Den Zufall zieht die Turnierleitung; der Server prüft nur, damit Doppeltes gar nicht erst ankommt.
+      if (typeof msg.tId !== 'string' || !ID_PATTERN.test(msg.tId)) return null;
+      if (typeof msg.device !== 'string' || !/^[A-Za-z0-9]{6,32}$/.test(msg.device)) return null;
+      const st = /** @type {{ draw?: Record<string, { status?: unknown, teams?: unknown, picks?: unknown }> }} */ (entry.state);
+      const d = st.draw && typeof st.draw === 'object' ? st.draw[msg.tId] : undefined;
+      if (!d || d.status !== 'open' || !Array.isArray(d.teams)) return null;
+      if (typeof msg.team !== 'number' || !Number.isInteger(msg.team) || msg.team < 0 || msg.team >= d.teams.length) return null;
+      const picks = Array.isArray(d.picks) ? d.picks : [];
+      if (picks.some((p) => p && typeof p === 'object' && /** @type {{ team?: unknown }} */ (p).team === msg.team)) return null;
+      return { kind: 'draw', at: now(), tId: msg.tId, team: msg.team, device: msg.device };
     }
     if (msg.kind === 'vote') {
       const v = /** @type {Record<string, unknown>} */ (msg.vote);

@@ -300,6 +300,36 @@ export interface AppState {
   notes?: TourNote[];
   /** matchId -> von Hand geändertes Feld bzw. geänderte Anfangszeit (geht vor dem errechneten Zeitplan) */
   schedEdits?: Record<string, SchedEdit>;
+  /** tournamentId -> Auslosung der Staffeln per Handy */
+  draw?: Record<string, DrawState>;
+}
+
+/** Eine Ziehung: Mannschaft (Index in der Liste der Auslosung) und geloste Staffel. */
+export interface DrawPick {
+  team: number;
+  /** Staffel (0 = A, 1 = B) */
+  group: number;
+  /** Zeitpunkt (ms seit 1970) */
+  at: number;
+  /** Gezogen am Handy der Mannschaft oder von der Turnierleitung (z. B. „Rest zulosen“) */
+  by: 'handy' | 'leitung';
+  /** Zufällige Kennung des Handys; nur auf dem Gerät der Turnierleitung, geht nicht in den Live-Stand */
+  device?: string;
+}
+
+/**
+ * Auslosung der Staffeln: Die Verantwortlichen ziehen am Handy, das Los verteilt gleichmäßig.
+ * Sind alle gezogen, stehen die Mannschaften in der Reihenfolge, die die gelosten Staffeln ergibt.
+ */
+export interface DrawState {
+  /** open: Handys dürfen ziehen. closed: beendet (das Vollbild zeigt wieder den Spielbetrieb). */
+  status: 'open' | 'closed';
+  /** Mannschaften beim Öffnen; Ziehungen beziehen sich auf diese Liste */
+  teams: string[];
+  /** Anzahl der Staffeln */
+  groups: number;
+  picks: DrawPick[];
+  openedAt: number;
 }
 
 /** Ein Hinweis der Turnierleitung, z. B. „Finale beginnt 15 Minuten später“. */

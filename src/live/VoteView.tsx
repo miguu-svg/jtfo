@@ -28,7 +28,7 @@ const CAT_TITLE: Record<Cat, string> = { player: 'Beste Spielerin\u00a0/ bester 
 const DEVICE_KEY = 'jtfo-turnierplaner:geraet';
 
 /** Zehn Zeichen, die dieses Gerät wiedererkennbar machen – nur damit eine neue Stimme die alte ersetzt. */
-function deviceId(): string {
+export function deviceId(): string {
   const known = store.get('local', DEVICE_KEY);
   if (known && /^[A-Za-z0-9]{10}$/.test(known)) return known;
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';

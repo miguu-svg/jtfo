@@ -85,7 +85,7 @@ export function applyInbox(state: AppState, items: InboxItem[], key?: string): A
           delete results[item.matchId];
         }
         changed = true;
-      } else {
+      } else if (item.kind === 'vote') {
         const v = item.vote;
         const n = teams.get(v.tId);
         if (n === undefined || v.team < 0 || v.team >= n) return;
