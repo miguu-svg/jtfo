@@ -14,17 +14,17 @@ import { basket, basketSteps, conflict, volley } from './sample';
 
 const at = (a: number, d?: number): CSSProperties => ({ '--a': a, ...(d ? { '--d': d } : {}) }) as CSSProperties;
 
-function Copy({ kicker, title, id, children }: { kicker: string; title: string; id: string; children: ReactNode }) {
+function Copy({ kicker, title, id, children }: { kicker?: string; title: string; id: string; children: ReactNode }) {
   return (
     <div className="lp-copy">
-      <p className="lp-kicker">{kicker}</p>
+      {kicker && <p className="lp-kicker">{kicker}</p>}
       <KineticTitle id={id} text={title} className="lp-title" />
       <div className="lp-lede">{children}</div>
     </div>
   );
 }
 
-/* ---------------------------------------------------------------- Halle und Tag (angeheftet) */
+/* ---------------------------------------------------------------- Spielort und Tag (angeheftet) */
 
 export function HallSection() {
   const ref = useRef<HTMLElement>(null);
@@ -35,9 +35,9 @@ export function HallSection() {
     <section ref={ref} className="lp-pin lp-hall" aria-labelledby="lp-hall-title">
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
-          <Copy kicker="Schritt 1" id="lp-hall-title" title={'Eine Halle.\nBis zu vier Turniere.'}>
+          <Copy kicker="Schritt 1" id="lp-hall-title" title={'Ein Spielort.\nBis zu vier Turniere.'}>
             <p>
-              Lege Felder, Hallenzeit und Puffer fest und stelle bis zu vier Turniere dazu. <span className="lp-more">Die Spielfelder der sechs Sportarten sind maßstäblich hinterlegt.</span>
+              Trag ein, wann gespielt wird und wie viele Felder du hast, in der Halle oder draußen. Dann stellst du bis zu vier Turniere dazu. <span className="lp-more">Die Spielfelder aller sechs Sportarten sind maßstäblich gezeichnet.</span>
             </p>
           </Copy>
           <div className="panel lp-card lp-hall-card">
@@ -78,7 +78,7 @@ export function HallSection() {
             <p className="lp-hall-day lpk" style={at(0.76, 0.1)}>
               <Icon name="clock" size={18} />
               <span>
-                Halle von {venue.start} bis {venue.end} Uhr, erstes Spiel {fmtTime(v.schedule.firstStart)}, letzter Abpfiff {fmtTime(v.schedule.endOfPlay)}.
+                Spielort frei von {venue.start} bis {venue.end} Uhr. Erstes Spiel {fmtTime(v.schedule.firstStart)}, letzter Abpfiff {fmtTime(v.schedule.endOfPlay)}.
               </span>
             </p>
           </div>
@@ -105,8 +105,8 @@ export function RulesSection() {
   return (
     <section ref={ref} className="lp-section lp-fade" aria-labelledby="lp-rules-title">
       <div className="lp-wrap">
-        <Copy kicker="Schritt 2" id="lp-rules-title" title={'Regeln je Sportart\nund Vorlagen.'}>
-          <p>Spielzeit, Punkte und die Reihenfolge bei Gleichstand stellst du je Turnier ein, Gruppen, Halbfinale und Platzierungsspiele inklusive. Vorlagen nehmen dir die Grundeinstellung ab, zum Beispiel „Jugend trainiert für Olympia (Brandenburg 2026/27)" mit den Werten der Schulsportbroschüre.</p>
+        <Copy kicker="Schritt 2" id="lp-rules-title" title={'Deine Regeln.\nFür jede Sportart.'}>
+          <p>Spielzeit, Punkte und was bei Gleichstand zählt, stellst du je Turnier ein. Dazu wählst du den Modus: jeder gegen jeden oder Gruppen mit Finalrunde. Vorlagen bringen fertige Werte mit, zum Beispiel für „Jugend trainiert für Olympia (Brandenburg 2026/27)“.</p>
         </Copy>
         <ul className="lp-sports">
           {sports.map((s, i) => (
@@ -126,7 +126,7 @@ export function RulesSection() {
                 </div>
                 <div>
                   <dt>Gleichstand</dt>
-                  <dd>{s.crit} Kriterien in fester Reihenfolge</dd>
+                  <dd>{s.crit} Kriterien nacheinander</dd>
                 </div>
               </dl>
               <p className="lp-sport-foot">
@@ -156,9 +156,9 @@ export function CheckSection() {
     <section ref={ref} className="lp-pin lp-check" aria-labelledby="lp-check-title">
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
-          <Copy kicker="Schritt 3" id="lp-check-title" title={'Passt der Tag?\nDer Smart-Check rechnet.'}>
+          <Copy kicker="Schritt 3" id="lp-check-title" title={'Passt der Tag?\nDer Smart-Check prüft.'}>
             <p>
-              Wird der Tag zu lang, rechnet der Planer Auswege durch und zeigt, was jeder bringt. <span className="lp-more">Er legt alle Spiele auf die Felder, hält Mindestpausen ein und verhindert Doppelbelegungen.</span>
+              Spielstand legt alle Spiele auf die Felder. Wird der Tag zu lang, schlägt der Smart-Check Lösungen vor und zeigt, was jede bringt. <span className="lp-more">Keine Mannschaft spielt doppelt, und jede bekommt ihre Pause.</span>
             </p>
           </Copy>
           <div className="panel lp-card lp-check-card">
@@ -203,7 +203,7 @@ export function CheckSection() {
               </div>
             )}
             <p className="lp-check-foot lpk" style={at(0.72, 0.08)}>
-              Längste Wartezeit einer Mannschaft: {fmtDur(wait(c.after))}. Jeder Vorschlag lässt sich mit einem Klick übernehmen und wieder zurücknehmen.
+              Längste Wartezeit einer Mannschaft: {fmtDur(wait(c.after))}. Jeden Vorschlag übernimmst du mit einem Klick und nimmst ihn genauso schnell zurück.
             </p>
           </div>
         </div>
@@ -239,9 +239,9 @@ export function ResultsSection() {
     <section ref={ref} className="lp-pin lp-results" aria-labelledby="lp-results-title">
       <div className="lp-stick">
         <div className="lp-wrap lp-grid">
-          <Copy kicker="Schritt 4" id="lp-results-title" title={'Ergebnis rein.\nTabelle steht.'}>
+          <Copy kicker="Schritt 5" id="lp-results-title" title={'Ergebnis rein.\nTabelle steht.'}>
             <p>
-              Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Endplatzierung neu, nach der eingestellten Wertungsreihenfolge. <span className="lp-more">Derselbe Rechenkern steckt im ausfüllbaren PDF.</span>
+              Mit jedem Ergebnis rechnen Tabellen, Finalpaarungen und Platzierungen neu. Du trägst selbst ein, oder die Ergebnisse kommen direkt vom Feld. <span className="lp-more">Das ausfüllbare PDF rechnet genauso.</span>
             </p>
           </Copy>
           <div className="panel lp-card lp-results-card">
@@ -388,8 +388,8 @@ export function LiveSection() {
   return (
     <section ref={ref} className="lp-section lp-fade" aria-labelledby="lp-live-title">
       <div className="lp-wrap">
-        <Copy kicker="Am Turniertag" id="lp-live-title" title={'Live für alle\nin der Halle.'}>
-          <p>Schalte in Schritt 4 den Live-Modus ein. Ein Code verbindet Handys, den großen Bildschirm und die Helferinnen und Helfer an den Feldern mit deinem Plan.</p>
+        <Copy id="lp-live-title" title={'Live für alle\nam Spielfeldrand.'}>
+          <p>Schalte am Turniertag den Live-Modus ein. Ein QR-Code verbindet Handys, den großen Bildschirm und die Helfer an den Feldern mit deinem Plan.</p>
         </Copy>
         <ul className="lp-live">
           <li className="panel lp-live-card lp-live-wide lpk lpk-drop" style={at(0.12, 0.1)}>
@@ -398,7 +398,7 @@ export function LiveSection() {
             </div>
             <div>
               <h3 className="panel-h">Live-Ticker</h3>
-              <p>Fällt ein Tor oder Korb, klappt die Ziffer um und das Spiel leuchtet kurz auf. Die Tabelle rechnet laufende Spiele mit ein und sortiert sich sichtbar neu, auf dem Handy wie auf dem großen Bildschirm.</p>
+              <p>Fällt ein Tor oder Korb, springt die Ziffer um und das Spiel leuchtet kurz auf. Die Tabelle zählt laufende Spiele mit und sortiert sich neu, auf dem Handy wie auf dem großen Bildschirm.</p>
             </div>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.14, 0.1)}>
@@ -407,7 +407,7 @@ export function LiveSection() {
               <Phone sample={s} count={3} />
             </div>
             <h3 className="panel-h">QR-Code fürs Handy</h3>
-            <p>Zuschauer und Mannschaften scannen den Aushang und sehen laufende Spiele, Ergebnisse und Tabellen. Ohne Anmeldung, ohne App, mit „Meine Mannschaft" als Filter.</p>
+            <p>Zuschauer und Mannschaften scannen den Aushang und sehen laufende Spiele, Ergebnisse und Tabellen. Ohne Anmeldung und ohne App. „Meine Mannschaft“ zeigt nur die eigenen Spiele.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.18, 0.1)}>
             <div className="lp-live-art lp-live-screen" aria-hidden="true">
@@ -425,7 +425,7 @@ export function LiveSection() {
               </span>
             </div>
             <h3 className="panel-h">Vollbild für Beamer und Fernseher</h3>
-            <p>Links je Feld das laufende Spiel mit großem Stand, rechts im Wechsel Tabellen, Finalrunde, Spieltag und letzte Ergebnisse. Als zweiter Bildschirm am Laptop, auch ohne Netz, oder auf einem eigenen Gerät.</p>
+            <p>Links je Feld das laufende Spiel mit großem Stand, rechts im Wechsel Tabellen, Finalrunde, Spieltag und letzte Ergebnisse. Läuft als zweiter Bildschirm am Laptop, auch ohne Internet, oder auf einem eigenen Gerät.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.22, 0.1)}>
             <div className="lp-live-art lp-live-helper" aria-hidden="true">
@@ -444,7 +444,7 @@ export function LiveSection() {
               </span>
             </div>
             <h3 className="panel-h">Spielstände direkt vom Feld</h3>
-            <p>Helferinnen und Helfer öffnen einen Link, geben die PIN ein und melden Zwischen- und Endstände ihres Feldes. Sie sehen, ob die Meldung angekommen ist; das Ergebnis landet in deinem Plan.</p>
+            <p>Helfer öffnen einen Link, geben die PIN ein und melden Zwischen- und Endstände ihres Feldes. Sie sehen sofort, ob die Meldung angekommen ist. Das Ergebnis landet in deinem Plan.</p>
           </li>
           <li className="panel lp-live-card lpk lpk-drop" style={at(0.26, 0.1)}>
             <div className="lp-live-art lp-live-vote" aria-hidden="true">
@@ -457,8 +457,8 @@ export function LiveSection() {
                 <b className="display num">Nr. 7</b>
               </span>
             </div>
-            <h3 className="panel-h">Abstimmung per QR-Code</h3>
-            <p>Der Code auf jeder Schiedsrichterkarte führt zur Wahl der besten Spielerin oder des besten Spielers: Mannschaft und Rückennummer wählen, fertig. In Sportarten mit Tor auch für Torhüterin oder Torwart.</p>
+            <h3 className="panel-h">Spielbericht per QR-Code</h3>
+            <p>Nach dem Spiel scannt die Schiedsrichterin den Code auf ihrer Karte. Sie meldet Ergebnis, Fairness und die Besten, in Sportarten mit Tor auch Torhüterin oder Torwart. Alles landet in deinem Plan.</p>
           </li>
         </ul>
       </div>
@@ -469,11 +469,11 @@ export function LiveSection() {
 /* ---------------------------------------------------------------- Druck */
 
 const DOCS: [string, string][] = [
-  ['Spielplan auf einer A4-Seite', 'Alle Spiele mit Kästchen für das Ergebnis, so groß wie möglich auf ein Blatt eingepasst.'],
-  ['Schiedsrichterkarten', 'Vier Karten je A4-Blatt: Paarung, Ergebnis, Sieger, beste Spieler und der Code zur Abstimmung.'],
-  ['Kabinenschilder mit Logo', 'Je Mannschaft ein Schild im Querformat mit Platz für die Kabinennummer; Logos lädst du einmal hoch.'],
-  ['Abschlussprotokoll', 'Platzierungen, Abschlusstabellen, alle Ergebnisse, Auszeichnungen, Vorkommnisse und Unterschriften.'],
-  ['Ausfüllbares PDF', 'Ergebnisse im PDF eintragen, Tabellen und Finalrunde rechnen dort mit.'],
+  ['Spielplan', 'Alle Spiele auf einer A4-Seite, mit Kästchen für die Ergebnisse.'],
+  ['Klemmbrett', 'Spielplan, Kreuztabelle zum Ausrechnen, Logo des Veranstalters und QR-Code zur Live-Ansicht auf einem Blatt.'],
+  ['Schiedsrichterkarten', 'Vier Karten je Blatt: Ergebnis, Fairness, die Besten und der QR-Code für den Spielbericht.'],
+  ['Feldkarten und Kabinenschilder', 'Große Schilder „Feld 1“, „Feld 2“ für die Felder und je Mannschaft ein Kabinenschild, auf Wunsch mit Logo.'],
+  ['Turnierverlauf und Urkunden', 'Ergebnisse, Tabellen, Auszeichnungen und Fair-Play-Wertung im Protokoll, dazu Urkunden für jede Platzierung.'],
 ];
 
 export function PrintSection() {
@@ -483,8 +483,8 @@ export function PrintSection() {
     <section ref={ref} className="lp-section lp-fade lp-print" aria-labelledby="lp-print-title">
       <div className="lp-wrap lp-grid">
         <div>
-          <Copy kicker="Für das Klemmbrett" id="lp-print-title" title={'Alles, was auf\nPapier muss.'}>
-            <p>Die PDFs entstehen auf deinem Gerät, in Schwarzweiß gut lesbar und auf A4 eingepasst.</p>
+          <Copy kicker="Schritt 4" id="lp-print-title" title={'Alles, was auf\nPapier muss.'}>
+            <p>Alle Unterlagen entstehen als PDF auf deinem Gerät. Sie passen auf A4 und sind auch in Schwarzweiß gut lesbar.</p>
           </Copy>
           <ul className="lp-docs">
             {DOCS.map(([t, d], i) => (
