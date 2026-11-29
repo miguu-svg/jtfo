@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<title>Spielstand Trailer</title>
+<style>
+@font-face { font-family: 'BSD'; font-weight: 800; src: url('assets/bsd800.woff2') format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 100 900; src: url('assets/geist.woff2') format('woff2-variations'); }
+:root { --night: #0b1320; --deep: #060b14; --chalk: #f1f4f6; --mute: #b4c1d2; --accent: #22ddbe; --hot: #f26a1b; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--night); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: var(--chalk); font-family: 'Geist', sans-serif;
+  background:
+    radial-gradient(1100px 760px at 8% -8%, rgba(34, 221, 190, 0.13), transparent 70%),
+    radial-gradient(1000px 700px at 104% 108%, rgba(242, 106, 27, 0.10), transparent 70%),
+    linear-gradient(180deg, #0c1524, #08101b);
+}
+.scene { position: absolute; inset: 0; display: none; }
+.abs { position: absolute; }
+.h { font-family: 'BSD', sans-serif; font-weight: 800; line-height: 0.96; letter-spacing: 0.004em; color: var(--chalk); }
+.p { font-family: 'Geist', sans-serif; font-weight: 500; line-height: 1.34; color: var(--mute); }
+.ln { overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.ln > span { display: inline-block; will-change: transform; }
+.shot { position: absolute; overflow: hidden; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.shot img { display: block; width: 100%; height: 100%; }
+.accent { color: var(--accent); }
+.hot { color: var(--hot); }
+
+/* Szene 1 */
+#score { position: absolute; left: 0; right: 0; top: 150px; display: flex; justify-content: center; align-items: baseline; font-family: 'BSD'; font-weight: 800; font-size: 440px; line-height: 1; }
+#score .dg { position: relative; display: inline-block; width: 0.5em; text-align: center; perspective: 3200px; }
+#score .dg > span { display: inline-block; backface-visibility: hidden; }
+#score .dg > span.out { position: absolute; left: 0; right: 0; top: 0; }
+#score .colon { color: var(--accent); margin: 0 0.06em; transform: translateY(-0.06em); display: inline-block; }
+#tor { position: absolute; left: 520px; top: 150px; padding: 10px 30px 12px; border-radius: 999px; background: var(--hot); color: var(--night); font: 800 64px/1 'BSD'; letter-spacing: 0.06em; }
+/* Szene 2/8: Marke */
+.lockup { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 48px; }
+.lockup img { width: auto; height: 208px; }
+.word .h { font-size: 196px; line-height: 0.86; }
+.word .sub { font: 600 32px/1 'Geist'; letter-spacing: 0.34em; text-transform: uppercase; color: var(--mute); margin-top: 18px; padding-left: 6px; }
+/* Gerät */
+.bezel { position: absolute; border-radius: 64px; background: #05080e; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08), 0 50px 110px rgba(0, 0, 0, 0.55); }
+.monitor { position: absolute; border-radius: 22px; background: #05080e; padding: 14px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08), 0 50px 110px rgba(0, 0, 0, 0.5); }
+.monitor img { display: block; width: 100%; border-radius: 10px; }
+#phoneWrap { position: absolute; left: 0; top: 0; width: 2340px; height: 5064px; transform-origin: 0 0; }
+#phoneWrap img.base { position: absolute; left: 0; top: 0; width: 2340px; height: 5064px; }
+#phoneWrap .crop { position: absolute; overflow: hidden; }
+#phoneWrap .crop img { position: absolute; width: 2340px; height: 5064px; }
+.scanframe { position: absolute; border: 6px solid var(--accent); border-radius: 18px; box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0); }
+.scanline { position: absolute; height: 6px; border-radius: 6px; background: var(--accent); box-shadow: 0 0 24px 6px rgba(34, 221, 190, 0.55); }
+.url { font: 600 44px/1 'Geist'; color: var(--accent); letter-spacing: 0.01em; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1: Haken -->
+  <section class="scene" id="s1">
+    <div id="score"><span class="dg" id="dA"><span class="in">0</span><span class="out">0</span></span><span class="colon">:</span><span class="dg"><span>0</span></span></div>
+    <div id="tor">TOR</div>
+    <div class="abs h" id="s1h" style="left:0;right:0;top:690px;text-align:center;font-size:104px">
+      <div class="ln"><span>Tor auf Feld 1.</span></div>
+    </div>
+    <div class="abs p" id="s1p" style="left:0;right:0;top:830px;text-align:center;font-size:50px;color:#d4dde8">
+      <div class="ln"><span>Sekunden später steht es auf jedem Handy.</span></div>
+    </div>
+  </section>
+
+  <!-- 2: Marke -->
+  <section class="scene" id="s2">
+    <div class="lockup" id="s2lock" style="top:250px">
+      <img src="assets/logo-fallblatt-dark.svg" alt="" id="s2logo" />
+      <div class="word" id="s2word"><div class="h">Spielstand</div><div class="sub">Der Turnierplaner</div></div>
+    </div>
+    <div class="abs p" id="s2p" style="left:0;right:0;top:620px;text-align:center;font-size:60px;color:var(--chalk);font-weight:600">
+      <div class="ln"><span>Turniere planen, leiten und auswerten.</span></div>
+    </div>
+    <div class="abs p" id="s2q" style="left:0;right:0;top:720px;text-align:center;font-size:44px;color:var(--accent);font-weight:600">
+      <div class="ln"><span>Im Browser. Ohne Konto.</span></div>
+    </div>
+  </section>
+
+  <!-- 3: Planen -->
+  <section class="scene" id="s3">
+    <div class="abs" id="s3t" style="left:120px;top:300px;width:640px">
+      <div class="h" style="font-size:112px"><div class="ln"><span>Eintragen.</span></div><div class="ln"><span class="accent">Spielstand</span></div><div class="ln"><span class="accent">rechnet.</span></div></div>
+      <div class="p" style="font-size:38px;margin-top:40px"><div class="ln"><span>Spielort, Felder und Mannschaften</span></div><div class="ln"><span>eintragen. Den Zeitplan rechnet</span></div><div class="ln"><span>Spielstand selbst.</span></div></div>
+    </div>
+    <div class="shot" id="s3a" style="left:900px;top:96px;width:840px;height:563px;border-radius:30px"><img src="assets/courts.png" alt="" /></div>
+    <div class="shot" id="s3b" style="left:800px;top:590px;width:1000px;height:399px;border-radius:30px"><img src="assets/plan-ok.png" alt="" /></div>
+  </section>
+
+  <!-- 4: Felder -->
+  <section class="scene" id="s4">
+    <div class="abs" id="s4t" style="left:120px;top:84px;width:1700px">
+      <div class="h" style="font-size:100px"><div class="ln"><span>Jedes Spiel hat sein Feld.</span></div></div>
+      <div class="p" style="font-size:38px;margin-top:22px"><div class="ln"><span>Drinnen oder draußen: Du siehst jederzeit, wer wo spielt.</span></div></div>
+    </div>
+    <div class="shot" id="s4a" style="left:420px;top:300px;width:1380px;height:724px;border-radius:30px"><img src="assets/field-live.png" alt="" /></div>
+  </section>
+
+  <!-- 5: Live -->
+  <section class="scene" id="s5">
+    <div class="bezel" id="s5bezel"></div>
+    <div id="phoneClip" class="abs" style="left:0;top:0;width:1920px;height:1080px">
+      <div id="phoneWrap">
+        <img class="base" id="pBefore" src="assets/phone-before.png" alt="" />
+        <img class="base" id="pAfter" src="assets/phone-after.png" alt="" />
+        <div id="patch" class="abs"></div>
+        <div id="patchB" class="abs"></div>
+        <div class="crop" id="cOut"><img src="assets/phone-before.png" alt="" /></div>
+        <div class="crop" id="cIn"><img src="assets/phone-after.png" alt="" /></div>
+        <div class="crop" id="cBadge"><img src="assets/phone-after.png" alt="" /></div>
+      </div>
+    </div>
+    <div class="abs p" id="s5cap" style="left:0;right:0;top:930px;text-align:center;font-size:44px;color:var(--chalk);font-weight:600">
+      <div class="ln"><span>Helfer melden das Tor direkt vom Feld.</span></div>
+    </div>
+    <div class="monitor" id="s5tv" style="left:650px;top:96px;width:1150px"><img src="assets/tv.png" alt="" /></div>
+    <div class="abs" id="s5t" style="left:650px;top:780px;width:1150px">
+      <div class="h" style="font-size:88px"><div class="ln"><span>Live auf Handy und Beamer.</span></div></div>
+      <div class="p" style="font-size:38px;margin-top:20px"><div class="ln"><span>Zuschauer scannen einen QR-Code. Ohne App, ohne Anmeldung.</span></div></div>
+    </div>
+  </section>
+
+  <!-- 6: Spielbericht -->
+  <section class="scene" id="s6">
+    <div class="shot" id="s6card" style="left:140px;top:110px;width:600px;height:836px;border-radius:8px;box-shadow:0 50px 100px rgba(0,0,0,.5)"><img src="assets/card.png" alt="" /></div>
+    <div class="scanframe" id="s6frame"></div>
+    <div class="scanline" id="s6line"></div>
+    <div class="bezel" id="s6bezel" style="left:808px;top:94px;width:430px;height:892px"></div>
+    <div class="shot" id="s6phone" style="left:824px;top:110px;width:398px;height:860px;border-radius:50px"><img src="assets/report.png" alt="" /></div>
+    <div class="abs" id="s6t" style="left:1310px;top:330px;width:540px">
+      <div class="h" style="font-size:96px"><div class="ln"><span>Spielbericht</span></div><div class="ln"><span class="accent">per QR-Code.</span></div></div>
+      <div class="p" style="font-size:36px;margin-top:34px"><div class="ln"><span>Schiedsrichter melden</span></div><div class="ln"><span>Ergebnis, Fairness und</span></div><div class="ln"><span>die Besten vom Handy.</span></div></div>
+    </div>
+  </section>
+
+  <!-- 7: Siegerehrung -->
+  <section class="scene" id="s7">
+    <div class="abs" id="s7t" style="left:120px;top:340px;width:640px">
+      <div class="h" style="font-size:112px"><div class="ln"><span>Sieger­ehrung</span></div><div class="ln"><span class="accent">vorbereitet.</span></div></div>
+      <div class="p" style="font-size:38px;margin-top:40px"><div class="ln"><span>Platzierungen, Protokoll und</span></div><div class="ln"><span>Urkunden als PDF.</span></div></div>
+    </div>
+    <div class="shot" id="s7a" style="left:800px;top:200px;width:1000px;height:668px;border-radius:30px"><img src="assets/podium.png" alt="" /></div>
+  </section>
+
+  <!-- 8: Abschluss -->
+  <section class="scene" id="s8">
+    <div class="lockup" id="s8lock" style="top:220px">
+      <img src="assets/logo-fallblatt-dark.svg" alt="" id="s8logo" />
+      <div class="word"><div class="h">Spielstand</div><div class="sub">Der Turnierplaner</div></div>
+    </div>
+    <div class="abs h" id="s8h" style="left:0;right:0;top:590px;text-align:center;font-size:112px">
+      <div class="ln"><span>Plane deinen Turniertag.</span></div>
+    </div>
+    <div class="abs" id="s8u" style="left:0;right:0;top:760px;text-align:center">
+      <div class="ln url"><span>jtfo.vercel.app</span></div>
+    </div>
+    <div class="abs p" id="s8p" style="left:0;right:0;top:840px;text-align:center;font-size:34px">
+      <div class="ln"><span>Im Browser, ohne Konto.</span></div>
+    </div>
+  </section>
+</div>
+
+<script src="assets/phone-boxes.js" onerror=""></script>
+<script src="assets/card-box.js" onerror=""></script>
+<script>
+const TOTAL = 42.4;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, d) => clamp((t - a) / d);
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const ei = (x) => x * x * x;
+const eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const back = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+// --spring-soft der App (linear()-Stützstellen)
+const SP = [[0, 0], [0.012, 0.012], [0.026, 0.05], [0.058, 0.196], [0.136, 0.62], [0.182, 0.82], [0.229, 0.95], [0.278, 1.02], [0.329, 1.048], [0.396, 1.046], [0.554, 1.012], [1, 1]];
+const spring = (x) => { x = clamp(x); for (let i = 1; i < SP.length; i++) { const [x0, y0] = SP[i - 1], [x1, y1] = SP[i]; if (x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0); } return 1; };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function tf(el, o) {
+  if (!el) return;
+  if (o.o !== undefined) el.style.opacity = o.o;
+  const parts = [];
+  if (o.x || o.y) parts.push(`translate(${o.x || 0}px, ${o.y || 0}px)`);
+  if (o.s !== undefined && o.s !== 1) parts.push(`scale(${o.s})`);
+  if (o.r) parts.push(`rotate(${o.r}deg)`);
+  if (o.rx !== undefined) parts.push(`rotateX(${o.rx}deg)`);
+  el.style.transform = parts.join(' ');
+}
+/** Zeilen fahren von unten ins Maskenfeld, nacheinander. */
+function lines(el, t, start, gap = 0.09, dur = 0.55) {
+  el.querySelectorAll('.ln > span').forEach((s, i) => {
+    const k = eo(prog(t, start + i * gap, dur));
+    s.style.transform = `translateY(${(1 - k) * 112}%)`;
+  });
+}
+/** Ausgang einer Szene: kurz nach oben und weg */
+function leave(t, end, dur = 0.4) { const k = ei(prog(t, end - dur, dur)); return { o: 1 - k, y: -26 * k }; }
+function enterShot(el, t, start, dx = 0, dy = 70, dur = 0.7, s0 = 1) {
+  const k = eo(prog(t, start, dur));
+  return { o: k, x: dx * (1 - k), y: dy * (1 - k), s: lerp(s0, 1, k) };
+}
+const scenes = [
+  ['s1', 0, 5.2], ['s2', 5.2, 9.0], ['s3', 9.0, 15.4], ['s4', 15.4, 20.4], ['s5', 20.4, 29.4], ['s6', 29.4, 34.8], ['s7', 34.8, 38.8], ['s8', 38.8, 42.4],
+];
+
+/* Flip einer Ziffer wie im Live-Ticker der App: rein 560 ms (Feder), raus 240 ms */
+function flip(inEl, outEl, t, start) {
+  const ki = prog(t, start, 0.56), ko = prog(t, start, 0.24);
+  if (t < start) { inEl.style.opacity = 0; outEl.style.opacity = 1; outEl.style.transform = ''; return; }
+  inEl.style.transformOrigin = '50% 100%';
+  inEl.style.transform = `rotateX(${92 * (1 - spring(ki))}deg)`;
+  inEl.style.opacity = clamp(ki / 0.35);
+  outEl.style.transformOrigin = '50% 0';
+  outEl.style.transform = `rotateX(${-92 * (ko * ko)}deg)`;
+  outEl.style.opacity = 1 - ko;
+}
+
+/* Handy: Karte Feld 1 in Bildpunkten des 6x-Bildschirmfotos. capture-live.cjs misst die Werte bei
+   jeder Aufnahme neu und schreibt sie nach assets/phone-boxes.js (window.PHONE_BOXES); ohne die Datei
+   gelten die Werte hier. */
+const PB = window.PHONE_BOXES || {};
+const CARD = PB.card || { x: 96, y: 1654, w: 2148, h: 1049 };
+const DIG = PB.dig || { x: 1996, y: 2066, w: 82, h: 162 }; // erste Ziffer (1 -> 2) mit etwas Rand
+const BADGE = PB.badge || { x: 1590, y: 1972, w: 268, h: 128 };
+const PH = PB.ph || { w: 2340, h: 5064 };
+// Grund unter Ziffer und Schild vor und nach dem Tor (Zeile leuchtet nach dem Tor auf)
+const BG0 = PB.bgBefore || [13, 21, 34], BG1 = PB.bgAfter || [22, 22, 28];
+function setCrop(el, r) { el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; el.style.width = r.w + 'px'; el.style.height = r.h + 'px'; const img = el.querySelector('img'); img.style.left = -r.x + 'px'; img.style.top = -r.y + 'px'; }
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  for (const [id, a, b] of scenes) $(id).style.display = t >= a && t < b ? 'block' : 'none';
+
+  /* 1 Haken */
+  if (t < 5.2) {
+    const k0 = eo(prog(t, 0.05, 0.45));
+    tf($('score'), { o: k0 * leave(t, 5.2).o, s: lerp(1.05, 1, k0), y: leave(t, 5.2).y });
+    const dA = $('dA'), inEl = dA.querySelector('.in'), outEl = dA.querySelector('.out');
+    if (t < 1.0) { inEl.textContent = '0'; inEl.style.color = ''; inEl.style.opacity = 1; inEl.style.transform = ''; outEl.style.opacity = 0; }
+    else { inEl.textContent = '1'; inEl.style.color = 'var(--hot)'; outEl.textContent = '0'; flip(inEl, outEl, t, 1.0); }
+    const kb = prog(t, 1.12, 0.5);
+    tf($('tor'), { o: (kb > 0 ? 1 : 0) * leave(t, 5.2).o, s: t < 1.12 ? 0.001 : back(kb), y: leave(t, 5.2).y });
+    $('tor').style.transformOrigin = '100% 100%';
+    lines($('s1h'), t, 1.55);
+    lines($('s1p'), t, 2.25);
+    const L = leave(t, 5.2);
+    tf($('s1h'), L); tf($('s1p'), L);
+  }
+  /* 2 Marke */
+  if (t >= 5.2 && t < 9) {
+    const kl = prog(t, 5.35, 0.7);
+    const L = leave(t, 9);
+    tf($('s2logo'), { s: lerp(0.6, 1, spring(kl)), o: clamp(kl * 3), r: lerp(-12, 0, eo(kl)) });
+    const kw = eo(prog(t, 5.55, 0.6));
+    tf($('s2word'), { o: kw, x: lerp(-40, 0, kw) });
+    tf($('s2lock'), L);
+    lines($('s2p'), t, 6.2); lines($('s2q'), t, 7);
+    tf($('s2p'), L); tf($('s2q'), L);
+  }
+  /* 3 Planen */
+  if (t >= 9 && t < 15.4) {
+    const L = leave(t, 15.4);
+    lines($('s3t'), t, 9.15, 0.08);
+    tf($('s3t'), L);
+    const a = enterShot($('s3a'), t, 9.35, 120, 0, 0.8);
+    tf($('s3a'), { ...a, o: a.o * L.o, y: a.y + L.y });
+    const b = enterShot($('s3b'), t, 10.8, 0, 120, 0.8, 0.96);
+    const drift = eio(prog(t, 10.8, 4.6));
+    tf($('s3b'), { ...b, o: b.o * L.o, y: b.y + L.y - 14 * drift });
+  }
+  /* 4 Felder */
+  if (t >= 15.4 && t < 20.4) {
+    const L = leave(t, 20.4);
+    lines($('s4t'), t, 15.55, 0.12);
+    tf($('s4t'), L);
+    const a = enterShot($('s4a'), t, 15.75, 0, 90, 0.85, 1.05);
+    const push = lerp(1, 1.035, eio(prog(t, 16.6, 3.8)));
+    $('s4a').style.transformOrigin = '50% 40%';
+    tf($('s4a'), { o: a.o * L.o, y: a.y + L.y, s: a.s * push });
+  }
+  /* 5 Live */
+  if (t >= 20.4 && t < 29.4) {
+    const T = 21.5; // Tor
+    const k = eio(prog(t, 24.8, 1.15)); // Nahaufnahme -> ganzes Handy
+    const s1 = 1560 / CARD.w, s2 = 820 / PH.h;
+    const s = Math.exp(lerp(Math.log(s1), Math.log(s2), k));
+    const fx = 150, fy = 130;
+    const cx = lerp(180, fx + CARD.x * s2, k), cy = lerp(100, fy + CARD.y * s2, k);
+    const tx = cx - CARD.x * s, ty = cy - CARD.y * s;
+    const kin = eo(prog(t, 20.45, 0.6));
+    const L = leave(t, 29.4);
+    const wrap = $('phoneWrap');
+    wrap.style.transform = `translate(${tx}px, ${ty + (1 - kin) * 50}px) scale(${s})`;
+    const top = CARD.y * (1 - k), left = CARD.x * (1 - k), right = (PH.w - CARD.x - CARD.w) * (1 - k), bottom = (PH.h - CARD.y - CARD.h) * (1 - k);
+    const rad = lerp(110, 300, k);
+    wrap.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round ${rad}px)`;
+    $('phoneClip').style.opacity = kin * L.o;
+    // Zeile leuchtet auf (Zustand nach dem Tor)
+    const g = t >= T ? clamp((t - T) / 0.15) : 0;
+    $('pAfter').style.opacity = g;
+    // Grund unter Ziffer und Schild: Mischung aus vorher (13,21,34) und nachher (22,22,28)
+    const mix = `rgb(${Math.round(lerp(BG0[0], BG1[0], g))},${Math.round(lerp(BG0[1], BG1[1], g))},${Math.round(lerp(BG0[2], BG1[2], g))})`;
+    // Flip und Schild
+    const patch = $('patch'), patchB = $('patchB'), cIn = $('cIn'), cOut = $('cOut'), cB = $('cBadge');
+    setCrop(cIn, DIG); setCrop(cOut, DIG); setCrop(cB, BADGE);
+    Object.assign(patch.style, { left: DIG.x + 'px', top: DIG.y + 'px', width: DIG.w + 'px', height: DIG.h + 'px', background: mix });
+    Object.assign(patchB.style, { left: BADGE.x + 'px', top: BADGE.y + 'px', width: BADGE.w + 'px', height: BADGE.h + 'px', background: mix });
+    const flipping = t >= T && t < T + 0.62;
+    patch.style.display = flipping ? 'block' : 'none';
+    cIn.style.display = cOut.style.display = flipping ? 'block' : 'none';
+    if (flipping) flip(cIn, cOut, t, T);
+    cIn.style.mixBlendMode = cOut.style.mixBlendMode = 'lighten';
+    // Schild: Fläche im Grundbild verdecken, dann mit Federn aufploppen
+    const kb = prog(t, T + 0.17, 0.5);
+    const popping = t >= T && kb < 1;
+    cB.style.display = patchB.style.display = popping ? 'block' : 'none';
+    if (popping) { cB.style.transformOrigin = '50% 50%'; cB.style.transform = `scale(${kb <= 0 ? 0.001 : back(kb)})`; }
+    // Rahmen
+    const bz = $('s5bezel');
+    const pw = PH.w * s2, ph = PH.h * s2;
+    Object.assign(bz.style, { left: fx - 16 + 'px', top: fy - 16 + 'px', width: pw + 32 + 'px', height: ph + 32 + 'px' });
+    bz.style.opacity = clamp((k - 0.55) / 0.45) * L.o;
+    // Bildunterschrift der Nahaufnahme
+    lines($('s5cap'), t, 21.9);
+    tf($('s5cap'), { o: 1 - clamp((t - 24.3) / 0.3) });
+    // Beamer und Titel
+    const tvk = eo(prog(t, 25.35, 0.8));
+    tf($('s5tv'), { o: tvk * L.o, x: 160 * (1 - tvk), y: L.y });
+    lines($('s5t'), t, 25.9, 0.14);
+    tf($('s5t'), L);
+  }
+  /* 6 Spielbericht */
+  if (t >= 29.4 && t < 34.8) {
+    const L = leave(t, 34.8);
+    const kc = eo(prog(t, 29.5, 0.7));
+    const card = $('s6card');
+    card.style.transformOrigin = '50% 50%';
+    tf(card, { o: kc * L.o, y: 70 * (1 - kc) + L.y, r: lerp(-7, -3, kc) });
+    // QR auf der Karte in Bildpunkten des Kartenbilds; card.py misst ihn und schreibt assets/card-box.js
+    const Q = window.CARD_QR || { x: 624, y: 826, w: 209, h: 209, W: 909, H: 1266 };
+    const sc = 600 / Q.W;
+    const qx = 140 + Q.x * sc, qy = 110 + Q.y * sc, qs = Q.w * sc;
+    // gleiche Drehung wie die Karte um deren Mitte
+    const ang = (lerp(-7, -3, kc) * Math.PI) / 180, ccx = 140 + 300, ccy = 110 + 418 + 70 * (1 - kc) + L.y;
+    const rot = (x, y) => [ccx + (x - ccx) * Math.cos(ang) - (y - (ccy)) * Math.sin(ang), ccy + (x - ccx) * Math.sin(ang) + (y - ccy) * Math.cos(ang)];
+    const [qcx, qcy] = rot(qx + qs / 2, qy + 70 * (1 - kc) + L.y + qs / 2);
+    const fr = $('s6frame'), ln = $('s6line');
+    const kf = prog(t, 30.25, 0.35), ks = prog(t, 30.45, 0.9);
+    const pad = 16;
+    Object.assign(fr.style, { left: qcx - qs / 2 - pad + 'px', top: qcy - qs / 2 - pad + 'px', width: qs + pad * 2 + 'px', height: qs + pad * 2 + 'px' });
+    tf(fr, { o: kf * (1 - clamp((t - 31.8) / 0.4)) * L.o, s: lerp(1.25, 1, eo(kf)), r: lerp(-7, -3, kc) });
+    Object.assign(ln.style, { left: qcx - qs / 2 - 6 + 'px', width: qs + 12 + 'px', top: qcy - qs / 2 + qs * eio(ks) - 3 + 'px' });
+    tf(ln, { o: (ks > 0 && ks < 1 ? 1 : 0) * L.o, r: lerp(-7, -3, kc) });
+    const kp = eo(prog(t, 30.95, 0.75));
+    tf($('s6phone'), { o: kp * L.o, y: 120 * (1 - kp) + L.y });
+    tf($('s6bezel'), { o: kp * L.o, y: 120 * (1 - kp) + L.y });
+    lines($('s6t'), t, 29.75, 0.09);
+    tf($('s6t'), L);
+  }
+  /* 7 Siegerehrung */
+  if (t >= 34.8 && t < 38.8) {
+    const L = leave(t, 38.8);
+    lines($('s7t'), t, 34.95, 0.09);
+    tf($('s7t'), L);
+    const a = enterShot($('s7a'), t, 35.1, 120, 0, 0.8);
+    tf($('s7a'), { ...a, o: a.o * L.o, y: a.y + L.y });
+  }
+  /* 8 Abschluss */
+  if (t >= 38.8) {
+    const kl = prog(t, 38.9, 0.7);
+    const out = 1 - clamp((t - 41.95) / 0.45);
+    tf($('s8logo'), { s: lerp(0.6, 1, spring(kl)), o: clamp(kl * 3) });
+    tf($('s8lock'), { o: out });
+    lines($('s8h'), t, 39.4); lines($('s8u'), t, 39.9); lines($('s8p'), t, 40.15);
+    tf($('s8h'), { o: out }); tf($('s8u'), { o: out }); tf($('s8p'), { o: out });
+  }
+}
+window.render = render;
+window.TOTAL = TOTAL;
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => (i.complete ? i.decode().catch(() => {}) : new Promise((r) => { i.onload = () => i.decode().then(r, r); i.onerror = r; }))));
+  render(0);
+  return true;
+})();
+</script>
+</body>
+</html>
