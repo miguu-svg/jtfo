@@ -16,7 +16,7 @@ import { fmtDur, fmtTime } from './engine/time';
 /** short: Tablet und schmaler Desktop, mid: breiter Desktop, long: Vorlesen und Fußleiste */
 const STEPS = [
   { short: 'Spielort', mid: 'Spielort und Tag', long: 'Spielort und Tag' },
-  { short: 'Teams', mid: 'Sportarten, Teams', long: 'Sportarten und Teams' },
+  { short: 'Teams', mid: 'Sportarten, Teams', long: 'Sportarten und Mannschaften' },
   { short: 'Planung', mid: 'Planung, Prüfung', long: 'Planung und Prüfung' },
   { short: 'Druck', mid: 'Vorschau, Druck', long: 'Vorschau und Druck' },
   { short: 'Verlauf', mid: 'Turnierverlauf', long: 'Turnierverlauf' },
@@ -115,14 +115,14 @@ function Shell() {
 
       <header className="gutter sticky z-40 pt-3" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="wrap glass glass-bar relative overflow-hidden" style={{ borderRadius: 'var(--r-4)', boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
-          <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. */}
+          <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 sm:gap-3 sm:px-5">
+            {/* Logo und Name führen zur Startseite; die Überschrift bleibt für Screenreader erhalten. Unter 380 px passt nur die Bildmarke, der Name steht im aria-label. */}
             <h1 className="min-w-0">
-              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-3 rounded-[12px] pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
+              <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-2 rounded-[12px] sm:gap-3 sm:pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
                 <span className="brand-link-mark inline-flex">
                   <BrandMark size={34} />
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 max-[379px]:hidden">
                   <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>
                   <span className="-mt-1 hidden truncate text-[0.75rem] font-semibold uppercase tracking-[0.22em] text-ink-2 sm:block">Der Turnierplaner</span>
                 </span>
@@ -155,13 +155,13 @@ function Shell() {
                       onClick={() => go(i)}
                       aria-current={active ? 'step' : undefined}
                       aria-label={`Schritt ${i + 1}: ${s.long}`}
-                      className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] py-1.5 text-left lg:px-3 xl:px-3.5 ${active ? 'px-2.5 max-lg:border max-lg:border-line max-lg:bg-thumb' : 'px-1.5 sm:px-2 hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
+                      className={`flex min-h-11 w-full items-center gap-1.5 rounded-[14px] py-1.5 text-left min-[380px]:gap-2 lg:px-3 xl:px-3.5 ${active ? 'px-2 min-[380px]:px-2.5 max-lg:border max-lg:border-line max-lg:bg-thumb' : 'px-1 min-[380px]:px-1.5 sm:px-2 hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'}`}
                       style={active ? { boxShadow: 'var(--e1)' } : undefined}
                     >
                       <span className="display flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[1.15rem]" style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--on-accent)' : done ? 'var(--ok)' : 'var(--ink-2)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-edge, transparent)' : 'inset 0 0 0 1.5px var(--line-strong)' }}>
                         {done ? <Icon name="check" size={15} strokeWidth={3} /> : i + 1}
                       </span>
-                      <span className={`min-w-0 truncate text-[0.9375rem] font-semibold ${active ? '' : 'max-lg:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
+                      <span className={`min-w-0 truncate text-[0.875rem] font-semibold min-[380px]:text-[0.9375rem] ${active ? '' : 'max-lg:hidden'}`} style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}>
                         {/* Handy: kurz; Tablet (nur der aktive Schritt hat Text): lang; schmaler Desktop: kurz; breit: mittel */}
                         <span className="sm:hidden">{s.short}</span>
                         <span className="hidden sm:inline lg:hidden">{s.long}</span>

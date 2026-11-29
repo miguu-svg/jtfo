@@ -10,7 +10,8 @@ import { JTFO_BB_2026 } from './jtfo';
 const S = (note?: string): ParamMeta => ({ source: 'standard', note });
 
 const restNote = 'Üblich ist etwa eine Spiellänge, damit niemand zweimal hintereinander spielt.';
-const changeNote = 'Zeit zum Räumen, Einlaufen und für die Aufstellung zwischen zwei Spielen.';
+const changeNote = 'Zeit zwischen zwei Spielen auf demselben Feld: räumen, einlaufen, aufstellen.';
+const spanNote = 'Meist 1. Mehr nur, wenn ein Spiel mehrere Felder auf einmal braucht, zum Beispiel Handball über zwei Hallendrittel.';
 
 /** Für alle Werte ohne eigenen Hinweis. */
 const allStandard = (notes: Partial<Record<ParamKey, string>> = {}): Partial<Record<ParamKey, ParamMeta>> => {
@@ -21,6 +22,7 @@ const allStandard = (notes: Partial<Record<ParamKey, string>> = {}): Partial<Rec
   });
   out.changeoverMin = S(notes.changeoverMin ?? changeNote);
   out.minRestMin = S(notes.minRestMin ?? restNote);
+  out.courtSpan = S(notes.courtSpan ?? spanNote);
   return out;
 };
 
@@ -52,7 +54,7 @@ const SPORTS: Record<SportId, SportModule> = {
     tbLabels: { manual: 'Entscheidungsschießen' },
     manualLabel: 'Entscheidungsschießen',
     notes: ['Bei Gleichstand nach einem Finalrundenspiel entscheidet ein Neun- oder Siebenmeterschießen.', 'Auswechseln fliegend, Rückwechsel erlaubt.'],
-    courtHint: 'Ein Feld im Plan steht für ein Spielfeld. Querfelder einer Dreifeldhalle zählen einzeln.',
+    courtHint: 'Ein Feld im Plan steht für ein Spielfeld: ein Hallendrittel oder ein Kleinfeld auf dem Sportplatz.',
   }),
   handball: general('handball', {
     defaults: { periods: 2, periodMin: 10, koPeriodMin: 10, breakMin: 2, changeoverMin: 3, minRestMin: 12, ptsWin: 2, ptsDraw: 1, ptsLoss: 0, allowDraw: true, tiebreakers: ['pts', 'h2hPts', 'h2hDiff0', 'diff0', 'for0', 'manual'] },
@@ -60,14 +62,14 @@ const SPORTS: Record<SportId, SportModule> = {
     tbLabels: { manual: 'Siebenmeterwerfen' },
     manualLabel: 'Siebenmeterwerfen',
     notes: ['Bei Gleichstand nach einem Finalrundenspiel entscheidet ein Siebenmeterwerfen.'],
-    courtHint: 'Ein Feld im Plan steht für ein Handballfeld; in einer Dreifeldhalle ist das meist die ganze Halle.',
+    courtHint: 'Ein Feld im Plan steht für ein Handballfeld. In einer Dreifeldhalle ist das meist die ganze Fläche.',
   }),
   basketball: general('basketball', {
     defaults: { periods: 2, periodMin: 10, koPeriodMin: 10, breakMin: 2, changeoverMin: 4, minRestMin: 12, ptsWin: 2, ptsDraw: 0, ptsLoss: 1, allowDraw: false, tiebreakers: ['pts', 'h2hPts', 'h2hDiff0', 'diff0', 'for0', 'manual'] },
     meta: { ptsWin: 'Wie im Ligabetrieb: Sieg 2, Niederlage 1 Punkt.', ptsLoss: 'Wie im Ligabetrieb: Auch eine Niederlage zählt einen Punkt.', allowDraw: 'Bei Gleichstand wird verlängert, bis es einen Sieger gibt.' },
     manualLabel: 'Entscheid der Turnierleitung',
     notes: ['Bei Gleichstand: Verlängerung, bis es einen Sieger gibt.'],
-    courtHint: 'Ein Feld im Plan steht für ein Basketballfeld. Querfelder einer Dreifeldhalle zählen einzeln.',
+    courtHint: 'Ein Feld im Plan steht für ein Basketballfeld. Querfelder, zum Beispiel in einem Hallendrittel, zählen einzeln.',
   }),
   volleyball: general('volleyball', {
     defaults: { periods: 0, periodMin: 0, koPeriodMin: 0, breakMin: 0, estMatchMin: 40, estKoMatchMin: 45, changeoverMin: 5, minRestMin: 10, setsToWin: 2, setPoints: 25, decidingSetPoints: 15, ptsWin: 2, ptsDraw: 0, ptsLoss: 0, allowDraw: false, tiebreakers: ['pts', 'diff0', 'diff1', 'h2hPts', 'manual'] },
@@ -88,7 +90,7 @@ const SPORTS: Record<SportId, SportModule> = {
     meta: { periodMin: 'Zeitlimit zur Planung; läuft es ab, zählen die verbliebenen Spielerinnen und Spieler.' },
     manualLabel: 'Losentscheid',
     notes: ['Spielstand: verbliebene Spielerinnen und Spieler im Feld.'],
-    courtHint: 'Ein Feld im Plan steht für ein Zweifelderballfeld; in einen Hallenteil passt meist eines.',
+    courtHint: 'Ein Feld im Plan steht für ein Zweifelderballfeld. In ein Hallendrittel passt meist eines.',
   }),
 };
 

@@ -10,7 +10,7 @@ export const DEFAULT_PDF: PdfOptions = { mode: 'interactive', orientation: 'port
 /** Ein Turniertag mit Aufbau, Eröffnung und Siegerehrung. */
 export function defaultVenue(): Venue {
   return {
-    title: 'Hallenturnier',
+    title: 'Turniertag',
     date: '2026-12-05',
     hall: 'Sporthalle am Sportpark',
     organizer: '',
@@ -98,7 +98,7 @@ const JTFO_GROUP = 'Vorlage Jugend trainiert für Olympia' as const;
 export const PRESETS: Preset[] = [
   {
     id: 'verein8',
-    name: 'Vereinsturnier Fußball, 8 Teams',
+    name: 'Vereinsturnier Fußball, 8 Mannschaften',
     description: 'Hallenfußball auf zwei Feldern: zwei Staffeln zu vier, danach Halbfinals, Spiel um Platz 3 und Finale.',
     group: 'Beispiele',
     build: () =>
@@ -107,7 +107,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'volleycup',
     name: 'Hallencup Volleyball, zwei Turniere',
-    description: 'Mixed-Turnier mit 6 Teams und Freizeitrunde mit 4 Teams auf drei Netzen. Beide Turniere laufen ineinander.',
+    description: 'Mixed-Turnier mit 6 Mannschaften und Freizeitrunde mit 4 Mannschaften auf drei Netzen. Beide Turniere laufen ineinander.',
     group: 'Beispiele',
     build: () =>
       base({ title: 'Hallencup Volleyball', hall: 'Dreifeldhalle Sportpark', courts: 3 }, [
@@ -129,7 +129,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'basket2',
     name: 'U14 m und U12 w, zwei Felder',
-    description: 'Basketball auf zwei Querfeldern: U14 männlich mit 6 Teams, U12 weiblich mit 3 Teams. Beide Turniere laufen ineinander.',
+    description: 'Basketball auf zwei Querfeldern: U14 männlich mit 6 Mannschaften, U12 weiblich mit 3 Mannschaften. Beide Turniere laufen ineinander.',
     group: JTFO_GROUP,
     build: () =>
       base({ ...JTFO_DAY, title: 'Kreisfinale Basketball', hall: 'Dreifeldhalle am Schulzentrum', courts: 2 }, [
@@ -140,7 +140,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'handball1',
     name: 'Ein Feld, zu wenig Zeit',
-    description: 'Handball auf einem Feld: U14 männlich mit 6 Teams und U12 weiblich mit 3 Teams. Der Tag ist zu kurz – der Smart-Check rechnet Auswege vor.',
+    description: 'Handball auf einem Feld: U14 männlich mit 6 Mannschaften und U12 weiblich mit 3 Mannschaften. Der Tag ist zu kurz – der Smart-Check rechnet Auswege vor.',
     group: JTFO_GROUP,
     build: () =>
       base({ ...JTFO_DAY, title: 'Kreisfinale Handball', hall: 'Sporthalle am Schulzentrum', courts: 1 }, [
@@ -164,7 +164,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'mix',
     name: 'Zweifelderball und Badminton',
-    description: 'Zwei Sportarten in einer Halle: Zweifelderball U14 mit 8 Teams auf zwei Feldern, daneben Badminton U14 mit 4 Teams auf zwei Badmintonflächen.',
+    description: 'Zwei Sportarten in einer Halle: Zweifelderball U14 mit 8 Mannschaften auf zwei Feldern, daneben Badminton U14 mit 4 Mannschaften auf zwei Badmintonflächen.',
     group: JTFO_GROUP,
     build: () =>
       base({ ...JTFO_DAY, title: 'Schulsporttag', hall: 'Dreifeldhalle Sportpark', courts: 4, courtNames: ['Feld 1', 'Feld 2', 'Badminton 1', 'Badminton 2'] }, [

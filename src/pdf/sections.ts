@@ -699,7 +699,7 @@ function ruleRows(tp: TournamentPlan): RuleRow[] {
     rows.push({ label: hasKo ? 'Geplante Dauer Vorrunde' : 'Geplante Dauer', lines: [`ca. ${p.estMatchMin} min je Spiel`], keys: ['estMatchMin'] });
     if (hasKo) rows.push({ label: 'Geplante Dauer Finalrunde', lines: [`ca. ${p.estKoMatchMin} min je Spiel`], keys: ['estKoMatchMin'] });
   }
-  rows.push({ label: 'Wechselzeit nach dem Spiel', lines: [`${p.changeoverMin} min`], keys: ['changeoverMin'] });
+  rows.push({ label: 'Wechselzeit zwischen zwei Spielen', lines: [`${p.changeoverMin} min`], keys: ['changeoverMin'] });
   rows.push({ label: 'Mindestpause je Mannschaft', lines: [`${p.minRestMin} min`], keys: ['minRestMin'] });
   rows.push({ label: 'Punkte', lines: [pointsLabel(tp.rules)], keys: p.allowDraw ? ['ptsWin', 'ptsDraw', 'ptsLoss', 'allowDraw'] : ['ptsWin', 'ptsLoss', 'allowDraw'] });
   rows.push({

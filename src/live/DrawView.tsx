@@ -471,7 +471,7 @@ function DrawFlow({ code, state, entry, title, sub, back, refresh }: { code: str
           <Groups draw={draw} mine={memo} />
         </>
       )}
-      <p className="mt-5 text-sm text-ink-3">Jede Mannschaft zieht einmal. Gespeichert werden nur Mannschaft, Staffel, Uhrzeit und eine zufällige Gerätekennung, kein Name.</p>
+      <p className="mt-5 text-sm text-ink-3">Jede Mannschaft zieht einmal. Gespeichert werden nur Mannschaft, Staffel, Uhrzeit und eine zufällige Kennung dieses Handys. Kein Name.</p>
     </PageShell>
   );
 }
