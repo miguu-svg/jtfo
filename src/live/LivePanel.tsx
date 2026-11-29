@@ -45,7 +45,7 @@ export function LiveSync() {
     const id = window.setTimeout(() => sendLive(state), 700);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running, state.draw]);
+  }, [code, state.venue, state.tournaments, state.results, state.manual, state.plan, state.running, state.draw, state.notes, state.schedEdits]);
 
   // Rückkanal: Spielstände von Helfern und Stimmen alle drei Sekunden abholen,
   // während einer offenen Auslosung öfter, damit das Handy sein Los schnell sieht
