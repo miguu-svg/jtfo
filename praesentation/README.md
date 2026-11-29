@@ -35,3 +35,21 @@ Vorlage. Mehr dazu auf den zwei Anleitungsfolien am Ende von `Spielstand_Master.
 - Abschlussfolie: `[Name]` und `[E-Mail]` eintragen.
 - Die Bildschirmfotos zeigen das Beispiel „Hallencup Fußball" aus der App, die Dokumente stammen aus
   `beispiele/`. Bilder auf einer Folie zeigen jeweils denselben Moment (z. B. Live-Stand 2:1 mit Hinweis).
+
+## Neu bauen
+
+Master und Vorstellung entstehen aus den Skripten in `build/` (pptxgenjs, sharp, jszip). Der Bau liest
+die Logos aus `brand/`, nimmt Bildschirmfotos aus der laufenden App auf, holt Seiten aus `beispiele/`,
+baut, prüft und rendert beide Dateien und kopiert sie hierher.
+
+```bash
+cd praesentation/build && npm install
+```
+
+```bash
+MASTER=1 ./praesentation/build/all.sh
+```
+
+Ohne `MASTER=1` bleibt die Vorlage unverändert; `SHOTS=0` behält vorhandene Bildschirmfotos. Prüfen
+und Rendern nutzen die Werkzeuge des pptx-Skills (`validate.py`, LibreOffice); deren Ort steht in
+`SKILL`. Ein neues Logo: SVGs in `brand/` unter denselben Namen ersetzen und mit `MASTER=1` neu bauen.
