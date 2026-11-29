@@ -120,7 +120,7 @@ function Shell() {
             <h1 className="min-w-0">
               <a href="#start" className="brand-link group flex min-h-11 min-w-0 items-center gap-2 rounded-[12px] sm:gap-3 sm:pr-2" aria-label="Spielstand – zur Startseite" title="Zur Startseite">
                 <span className="brand-link-mark inline-flex">
-                  <BrandMark size={34} />
+                  <BrandMark size={36} variant="card" />
                 </span>
                 <span className="min-w-0 max-[379px]:hidden">
                   <span className="display block truncate text-[1.6rem] uppercase tracking-[0.01em] sm:text-[1.85rem]">Spielstand</span>
@@ -130,15 +130,15 @@ function Shell() {
             </h1>
             <div className="flex shrink-0 items-center gap-2">
               <StatusPill />
-              {/* Erklärseite mit allen Schritten und häufigen Fragen */}
-              <a href="#so-funktionierts" className="btn btn-ghost btn-sm" aria-label="Hilfe: So funktioniert Spielstand" title="So funktioniert Spielstand">
+              {/* Erklärseite mit allen Schritten und häufigen Fragen; auf schmalen Handys über die Suche erreichbar, damit der Name ganz bleibt */}
+              <a href="#so-funktionierts" className="btn btn-ghost btn-sm max-[439px]:hidden" aria-label="Hilfe: So funktioniert Spielstand" title="So funktioniert Spielstand">
                 <Icon name="info" size={16} />
-                <span className="hidden md:inline">Hilfe</span>
+                <span className="hidden lg:inline">Hilfe</span>
               </a>
               <button type="button" className="btn btn-ghost btn-sm" onClick={openPalette} aria-label="Suchen und springen" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
                 <Icon name="search" size={16} />
-                <span className="hidden md:inline">Suchen</span>
-                <span className="kbd hidden md:inline-flex">{isMac ? '⌘ K' : 'Strg K'}</span>
+                <span className="hidden lg:inline">Suchen</span>
+                <span className="kbd hidden lg:inline-flex">{isMac ? '⌘ K' : 'Strg K'}</span>
               </button>
               <ThemeSwitch />
             </div>

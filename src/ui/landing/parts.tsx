@@ -3,19 +3,21 @@ import type { CSSProperties, ReactNode } from 'react';
 import { fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
 import { resultText, teamName } from '../../engine/plan';
-import markLight from '../../../brand/logo-mark.svg';
-import markDark from '../../../brand/logo-mark-dark.svg';
+import markLight from '../../../brand/logo-fallblatt.svg';
+import markDark from '../../../brand/logo-fallblatt-dark.svg';
+import { MARK_CARD } from '../../brandMarkShape';
 import type { Sample } from './sample';
 
 /** Kennfarbe eines Turniers in Grafiken der Startseite (eigene Palette, siehe landing.css). */
 export const kColor = (index: number) => `var(--lp-k${(index % 4) + 1})`;
 
-/** Bildmarke „Spielstand": Anzeigetafel-Kachel aus brand/ (hell und dunkel), nur eingebunden. */
+/** Bildmarke „Spielstand“: das Fallblatt „Klappziffer“ aus brand/ (hell und dunkel), nur eingebunden. size ist die Höhe. */
 export function BrandMark({ size = 30 }: { size?: number }) {
+  const w = Math.round((size * MARK_CARD.box[2]) / MARK_CARD.box[3]);
   return (
-    <span className="lp-mark" style={{ width: size, height: size }} aria-hidden="true">
-      <img src={markLight} alt="" width={size} height={size} className="lp-mark-light" />
-      <img src={markDark} alt="" width={size} height={size} className="lp-mark-dark" />
+    <span className="lp-mark" style={{ width: w, height: size }} aria-hidden="true">
+      <img src={markLight} alt="" width={w} height={size} className="lp-mark-light" />
+      <img src={markDark} alt="" width={w} height={size} className="lp-mark-dark" />
     </span>
   );
 }

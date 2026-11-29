@@ -1,0 +1,9 @@
+node_modules
+out/
+cache/
+shots/
+docs/
+img/
+fonts
+*.log
+chk-*.png
