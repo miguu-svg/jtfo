@@ -4,9 +4,9 @@
 | --- | --- |
 | `Spielstand_Master.potx` | PowerPoint-Vorlage. Doppelklick öffnet eine neue Präsentation mit allen Layouts. |
 | `Spielstand_Master.pptx` | Dieselbe Vorlage als Präsentation: je Layout eine Beispielfolie, am Ende zwei Folien Anleitung. |
-| `Spielstand_Vorstellung.pptx` | Vorstellung der Idee, 18 Folien mit Sprechernotizen auf jeder Folie. |
+| `Spielstand_Vorstellung.pptx` | Vorstellung der Idee, 22 Folien mit Sprechernotizen auf jeder Folie: Problem und Idee, die sechs Schritte des Planers, Auslosung per Handy, Live-Stand, Zeitplan am Turniertag, Urkunden, Startseite, Datenschutz, Stand. |
 | `Spielstand_Vorstellung.pdf` | PDF-Ansicht der Vorstellung (mit LibreOffice erzeugt). |
-| `vorschau/` | Drei Vorschaubilder. |
+| `vorschau/` | Vorschaubilder: Titel, Ablauf in sechs Schritten, Live-Folie, Anleitung im Master. |
 
 ## Schriften installieren
 
@@ -33,4 +33,5 @@ Vorlage. Mehr dazu auf den zwei Anleitungsfolien am Ende von `Spielstand_Master.
 
 - Titelfolie: `[Anlass, Datum]` ersetzen.
 - Abschlussfolie: `[Name]` und `[E-Mail]` eintragen.
-- Die Bildschirmfotos zeigen das Beispiel „Hallencup Fußball" aus der App.
+- Die Bildschirmfotos zeigen das Beispiel „Hallencup Fußball" aus der App, die Dokumente stammen aus
+  `beispiele/`. Bilder auf einer Folie zeigen jeweils denselben Moment (z. B. Live-Stand 2:1 mit Hinweis).
