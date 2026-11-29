@@ -424,6 +424,13 @@ export interface ScheduleResult {
   courtLoad: number[];
   /** Zielfunktion der Optimierung (kleiner = besser). */
   cost: number;
+  /**
+   * Nur bei Handänderungen: feste Spielnummern aus dem errechneten Plan (matchId -> Nr.).
+   * Ein verlegtes Spiel behält so seine Nummer, wie sie auf Karten und Aushängen steht.
+   */
+  nr?: Record<string, number>;
+  /** Nur bei Handänderungen: Spiele, deren Feld oder Anfangszeit von Hand geändert ist. */
+  edited?: string[];
 }
 
 export type Severity = 'ok' | 'info' | 'warn' | 'error';

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AppState, TournamentPlan } from '../engine/types';
 import { planTournaments, resolvePlan, resultText, runningText, teamName, type Resolved, type TableRow } from '../engine/plan';
-import { buildSchedule } from '../engine/scheduler';
+import { scheduleWithEdits } from '../engine/schedEdits';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
 import { basisOf, coreScoring } from '../engine/rules';
@@ -290,7 +290,7 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
 
   const view = useMemo(() => {
     const plans = planTournaments(state);
-    const schedule = buildSchedule(state.venue, plans, state.plan);
+    const schedule = scheduleWithEdits(state.venue, plans, state);
     const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
     // Live-Tabelle: Zwischenstände laufender Gruppenspiele zählen vorläufig mit; Finalrunde und Endplatzierung nicht.
     const live = liveResults(state, plans);

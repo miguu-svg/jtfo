@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type { AppState, RawResult } from '../engine/types';
 import { planTournaments, resolvePlan, resultSlots, resultState, resultText } from '../engine/plan';
-import { buildSchedule } from '../engine/scheduler';
+import { scheduleWithEdits } from '../engine/schedEdits';
 import { planRows, type PlanRow } from '../engine/view';
 import { fmtDate, fmtTime } from '../engine/time';
 import { Bib, BrandMark, Icon, Segmented, Select } from '../ui/kit';
@@ -175,7 +175,7 @@ export function useRows(state: AppState | null): PlanRow[] {
   return useMemo(() => {
     if (!state) return [];
     const plans = planTournaments(state);
-    const schedule = buildSchedule(state.venue, plans, state.plan);
+    const schedule = scheduleWithEdits(state.venue, plans, state);
     const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
     return planRows(state.venue, plans, schedule, resolved);
   }, [state]);

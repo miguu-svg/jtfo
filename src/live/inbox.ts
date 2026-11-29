@@ -32,6 +32,7 @@ export function applyInbox(state: AppState, items: InboxItem[], key?: string): A
   let votes = state.votes ?? [];
   let fairness = state.fairness ?? {};
   let cardNotes = state.cardNotes ?? {};
+  let fairPick = state.fairPick ?? {};
   let changed = false;
 
   items
@@ -54,6 +55,12 @@ export function applyInbox(state: AppState, items: InboxItem[], key?: string): A
         else if (item.matchId in cardNotes) {
           cardNotes = { ...cardNotes };
           delete cardNotes[item.matchId];
+        }
+        // Fair-Play-Mannschaft: Der neue Bericht ersetzt den alten, auch wenn keine mehr gewählt ist
+        if (item.fairPick === 0 || item.fairPick === 1) fairPick = { ...fairPick, [item.matchId]: item.fairPick };
+        else if (item.matchId in fairPick) {
+          fairPick = { ...fairPick };
+          delete fairPick[item.matchId];
         }
         // Beste Spielerin / bester Spieler und Torwart zählen als Stimme der Schiedsrichterin oder des Schiedsrichters dieses Spiels
         const tId = item.matchId.slice(0, item.matchId.indexOf(':'));
@@ -95,7 +102,7 @@ export function applyInbox(state: AppState, items: InboxItem[], key?: string): A
       }
     });
 
-  return changed ? { ...state, results, running, votes, fairness, cardNotes } : state;
+  return changed ? { ...state, results, running, votes, fairness, cardNotes, fairPick } : state;
 }
 
 export interface VoteCount {

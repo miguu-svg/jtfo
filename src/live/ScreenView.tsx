@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AppState, RawResult } from '../engine/types';
 import { planTournaments, resolvePlan, teamName, type Resolved } from '../engine/plan';
-import { buildSchedule } from '../engine/scheduler';
+import { scheduleWithEdits } from '../engine/schedEdits';
 import { planRows, shortTeam, type PlanRow } from '../engine/view';
 import { jtNorm, jtSigned } from '../engine/core/standings-core.js';
 import { coreScoring } from '../engine/rules';
@@ -99,7 +99,7 @@ interface View {
 
 function buildView(state: AppState): View {
   const plans = planTournaments(state);
-  const schedule = buildSchedule(state.venue, plans, state.plan);
+  const schedule = scheduleWithEdits(state.venue, plans, state);
   const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
   const rows = planRows(state.venue, plans, schedule, resolved);
   const scores = new Map<string, Score | null>();

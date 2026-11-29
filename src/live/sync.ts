@@ -23,7 +23,7 @@ export interface LiveSession {
 export type InboxItem =
   | { seq: number; at: number; kind: 'score'; matchId: string; raw: RawResult; final: boolean }
   | { seq: number; at: number; kind: 'vote'; vote: Vote }
-  | { seq: number; at: number; kind: 'report'; matchId: string; matchNr: number; token: string; raw: RawResult | null; fairness: (number | null)[]; best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>; note: string };
+  | { seq: number; at: number; kind: 'report'; matchId: string; matchNr: number; token: string; raw: RawResult | null; fairness: (number | null)[]; best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>; note: string; fairPick?: 0 | 1 | null };
 
 /** Was der Schiedsrichter über die Karte meldet. */
 export interface CardReport {
@@ -35,6 +35,8 @@ export interface CardReport {
   fairness: (number | null)[];
   best: Partial<Record<'player' | 'keeper', { team: number; no: number; name: string }>>;
   note: string;
+  /** Fair-Play-Mannschaft des Spiels: 0 = erstgenannte, 1 = zweitgenannte, null = keine gewählt */
+  fairPick: 0 | 1 | null;
 }
 
 /** Welche Seite die Adresse verlangt: Handy-Ansicht, Vollbild, Helfer-Eingabe oder Abstimmung. */
