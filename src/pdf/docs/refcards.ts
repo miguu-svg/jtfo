@@ -1,7 +1,8 @@
 /**
  * Schiedsrichterkarten: vier Karten je A4-Blatt (A6), eine je Spiel.
- * Mit Feldern für das Ergebnis, den Sieger, die Fairness je Mannschaft, die beste Spielerin / den besten Spieler
- * (bei Sportarten mit Tor auch Torhüterin / Torwart) und – wenn eine Abstimmung läuft – einem QR-Code.
+ * Mit Feldern für das Ergebnis, den Sieger, die Fairness je Mannschaft, die Fair-Play-Mannschaft des Spiels,
+ * die beste Spielerin / den besten Spieler (bei Sportarten mit Tor auch Torhüterin / Torwart) und –
+ * wenn Live läuft – einem QR-Code für den Spielbericht per Handy.
  */
 import { hasKeeper } from '../../live/inbox';
 import { fmtDate, fmtTime } from '../../engine/time';
@@ -28,7 +29,6 @@ function writeLine(sh: Sheet, label: string, x: number, base: number, lineTo: nu
   sh.hline(x + w + 4, lineTo, base - 2, C.ink, 0.6);
 }
 
-/** "Schule ______  Nr. [  ]" */
 /**
  * Fairness je Mannschaft: Note 1 (sehr fair) bis 5 (unfair) zum Ankreuzen.
  * Gibt die verbrauchte Höhe zurück.
@@ -53,12 +53,27 @@ function fairnessBlock(sh: Sheet, names: string[], x: number, top: number, right
   return 14 + names.length * (box + 5) + 2;
 }
 
+/** „Fair-Play-Mannschaft dieses Spiels“ mit je einem Kästchen vor beiden Mannschaften. Gibt die Höhe zurück. */
+function fairPickRow(sh: Sheet, names: string[], x: number, top: number, right: number): number {
+  const label = 'Fair-Play-Mannschaft';
+  sh.text(label, x, top - 9, { size: 8, bold: true });
+  const lx = x + sh.widthOf(label, 8, true) + 8;
+  const box = 9.5;
+  const slot = (right - lx) / 2;
+  names.forEach((name, i) => {
+    const bx = lx + i * slot;
+    sh.rect(bx, top - 1.5, box, box, { fill: C.white, stroke: C.ink, lw: 0.6 });
+    sh.text(name, bx + box + 4, top - 9, { size: 7.5, maxW: slot - box - 10, minSize: 5.5 });
+  });
+  return 16;
+}
+
 function awardRow(sh: Sheet, title: string, x: number, top: number, w: number): number {
   sh.text(title, x, top - 8, { size: 8, bold: true, maxW: w });
   const base = top - 27;
   const boxW = 30;
   const nrLabel = sh.widthOf('Nr.', 7.5) + 4;
-  writeLine(sh, 'Schule', x, base, x + w - boxW - nrLabel - 8);
+  writeLine(sh, 'Mannschaft', x, base, x + w - boxW - nrLabel - 8);
   sh.text('Nr.', x + w - boxW - nrLabel, base, { size: 7.5, color: C.muted });
   sh.rect(x + w - boxW, base + 13, boxW, 18, { fill: C.white, stroke: C.ink, lw: 0.7 });
   return 38;
@@ -135,7 +150,9 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
   y -= 8;
 
   // Fairness je Mannschaft (bei offener Paarung: leere Zeilen zum Eintragen)
-  y -= fairnessBlock(sh, [a, b].map((s) => (s.open ? 'Mannschaft:' : s.name)), x, y, right);
+  const names = [a, b].map((s) => (s.open ? 'Mannschaft:' : s.name));
+  y -= fairnessBlock(sh, names, x, y, right);
+  y -= fairPickRow(sh, [a, b].map((s, i) => (s.open ? `${i + 1}. Mannschaft` : s.name)), x, y, right);
   sh.hline(x, right, y, C.hair, 0.6);
   y -= 8;
 
@@ -168,7 +185,9 @@ function drawCard(doc: Doc, sh: Sheet, row: MatchRow, ox: number, oy: number): v
     for (let ly = y - 32; ly >= notesBottom; ly -= 18) sh.hline(x, right, ly, C.line, 0.5);
   }
   writeLine(sh, 'Unterschrift Schiedsgericht', x, foot + 16, right, 7.5);
-  sh.text('Karte nach dem Spiel bei der Turnierleitung abgeben.', x, foot + 2, { size: 6, color: C.muted, maxW: w });
+  const cw = sh.creditWidth(5.2, true);
+  sh.text('Karte nach dem Spiel bei der Turnierleitung abgeben.', x, foot + 2, { size: 6, color: C.muted, maxW: w - cw - 10 });
+  sh.credit(right, foot + 2, { align: 'r', size: 5.2, short: true });
 }
 
 export function drawRefCards(doc: Doc): void {

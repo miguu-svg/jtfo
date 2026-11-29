@@ -67,7 +67,7 @@ export async function drawDoorSigns(doc: Doc): Promise<void> {
         sh.page.drawImage(logo, { x: W - m - lw, y: rowTop + 6 - lh, width: lw, height: lh });
       }
 
-      // Fußbereich: Turnier, Halle
+      // Fußbereich: Turnier, Spielort
       const footTop = 112;
       sh.hline(m, W - m, footTop, C.ink, 1.2);
       sh.rect(m, footTop - 18, 14, 14, { fill: color });
@@ -78,6 +78,7 @@ export async function drawDoorSigns(doc: Doc): Promise<void> {
       // unten rechts klein das Logo des Veranstalters, daneben der Programmname
       const ow = drawLogo(sh, doc.orgLogo, W - m, 52, 110, 34);
       sh.text(programOf(doc), W - m - (ow ? ow + 12 : 0), 30, { size: 8, color: C.muted, align: 'r' });
+      sh.credit(m, 24, { size: 6.5 });
 
       // Schulname: so groß wie möglich, mittig in der freien Fläche
       const areaTop = rowTop - rowH - 6;

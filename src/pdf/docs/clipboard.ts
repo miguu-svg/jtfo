@@ -1,21 +1,25 @@
 /**
  * Klemmbrett: je Turnier ein A4-Blatt mit allem, was am Spielfeldrand gebraucht wird –
- * Spielplan mit Ergebniskästchen, Tabelle(n) zum Mitschreiben und QR-Code zur Handy-Ansicht.
- * Schriftgröße, Spalten und Zeilenform werden so gewählt, dass alles auf ein Blatt passt;
- * nur wenn das selbst klein nicht geht, läuft der Spielplan auf einer Folgeseite weiter.
+ * Hinweise der Turnierleitung, Spielplan mit Ergebniskästchen, Kreuztabelle zum Ausrechnen,
+ * Endplatzierung, Logo des Veranstalters und QR-Code zur Handy-Ansicht.
+ *
+ * Schriftgröße, Spalten und Zeilenform werden so gewählt, dass alles auf ein Blatt passt.
+ * Geht das selbst klein nicht, bekommt jede Staffel ein eigenes Blatt (die Finalrunde ebenso);
+ * erst wenn auch das nicht reicht, läuft der Spielplan über mehrere Seiten.
  */
-import { playTimeLabel, pointsLabel } from '../../engine/rules';
+import { jtNorm } from '../../engine/core/standings-core.js';
+import { coreScoring, playTimeLabel, pointsLabel } from '../../engine/rules';
 import { fmtDate } from '../../engine/time';
 import type { TourModel } from '../model';
 import { drawQr } from '../qrDraw';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { drawLogo, emptyPage, footOf, mark, programOf, runTitle, toursFor } from './common';
+import { drawLogo, drawNotes, emptyPage, footOf, mark, notesFor, programOf, runTitle, toursFor } from './common';
 import type { Doc } from './common';
 import { COL_GAP, MAX_FS, MIN_FS, drawColumnHead, drawLine, makeLines, measure } from './schedule';
 import type { Layout, Line } from './schedule';
 
-/** Unter dieser Größe wird nicht mehr auf ein Blatt gezwungen, sondern umgebrochen. */
+/** Unter dieser Größe wird nicht mehr auf ein Blatt gezwungen, sondern geteilt. */
 const FIT_MIN_FS = 7;
 const QR_SIZE = 84;
 const SECTION_H = 15;
@@ -28,7 +32,8 @@ const GAP = 10;
 /** Kurze Adresse für die Beschriftung unter dem QR-Code. */
 const shortUrl = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
-function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], cont: boolean): void {
+/** Kopf eines Blatts; part benennt den Teil, wenn ein Turnier auf mehrere Blätter verteilt ist. */
+function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], part: string, cont: boolean): void {
   const v = doc.input.venue;
   const url = doc.opts.liveUrl;
   const top = sh.y;
@@ -38,7 +43,8 @@ function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], cont: boole
   // rechts: QR-Code zur Handy-Ansicht, links davon das Logo des Veranstalters
   let right = sh.right;
   let rightBottom = top - 9;
-  if (url && !cont) {
+  const qr = url && !cont;
+  if (qr) {
     const qTop = top - 11;
     drawQr(sh.page, url, right - QR_SIZE, qTop, QR_SIZE, { quiet: 2, dark: C.ink, border: C.line });
     sh.text('Ergebnisse live', right - QR_SIZE / 2, qTop - QR_SIZE - 9, { size: 7.5, bold: true, align: 'c' });
@@ -46,14 +52,15 @@ function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], cont: boole
     right -= QR_SIZE + 12;
     rightBottom = qTop - QR_SIZE - 20;
   }
-  const lw = drawLogo(sh, doc.orgLogo, right, top - 11, 118, url && !cont ? 56 : 34);
+  const lw = drawLogo(sh, doc.orgLogo, right, top - 11, 118, qr ? 56 : 34);
   if (lw) right -= lw + 12;
   const textW = right - sh.left;
 
-  sh.text(programOf(doc), sh.left, top - 15, { size: 7, color: C.muted, maxW: textW });
-  sh.text(cont ? 'Klemmbrett, Fortsetzung' : 'Klemmbrett', sh.left + Math.min(textW - 70, sh.widthOf(programOf(doc), 7) + 12), top - 15, { size: 7, bold: true, color: C.petrol, maxW: 90 });
+  const label = [cont ? 'Klemmbrett, Fortsetzung' : 'Klemmbrett', part].filter(Boolean).join(' · ');
+  const pw = sh.text(programOf(doc), sh.left, top - 15, { size: 7, color: C.muted, maxW: textW * 0.6 });
+  sh.text(label, sh.left + pw + 12, top - 15, { size: 7, bold: true, color: C.petrol, maxW: textW - pw - 12 });
   sh.text(v.title || 'Turnier', sh.left, top - 32, { size: 16, bold: true, maxW: textW, minSize: 10 });
-  const info = [fmtDate(v.date), winAnsi(v.hall), `Hallenzeit ${v.start}–${v.end} Uhr`].filter(Boolean).join('  ·  ');
+  const info = [fmtDate(v.date), winAnsi(v.hall), `Zeitrahmen ${v.start}–${v.end} Uhr`].filter(Boolean).join('  ·  ');
   sh.text(info, sh.left, top - 45, { size: 8, color: C.muted, maxW: textW });
 
   // Turnierzeile in der Kennfarbe des Turniers
@@ -64,7 +71,7 @@ function drawHead(doc: Doc, sh: Sheet, tm: TourModel, lines: Line[], cont: boole
   const sub = [
     `${tm.core.tn.length} Mannschaften`,
     groups > 1 ? `${groups} Staffeln` : '',
-    `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}`,
+    `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}${part ? ' auf diesem Blatt' : ''}`,
     winAnsi(playTimeLabel(tm.tp.rules)),
     winAnsi(pointsLabel(tm.tp.rules)),
   ].filter(Boolean);
@@ -81,121 +88,174 @@ function section(sh: Sheet, title: string, note?: string): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tabelle zum Mitschreiben                                            */
+/* Kreuztabelle zum Ausrechnen                                         */
 /* ------------------------------------------------------------------ */
 
-interface TCol {
-  key: string;
+interface XCol {
+  key: 'v0' | 'd0' | 'pts' | 'rk';
   label: string;
   w: number;
 }
 
-function tableCols(tm: TourModel, width: number, fs: number, sh: Sheet): TCol[] {
-  const sport = tm.tp.rules.sport;
-  const lv = sport.levels[0];
-  const lvName = lv ? winAnsi(lv.name) : 'Tore';
-  const u = Math.max(fs * 2.1, sh.widthOf('Beg.', fs * 0.8, true) + 4);
-  const defs: TCol[] = [
-    { key: 'rk', label: 'Pl.', w: fs * 2.3 },
-    { key: 'nm', label: 'Mannschaft', w: 0 },
-    { key: 'sp', label: sport.scoring === 'agg' ? 'Beg.' : 'Sp', w: u },
-    { key: 'w', label: 'S', w: u },
-  ];
-  if (tm.tp.rules.params.allowDraw) defs.push({ key: 'd', label: 'U', w: u });
-  defs.push(
-    { key: 'l', label: 'N', w: u },
-    { key: 'v0', label: lvName, w: Math.max(fs * 4.6, sh.widthOf(lvName, fs * 0.8, true) + 6) },
-    { key: 'd0', label: 'Diff.', w: fs * 3.2 },
-    { key: 'pts', label: 'Pkt.', w: fs * 3.2 },
-  );
-  const fixed = defs.reduce((sum, d) => sum + d.w, 0);
-  return defs.map((d) => (d.key === 'nm' ? { ...d, w: width - fixed } : d));
+interface XLayout {
+  fs: number;
+  rowH: number;
+  headH: number;
+  numW: number;
+  nameW: number;
+  cellW: number;
+  sums: XCol[];
 }
 
-const tableRowH = (fs: number) => Math.max(14, fs * 1.85);
-const headRowH = (fs: number) => fs * 1.75;
 /** Mindestbreite der Namensspalte, damit Schulnamen lesbar bleiben. */
-const MIN_NAME_W = 92;
+const MIN_NAME_W = 84;
 
-/** Zwei Staffeln nebeneinander, wenn die Namen dann noch Platz haben; sonst untereinander. */
-function sideBySide(sh: Sheet, tm: TourModel, fs: number): boolean {
-  if (tm.core.groups.length < 2) return false;
-  const half = (sh.width - COL_GAP) / 2;
-  return (tableCols(tm, half, fs, sh).find((c) => c.key === 'nm')?.w ?? 0) >= MIN_NAME_W;
+const xRowH = (fs: number) => Math.max(14, fs * 1.9);
+const xHeadH = (fs: number) => fs * 1.9;
+
+function crossLayout(sh: Sheet, tm: TourModel, g: number, width: number, fs: number): XLayout | null {
+  const n = tm.core.groups[g].length;
+  const lv = tm.tp.rules.sport.levels[0];
+  const lvName = lv ? winAnsi(lv.name) : 'Tore';
+  const hs = fs * 0.78;
+  const ratio = tm.tp.rules.sport.pointsAsRatio;
+  // Summenspalten breit genug zum Schreiben von Hand („12:7“); wird es eng, die knappe Fassung
+  const sumsFor = (hand: boolean): XCol[] => [
+    { key: 'v0', label: lvName, w: Math.max(hand ? 40 : fs * 4.2, sh.widthOf(lvName, hs, true) + 6) },
+    { key: 'd0', label: 'Diff.', w: Math.max(hand ? 30 : fs * 3, sh.widthOf('Diff.', hs, true) + 6) },
+    { key: 'pts', label: 'Pkt.', w: Math.max(hand ? (ratio ? 38 : 28) : fs * (ratio ? 4.2 : 2.9), sh.widthOf('Pkt.', hs, true) + 6) },
+    { key: 'rk', label: 'Platz', w: Math.max(hand ? 28 : fs * 2.9, sh.widthOf('Platz', hs, true) + 6) },
+  ];
+  const numW = fs * 1.9;
+  // doppelte Runde: zwei Ergebnisse je Zelle
+  const twice = tm.tp.structure.format === 'rr2';
+  const minCell = twice ? Math.max(fs * 4.6, 40) : Math.max(fs * 2.9, 24);
+  const maxCell = twice ? 66 : 40;
+  const longest = Math.max(...tm.core.groups[g].map((t) => sh.widthOf(tm.core.tn[t] ?? '', fs))) + 8;
+  for (const hand of [true, false]) {
+    const sums = sumsFor(hand);
+    const room = width - numW - sums.reduce((s, c) => s + c.w, 0);
+    if ((room - MIN_NAME_W) / n < minCell) continue;
+    // Namen bekommen so viel wie nötig, die Ergebniszellen wachsen bis zur Höchstbreite, der Rest geht an die Namen
+    const nameW = Math.max(MIN_NAME_W, Math.min(longest, room - n * minCell));
+    const cell = Math.min(maxCell, (room - nameW) / n);
+    return { fs, rowH: xRowH(fs), headH: xHeadH(fs), numW, nameW: room - n * cell, cellW: cell, sums };
+  }
+  return null;
 }
 
-/** Höhe aller Tabellen eines Turniers bei Schriftgröße fs. */
-function tablesHeight(sh: Sheet, tm: TourModel, fs: number): number {
-  const rowH = tableRowH(fs);
-  const groups = tm.core.groups;
-  const step = sideBySide(sh, tm, fs) ? 2 : 1;
-  const label = groups.length > 1 ? fs * 1.5 : 0;
+function crossHeight(sh: Sheet, tm: TourModel, groups: number[], fs: number): number | null {
   let h = 0;
-  for (let g = 0; g < groups.length; g += step) {
-    const rows = Math.max(...groups.slice(g, g + step).map((t) => t.length));
-    h += label + headRowH(fs) + rows * rowH + (g + step < groups.length ? GAP : 0);
+  for (let k = 0; k < groups.length; k++) {
+    const g = groups[k];
+    if (!crossLayout(sh, tm, g, sh.width, fs)) return null;
+    const label = tm.core.groups.length > 1 ? fs * 1.55 : 0;
+    h += label + xHeadH(fs) + tm.core.groups[g].length * xRowH(fs) + (k < groups.length - 1 ? GAP : 0);
   }
   return h;
 }
 
-function drawTable(sh: Sheet, tm: TourModel, g: number, x: number, top: number, width: number, fs: number): number {
-  const cols = tableCols(tm, width, fs, sh);
-  const rowH = tableRowH(fs);
-  const hh = headRowH(fs);
+/** Ergebnisse der Staffel g aus Sicht der Zeilenmannschaft: "a-b" -> ["2:1", …]. */
+function groupScores(tm: TourModel, g: number): Map<string, string[]> {
+  const sc = coreScoring(tm.tp.rules);
+  const out = new Map<string, string[]>();
+  const add = (k: string, s: string) => out.set(k, [...(out.get(k) ?? []), s]);
+  tm.rows.forEach((row) => {
+    const m = row.m;
+    if (m.phase !== 'group' || m.group !== g || m.a === null || m.b === null) return;
+    const n = jtNorm(sc, row.raw, false);
+    const lv = n?.lv[0];
+    add(`${m.a}-${m.b}`, lv ? `${lv[0]}:${lv[1]}` : '');
+    add(`${m.b}-${m.a}`, lv ? `${lv[1]}:${lv[0]}` : '');
+  });
+  return out;
+}
+
+function drawCross(sh: Sheet, tm: TourModel, g: number, x: number, top: number, width: number, fs: number): number {
+  const L = crossLayout(sh, tm, g, width, fs) as XLayout;
+  const teams = tm.core.groups[g];
+  const n = teams.length;
+  const hs = fs * 0.78;
   let y = top;
   if (tm.core.groups.length > 1) {
-    sh.text(winAnsi(tm.core.gn[g] ?? `Staffel ${g + 1}`), x, y - fs * 1.05, { size: fs * 0.95, bold: true });
-    if (tm.hasResults && !tm.res.done[g]) sh.text('Zwischenstand', x + width, y - fs * 1.05, { size: fs * 0.75, color: C.muted, align: 'r' });
-    y -= fs * 1.5;
+    sh.text(winAnsi(tm.core.gn[g] ?? `Staffel ${g + 1}`), x, y - fs * 1.08, { size: fs * 0.98, bold: true });
+    if (tm.hasResults && !tm.res.done[g]) sh.text('Zwischenstand', x + width, y - fs * 1.08, { size: fs * 0.75, color: C.muted, align: 'r' });
+    y -= fs * 1.55;
   }
-  sh.rect(x, y, width, hh, { fill: C.shade });
-  let cx = x;
-  cols.forEach((c) => {
-    const base = y - hh / 2 - fs * 0.28;
-    if (c.key === 'nm') sh.text(c.label, cx + 3, base, { size: fs * 0.8, bold: true, color: C.petrol, maxW: c.w - 4 });
-    else sh.text(c.label, cx, base, { size: fs * 0.8, bold: true, color: C.petrol, align: 'c', maxW: c.w });
-    cx += c.w;
+  const cellsX = x + L.numW + L.nameW;
+  const sumsX = cellsX + n * L.cellW;
+
+  // Kopf: Nummern der Gegner, dann die Spalten zum Ausrechnen
+  sh.rect(x, y, width, L.headH, { fill: C.shade });
+  const hb = y - L.headH / 2 - fs * 0.3;
+  sh.text('Mannschaft', x + L.numW + 2, hb, { size: hs, bold: true, color: C.petrol, maxW: L.nameW - 4 });
+  for (let j = 0; j < n; j++) sh.text(String(j + 1), cellsX + j * L.cellW, hb, { size: fs * 0.9, bold: true, color: C.petrol, align: 'c', maxW: L.cellW });
+  let sx = sumsX;
+  L.sums.forEach((c) => {
+    sh.text(c.label, sx, hb, { size: hs, bold: true, color: C.petrol, align: 'c', maxW: c.w });
+    sx += c.w;
   });
-  y -= hh;
-  const yTop = y;
-  const any = tm.res.tables[g]?.some((r) => r.sp > 0) ?? false;
-  tm.core.groups[g].forEach((_, i) => {
-    const base = y - rowH / 2 - fs * 0.34;
-    let tx = x;
-    cols.forEach((c) => {
-      // Ohne Ergebnis bleiben die Zahlen leer: zum Eintragen von Hand. Die Mannschaften stehen immer drin.
-      const raw = tm.cells[`t${tm.ti}_g${g}r${i}_${c.key}`] ?? '';
-      const value = c.key === 'nm' || any ? raw : '';
-      if (value) {
-        if (c.key === 'nm') sh.text(value, tx + 3, base, { size: fs, maxW: c.w - 6, minSize: Math.max(5.5, fs * 0.78) });
-        else sh.text(value.replace(/\*$/, ''), tx, base, { size: fs, bold: c.key === 'pts' || c.key === 'rk', align: 'c', maxW: c.w, minSize: 5 });
+  y -= L.headH;
+  const bodyTop = y;
+
+  const scores = groupScores(tm, g);
+  const table = tm.res.tables[g] ?? [];
+  const any = table.some((r) => r.sp > 0);
+  const twice = tm.tp.structure.format === 'rr2';
+
+  teams.forEach((team, i) => {
+    const rowTop = y;
+    const base = rowTop - L.rowH / 2 - fs * 0.34;
+    sh.text(String(i + 1), x + L.numW / 2, base, { size: fs, bold: true, color: C.muted, align: 'c' });
+    sh.text(tm.core.tn[team] ?? '', x + L.numW + 2, base, { size: fs, maxW: L.nameW - 6, minSize: Math.max(5.5, fs * 0.78) });
+    for (let j = 0; j < n; j++) {
+      const cx = cellsX + j * L.cellW;
+      if (j === i) {
+        sh.rect(cx, rowTop, L.cellW, L.rowH, { fill: C.shade });
+        continue;
       }
-      tx += c.w;
+      const list = scores.get(`${team}-${teams[j]}`) ?? [];
+      const slots = twice ? 2 : 1;
+      for (let s = 0; s < slots; s++) {
+        const sw = L.cellW / slots;
+        const v = list[s] ?? '';
+        if (v) sh.text(v, cx + s * sw, base, { size: fs * 0.95, bold: true, align: 'c', maxW: sw, minSize: 5 });
+        // leise Doppelpunkte als Schreibhilfe
+        else sh.text(':', cx + s * sw, base + fs * 0.05, { size: fs, color: C.line, align: 'c', maxW: sw });
+      }
+      if (twice) sh.vline(cx + L.cellW / 2, rowTop - 3, rowTop - L.rowH + 3, C.hair, 0.4);
+    }
+    // Summen aus der Wertung, sobald Ergebnisse da sind; sonst leer zum Ausrechnen
+    const ri = table.findIndex((r) => r.t === team);
+    let cx = sumsX;
+    L.sums.forEach((c) => {
+      const raw = any && ri >= 0 ? (tm.cells[`t${tm.ti}_g${g}r${ri}_${c.key}`] ?? '') : '';
+      const v = raw.replace(/\*$/, '');
+      if (v) sh.text(v, cx, base, { size: fs, bold: c.key === 'pts' || c.key === 'rk', align: 'c', maxW: c.w, minSize: 5 });
+      cx += c.w;
     });
-    y -= rowH;
+    y -= L.rowH;
     sh.hline(x, x + width, y, C.line, 0.5);
   });
-  // senkrechte Linien: Kästchen zum Ausfüllen
-  let vx = x;
-  cols.forEach((c, k) => {
-    if (k > 0) sh.vline(vx, yTop + hh, y, C.hair, 0.5);
-    vx += c.w;
+
+  // Gitter: dünn zwischen den Ergebniszellen, kräftiger vor den Summen
+  sh.vline(cellsX, bodyTop + L.headH, y, C.line, 0.6);
+  for (let j = 1; j < n; j++) sh.vline(cellsX + j * L.cellW, bodyTop + L.headH, y, C.hair, 0.5);
+  sh.vline(sumsX, bodyTop + L.headH, y, C.ink, 0.8);
+  sx = sumsX;
+  L.sums.forEach((c, k) => {
+    if (k > 0) sh.vline(sx, bodyTop + L.headH, y, C.hair, 0.5);
+    sx += c.w;
   });
-  sh.rect(x, yTop + hh, width, yTop + hh - y, { stroke: C.line, lw: 0.6 });
+  sh.rect(x, bodyTop + L.headH, width, bodyTop + L.headH - y, { stroke: C.line, lw: 0.6 });
   return top - y;
 }
 
-function drawTables(sh: Sheet, tm: TourModel, fs: number): void {
-  const groups = tm.core.groups;
-  const two = sideBySide(sh, tm, fs);
-  const step = two ? 2 : 1;
-  const w = two ? (sh.width - COL_GAP) / 2 : sh.width;
-  for (let g = 0; g < groups.length; g += step) {
-    const top = sh.y;
-    const h1 = drawTable(sh, tm, g, sh.left, top, w, fs);
-    const h2 = two && g + 1 < groups.length ? drawTable(sh, tm, g + 1, sh.left + w + COL_GAP, top, w, fs) : 0;
-    sh.y = top - Math.max(h1, h2) - (g + step < groups.length ? GAP : 0);
-  }
+function drawCrosses(sh: Sheet, tm: TourModel, groups: number[], fs: number): void {
+  groups.forEach((g, k) => {
+    const h = drawCross(sh, tm, g, sh.left, sh.y, sh.width, fs);
+    sh.y -= h + (k < groups.length - 1 ? GAP : 0);
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -203,8 +263,8 @@ function drawTables(sh: Sheet, tm: TourModel, fs: number): void {
 /* ------------------------------------------------------------------ */
 
 /** Füllt freien Platz unten: Endplatzierung zum Eintragen (bzw. eingetragen) und Notizzeilen. */
-function drawExtras(sh: Sheet, tm: TourModel): void {
-  const places = tm.res.places;
+function drawExtras(sh: Sheet, tm: TourModel, withPlaces: boolean): void {
+  const places = withPlaces ? tm.res.places : [];
   const rowH = 17;
   const cols = places.length > 6 ? 3 : places.length > 3 ? 2 : 1;
   const per = Math.ceil(places.length / cols);
@@ -257,15 +317,22 @@ function drawGrid(sh: Sheet, lines: Line[], from: number, perCol: number, L: Lay
 
 interface Fit {
   L: Layout;
-  tableFs: number;
+  crossFs: number;
 }
 
-/** Größte Fassung, bei der Spielplan und Tabellen zusammen in avail passen. */
-function findFit(sh: Sheet, tm: TourModel, lines: Line[], avail: number, oneCourt: boolean, minFs: number): Fit | null {
+/** Größte Fassung, bei der Spielplan und Kreuztabellen zusammen in avail passen. */
+function findFit(sh: Sheet, tm: TourModel, lines: Line[], groups: number[], avail: number, oneCourt: boolean, minFs: number): Fit | null {
   const canShrink = lines.some((l) => l.row.pairs.length > 1);
   for (let fs = MAX_FS; fs >= minFs - 0.001; fs -= 0.25) {
-    const tableFs = Math.min(9.5, Math.max(7, fs * 0.95));
-    const schedAvail = avail - SECTION_H - (tm.core.groups.length ? SECTION_H + GAP + tablesHeight(sh, tm, tableFs) : 0);
+    const crossFs = Math.min(9.5, Math.max(6.5, fs * 0.95));
+    const ch = groups.length ? crossHeight(sh, tm, groups, crossFs) : 0;
+    if (ch === null) continue;
+    const schedAvail = avail - (lines.length ? SECTION_H : 0) - (groups.length ? SECTION_H + GAP + ch : 0);
+    if (lines.length === 0) {
+      // nur Kreuztabellen: kein Spielplan zu setzen
+      if (schedAvail >= 0) return { L: null as unknown as Layout, crossFs };
+      continue;
+    }
     if (schedAvail <= 0) continue;
     let best: Layout | null = null;
     for (const compact of canShrink && fs < 8 ? [false, true] : [false]) {
@@ -279,43 +346,115 @@ function findFit(sh: Sheet, tm: TourModel, lines: Line[], avail: number, oneCour
         }
       }
     }
-    if (best) return { L: best, tableFs };
+    if (best) return { L: best, crossFs };
   }
   return null;
+}
+
+/** Ein Blatt: Kopf, Hinweise, Spielplan, Kreuztabellen, Rest. */
+interface PagePlan {
+  lines: Line[];
+  groups: number[];
+  part: string;
+  places: boolean;
+}
+
+function startPage(doc: Doc, sh: Sheet, tm: TourModel, plan: PagePlan, first: boolean): void {
+  sh.newPage();
+  // jedes Blatt beginnt mit vollem Kopf ganz oben (keine schmale Laufzeile)
+  sh.y = sh.H - sh.mt;
+  drawHead(doc, sh, tm, plan.lines, plan.part, !first);
+  const h = drawNotes(sh, notesFor(doc, tm.tp.cfg.id), sh.left, sh.y, sh.width, 3);
+  if (h) sh.y -= h + 8;
+}
+
+function fitPage(doc: Doc, sh: Sheet, tm: TourModel, plan: PagePlan, oneCourt: boolean, notesH: number, minFs: number): Fit | null {
+  // Höhe des Kopfs wie in drawHead: mit QR-Code 121, sonst 86
+  const headH = doc.opts.liveUrl ? 121 : 86;
+  const avail = sh.H - sh.mt - headH - (notesH ? notesH + 8 : 0) - sh.bottom - 2;
+  return findFit(sh, tm, plan.lines, plan.groups, avail, oneCourt, minFs);
+}
+
+/** Ein eigenständiges Blatt (auch je Staffel): voller Kopf mit QR-Code, es kann an ein eigenes Feld gehen. */
+function drawPlanned(doc: Doc, sh: Sheet, tm: TourModel, plan: PagePlan, fit: Fit, oneCourt: boolean): void {
+  startPage(doc, sh, tm, plan, true);
+  const courtNote = oneCourt && plan.lines[0]?.row.item ? `alle Spiele auf ${plan.lines[0].court}` : undefined;
+  if (plan.lines.length) {
+    section(sh, plan.part === 'Finalrunde' ? 'Spielplan der Finalrunde' : 'Spielplan', courtNote);
+    sh.y -= drawGrid(sh, plan.lines, 0, fit.L.perCol, fit.L, sh.y) + GAP;
+  }
+  if (plan.groups.length) {
+    section(sh, plan.groups.length > 1 ? 'Kreuztabellen' : 'Kreuztabelle', tm.hasResults ? 'Stand der eingetragenen Ergebnisse' : 'Ergebnisse eintragen, Summen und Platz ausrechnen');
+    drawCrosses(sh, tm, plan.groups, fit.crossFs);
+  }
+  drawExtras(sh, tm, plan.places);
+}
+
+function notesHeight(doc: Doc, sh: Sheet, tm: TourModel): number {
+  // Probezeichnung auf einer Wegwerfseite wäre teuer; die Höhe folgt aus drawNotes' Rechnung
+  const notes = notesFor(doc, tm.tp.cfg.id);
+  if (!notes.length) return 0;
+  const size = 8;
+  const lead = size * 1.3;
+  const textW = sh.width - 8 - (sh.widthOf('Hinweise', size * 0.92, true) + 10) - 5 - 8;
+  let lines = 0;
+  let shown = 0;
+  for (const n of notes) {
+    if (lines + 1 > 3) break;
+    const w = sh.wrap(winAnsi(n.text.trim().replace(/\s+/g, ' ')), textW, size, !!n.pinned).length;
+    lines += Math.min(w, 3 - lines);
+    shown++;
+    if (lines >= 3) break;
+  }
+  return lines * lead + 10 - (lead - size) + (notes.length - shown > 0 ? lead * 0.85 : 0);
 }
 
 function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   const v = doc.input.venue;
   const lines = makeLines(doc, tm.rows);
   sh.section = winAnsi(tm.tp.label);
-  sh.newPage();
-  // jedes Turnier beginnt mit vollem Kopf ganz oben (keine schmale Laufzeile)
-  sh.y = sh.H - sh.mt;
-  drawHead(doc, sh, tm, lines, false);
+  const allGroups = tm.core.groups.map((_, g) => g);
 
   if (lines.length === 0) {
+    startPage(doc, sh, tm, { lines, groups: [], part: '', places: false }, true);
     sh.text('Für dieses Turnier sind noch keine Spiele geplant.', sh.left, sh.y - 14, { size: 10, color: C.muted });
     return;
   }
 
   const courts = new Set(lines.map((l) => (l.row.item ? `${l.row.item.court}/${l.row.item.span}` : '-')));
   const oneCourt = v.courts === 1 || courts.size === 1;
-  const avail = sh.y - sh.bottom - 2;
-  const courtNote = oneCourt && lines[0]?.row.item ? `alle Spiele auf ${lines[0].court}` : undefined;
+  const notesH = notesHeight(doc, sh, tm);
 
-  const fit = findFit(sh, tm, lines, avail, oneCourt, FIT_MIN_FS) ?? findFit(sh, tm, lines, avail, oneCourt, MIN_FS);
+  // 1. alles auf ein Blatt
+  const whole: PagePlan = { lines, groups: allGroups, part: '', places: true };
+  const fit = fitPage(doc, sh, tm, whole, oneCourt, notesH, FIT_MIN_FS) ?? fitPage(doc, sh, tm, whole, oneCourt, notesH, MIN_FS);
   if (fit) {
-    section(sh, 'Spielplan', courtNote);
-    sh.y -= drawGrid(sh, lines, 0, fit.L.perCol, fit.L, sh.y) + GAP;
-    if (tm.core.groups.length) {
-      section(sh, tm.core.groups.length > 1 ? 'Tabellen' : 'Tabelle', tm.hasResults ? 'Stand der eingetragenen Ergebnisse' : 'zum Mitschreiben');
-      drawTables(sh, tm, fit.tableFs);
-    }
-    drawExtras(sh, tm);
+    drawPlanned(doc, sh, tm, whole, fit, oneCourt);
     return;
   }
 
-  // Passt es selbst klein nicht: Spielplan in kleinster Fassung über mehrere Seiten, Tabellen danach
+  // 2. je Staffel ein Blatt, die Finalrunde ebenso
+  if (allGroups.length > 1) {
+    const plans: PagePlan[] = allGroups.map((g) => ({
+      lines: lines.filter((l) => l.row.m.phase === 'group' && l.row.m.group === g),
+      groups: [g],
+      part: winAnsi(tm.core.gn[g] ?? `Staffel ${g + 1}`),
+      places: false,
+    }));
+    const ko = lines.filter((l) => l.row.m.phase !== 'group');
+    if (ko.length) plans.push({ lines: ko, groups: [], part: 'Finalrunde', places: true });
+    else plans[plans.length - 1].places = true;
+    const fits = plans.map((p) => fitPage(doc, sh, tm, p, oneCourt, notesH, FIT_MIN_FS) ?? fitPage(doc, sh, tm, p, oneCourt, notesH, MIN_FS));
+    if (fits.every(Boolean)) {
+      plans.forEach((p, k) => drawPlanned(doc, sh, tm, p, fits[k] as Fit, oneCourt));
+      return;
+    }
+  }
+
+  // 3. Spielplan in kleinster Fassung über mehrere Seiten, Kreuztabellen danach
+  const plan: PagePlan = { lines, groups: allGroups, part: '', places: true };
+  startPage(doc, sh, tm, plan, true);
+  const avail = sh.y - sh.bottom - 2;
   let L: Layout | null = null;
   for (let cols = 2; cols >= 1 && !L; cols--) {
     for (const stacked of [false, true]) {
@@ -327,7 +466,7 @@ function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
     sh.text('Der Spielplan passt in dieser Form nicht auf das Blatt.', sh.left, sh.y - 14, { size: 10, color: C.muted });
     return;
   }
-  section(sh, 'Spielplan', courtNote);
+  section(sh, 'Spielplan', oneCourt && lines[0]?.row.item ? `alle Spiele auf ${lines[0].court}` : undefined);
   const headH = L.fs * 1.7;
   let i = 0;
   while (i < lines.length) {
@@ -338,20 +477,26 @@ function drawTournament(doc: Doc, sh: Sheet, tm: TourModel): void {
     if (i < lines.length) {
       sh.newPage();
       sh.y = sh.H - sh.mt;
-      drawHead(doc, sh, tm, lines, true);
+      drawHead(doc, sh, tm, lines, '', true);
     }
   }
   sh.y -= GAP;
-  if (tm.core.groups.length) {
-    const tableFs = 8;
-    if (sh.y - SECTION_H - tablesHeight(sh, tm, tableFs) < sh.bottom) {
+  // Kreuztabellen: so viele aufs Blatt wie passen, sonst neues Blatt
+  allGroups.forEach((g) => {
+    let fs = 8;
+    while (fs > 6 && !crossLayout(sh, tm, g, sh.width, fs)) fs -= 0.5;
+    if (!crossLayout(sh, tm, g, sh.width, fs)) return;
+    const h = (crossHeight(sh, tm, [g], fs) ?? 0) + SECTION_H;
+    if (sh.y - h < sh.bottom) {
       sh.newPage();
       sh.y = sh.H - sh.mt;
-      drawHead(doc, sh, tm, lines, true);
+      drawHead(doc, sh, tm, lines, '', true);
     }
-    section(sh, tm.core.groups.length > 1 ? 'Tabellen' : 'Tabelle', tm.hasResults ? 'Stand der eingetragenen Ergebnisse' : 'zum Mitschreiben');
-    drawTables(sh, tm, tableFs);
-  }
+    section(sh, 'Kreuztabelle', tm.hasResults ? 'Stand der eingetragenen Ergebnisse' : 'Ergebnisse eintragen, Summen und Platz ausrechnen');
+    drawCrosses(sh, tm, [g], fs);
+    sh.y -= GAP;
+  });
+  drawExtras(sh, tm, true);
 }
 
 export function drawClipboard(doc: Doc): void {
@@ -367,9 +512,6 @@ export function drawClipboard(doc: Doc): void {
   const n = sh.pages.length;
   sh.pages.forEach((p, k) => {
     sh.page = p;
-    const fy = sh.mb - 16;
-    sh.hline(sh.left, sh.right, fy + 9, C.hair, 0.5);
-    sh.text(`${runTitle(doc.input.venue)}  ·  ${footOf(doc)}`, sh.left, fy, { size: 6.5, color: C.muted, maxW: sh.width * 0.8 });
-    sh.text(`Seite ${k + 1} von ${n}`, sh.right, fy, { size: 6.5, color: C.muted, align: 'r' });
+    sh.footer(`${runTitle(doc.input.venue)}  ·  ${footOf(doc)}`, k, n);
   });
 }

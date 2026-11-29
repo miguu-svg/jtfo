@@ -1,6 +1,8 @@
 /**
- * Abschlussprotokoll: Platzierungen, Abschlusstabellen, alle Ergebnisse, Auszeichnungen,
- * besondere Vorkommnisse und Unterschriften. Was noch nicht feststeht, bleibt offen.
+ * Turnierverlauf und Abschlussprotokoll: Platzierungen, Tabellen, alle Ergebnisse, Auszeichnungen,
+ * Fair-Play-Wertung, Hinweise der Turnierleitung. Solange Spiele offen sind, heißt das Dokument
+ * „Turnierverlauf – Zwischenstand“ und kommt ohne Unterschriften aus; sind alle gewertet, wird es
+ * zum Abschlussprotokoll mit besonderen Vorkommnissen und Unterschriften.
  */
 import { hasKeeper, tallyVotes } from '../../live/inbox';
 import { pairing, resultState, resultText } from '../../engine/plan';
@@ -11,12 +13,18 @@ import type { AppState, Award, Vote } from '../../engine/types';
 import type { TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { drawLogo, footOf, programOf, mark, runTitle, sideNames, toursFor } from './common';
+import { drawLogo, drawNotes, footOf, programOf, mark, notesFor, runTitle, sideNames, toursFor } from './common';
 import type { Doc, DocInput } from './common';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-function head(doc: Doc, sh: Sheet): void {
+/** Alle Spiele aller enthaltenen Turniere gewertet: Abschlussprotokoll, sonst Turnierverlauf. */
+export function reportIsFinal(doc: Pick<Doc, 'prep' | 'opts'>): boolean {
+  const tours = toursFor(doc as Doc);
+  return tours.length > 0 && tours.every((tm) => tm.res.total > 0 && tm.res.played === tm.res.total);
+}
+
+function head(doc: Doc, sh: Sheet, final: boolean): void {
   const v = doc.input.venue;
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
@@ -27,7 +35,7 @@ function head(doc: Doc, sh: Sheet): void {
   sh.text(programOf(doc), rx, top - 16, { size: 7.5, color: C.muted, align: 'r' });
   const now = new Date();
   sh.text(`Erstellt am ${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}, ${pad2(now.getHours())}:${pad2(now.getMinutes())} Uhr`, rx, top - 26, { size: 7.5, color: C.muted, align: 'r' });
-  sh.text('Abschlussprotokoll', sh.left, top - 17, { size: 9, bold: true, color: C.petrol });
+  sh.text(final ? 'Abschlussprotokoll' : 'Turnierverlauf – Zwischenstand', sh.left, top - 17, { size: 9, bold: true, color: final ? C.petrol : C.hotInk });
   sh.text(v.title || 'Turnier', sh.left, top - 38, { size: 20, bold: true, maxW: sh.width - (lw ? lw + 12 : 0), minSize: 11 });
   const info = [fmtDate(v.date), v.hall, v.organizer && v.organizer.trim() ? `Ausrichter: ${v.organizer}` : ''].filter(Boolean).join('  ·  ');
   sh.text(info, sh.left, top - 52, { size: 9, color: C.muted, maxW: sh.width });
@@ -97,7 +105,8 @@ function table(sh: Sheet, tm: TourModel, g: number): void {
   const fixed = defs.reduce((s, d) => s + d.w, 0);
   const rowH = 14;
   sh.ensure(14 + 13 + teams.length * rowH + 10);
-  sh.subheading(tm.core.groups.length > 1 ? `Abschlusstabelle ${tm.core.gn[g]}` : 'Abschlusstabelle', 0, tm.res.done[g] ? undefined : 'Zwischenstand, noch nicht alle Spiele gewertet');
+  const tName = tm.res.done[g] ? 'Abschlusstabelle' : 'Tabelle';
+  sh.subheading(tm.core.groups.length > 1 ? `${tName} ${tm.core.gn[g]}` : tName, 0, tm.res.done[g] ? undefined : 'Zwischenstand, noch nicht alle Spiele gewertet');
   let x = sh.left;
   const cols = defs.map((d) => {
     const w = d.key === 'nm' ? sh.width - fixed : d.w;
@@ -214,14 +223,18 @@ function awardLine(sh: Sheet, title: string, votes: Vote[] | undefined, tm: Tour
   sh.y -= 4;
 }
 
-/** Fairness-Noten kommen (noch) ohne eigenes Feld in DocInput an. */
-const fairnessOf = (doc: Doc): AppState['fairness'] => (doc.input as DocInput & { fairness?: AppState['fairness'] }).fairness;
+const fairnessOf = (doc: Doc): AppState['fairness'] => (doc.input as DocInput).fairness;
 
-/** Fair-Play-Wertung: fairste Mannschaft und Tabelle der bewerteten Mannschaften; ohne Noten eine Schreiblinie. */
+/**
+ * Fair-Play-Wertung: fairste Mannschaft und Tabelle der bewerteten Mannschaften; ohne Bewertung eine Schreiblinie.
+ * Zuerst zählt die Wahl der Schiedsrichter (Fair-Play-Mannschaft eines Spiels), dann der Notendurchschnitt.
+ */
 function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
   const fairness = fairnessOf(doc);
-  const rows = fairTableFor(tm.tp, fairness, tm.res);
-  const rated = rows.filter((r) => r.avg !== null);
+  const picks = doc.input.fairPick;
+  const rows = fairTableFor(tm.tp, fairness, tm.res, picks);
+  const rated = rows.filter((r) => r.rank !== null);
+  const anyPick = rated.some((r) => r.picks > 0);
   // vorläufig, solange nicht alle Spiele gewertet sind oder gewertete Spiele ohne beide Noten bleiben
   const played = tm.tp.structure.matches.filter((m) => resultState(tm.tp, m, doc.input.results[m.id]) === 'valid');
   const noted = played.filter((m) => {
@@ -232,7 +245,8 @@ function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
   const provisional = rated.length > 0 && (played.length < tm.res.total || noted.length < played.length);
 
   sh.ensure(40);
-  sh.subheading('Fair-Play-Wertung', 30, rated.length ? `Noten 1 (sehr fair) bis 5 (unfair), Durchschnitt je Mannschaft${provisional ? ' – vorläufig, noch nicht alle Spiele bewertet' : ''}` : undefined);
+  const how = anyPick ? 'Wahl der Schiedsrichter, dann Notendurchschnitt (1 sehr fair bis 5 unfair)' : 'Noten 1 (sehr fair) bis 5 (unfair), Durchschnitt je Mannschaft';
+  sh.subheading('Fair-Play-Wertung', 30, rated.length ? `${how}${provisional ? ' – vorläufig, noch nicht alle Spiele bewertet' : ''}` : undefined);
   const x = sh.left + 170;
   sh.text('Fairste Mannschaft', sh.left, sh.y - 9, { size: 8.5, bold: true });
   if (!rated.length) {
@@ -244,11 +258,12 @@ function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
   best.forEach((r, i) => {
     const name = tm.core.tn[r.team] ?? `Team ${r.team + 1}`;
     sh.text(name, x, sh.y - 9 - i * 12, { size: 9, bold: true, maxW: sh.right - x - 130 });
-    sh.text(`Ø ${fmtAvg(r.avg)} aus ${r.rated} ${r.rated === 1 ? 'Spiel' : 'Spielen'}`, sh.right, sh.y - 9 - i * 12, { size: 8, color: C.muted, align: 'r' });
+    const why = [r.picks ? `${r.picks}× gewählt` : '', r.avg !== null ? `Ø ${fmtAvg(r.avg)} aus ${r.rated} ${r.rated === 1 ? 'Spiel' : 'Spielen'}` : ''].filter(Boolean).join(', ');
+    sh.text(why, sh.right, sh.y - 9 - i * 12, { size: 8, color: C.muted, align: 'r' });
   });
   sh.y -= best.length * 12 + 2;
   if (best.length > 1) {
-    sh.text('Gleicher Durchschnitt: Die Turnierleitung entscheidet.', x, sh.y - 7, { size: 7, color: C.muted });
+    sh.text('Gleichstand: Die Turnierleitung entscheidet.', x, sh.y - 7, { size: 7, color: C.muted });
     sh.y -= 10;
   }
   // kompakte Tabelle: Platz, Mannschaft, Spiele, Ø
@@ -257,13 +272,15 @@ function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
   const top = sh.y - 4;
   sh.text('Pl.', x, top - 8, { size: 7, color: C.muted });
   sh.text('Mannschaft', x + 22, top - 8, { size: 7, color: C.muted });
+  if (anyPick) sh.text('gewählt', sh.right - 92, top - 8, { size: 7, color: C.muted, align: 'r' });
   sh.text('Spiele', sh.right - 50, top - 8, { size: 7, color: C.muted, align: 'r' });
   sh.text('Ø', sh.right, top - 8, { size: 7, color: C.muted, align: 'r' });
   sh.hline(x, sh.right, top - 11, C.line, 0.5);
   rated.forEach((r, i) => {
     const base = top - 11 - (i + 1) * rowH + 3;
     sh.text(`${r.rank}.`, x, base, { size: 8, bold: r.rank === 1 });
-    sh.text(tm.core.tn[r.team] ?? `Team ${r.team + 1}`, x + 22, base, { size: 8, bold: r.rank === 1, maxW: sh.right - x - 22 - 80 });
+    sh.text(tm.core.tn[r.team] ?? `Team ${r.team + 1}`, x + 22, base, { size: 8, bold: r.rank === 1, maxW: sh.right - x - 22 - (anyPick ? 122 : 80) });
+    if (anyPick) sh.text(r.picks ? `${r.picks}×` : '–', sh.right - 92, base, { size: 8, bold: r.rank === 1 && r.picks > 0, align: 'r' });
     sh.text(String(r.rated), sh.right - 50, base, { size: 8, align: 'r' });
     sh.text(fmtAvg(r.avg), sh.right, base, { size: 8, bold: r.rank === 1, align: 'r' });
   });
@@ -325,15 +342,23 @@ function closing(sh: Sheet): void {
 export function drawReport(doc: Doc): void {
   const sh = new Sheet(doc.pdf, doc.regular, doc.bold, false);
   const tours = toursFor(doc);
-  sh.section = 'Abschlussprotokoll';
+  const final = reportIsFinal(doc);
+  const name = final ? 'Abschlussprotokoll' : 'Turnierverlauf';
+  sh.section = name;
   sh.newPage();
-  head(doc, sh);
+  head(doc, sh, final);
+  // Hinweise der Turnierleitung: im Verlauf vollständig, damit nichts verloren geht
+  const notes = notesFor(doc);
+  if (notes.length) {
+    const h = drawNotes(sh, notes, sh.left, sh.y, sh.width, 8, 8.5);
+    sh.y -= h + 12;
+  }
   if (tours.length === 0) {
     sh.text('Es ist noch kein Turnier angelegt.', sh.left, sh.y - 14, { size: 10, color: C.muted });
   } else {
     if (tours.length > 1) overview(sh, tours);
     tours.forEach((tm) => tournament(doc, sh, tm));
   }
-  closing(sh);
-  sh.finish(`${runTitle(doc.input.venue)}, Abschlussprotokoll`, footOf(doc));
+  if (final) closing(sh);
+  sh.finish(`${runTitle(doc.input.venue)}, ${name}`, footOf(doc));
 }

@@ -5,6 +5,7 @@
 import { PDFDocument, PDFFont, PDFPage, rgb } from 'pdf-lib';
 import type { RGB } from 'pdf-lib';
 import { winAnsi } from './winansi';
+import { CREDIT, drawBrandMark } from './brandMark';
 
 export const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 
@@ -221,6 +222,46 @@ export class Sheet {
     this.y -= 14;
   }
 
+  /** Breite der Absenderzeile (siehe credit). */
+  creditWidth(size = 6.2, short = false): number {
+    const mark = size * 1.3;
+    const gap = size * 0.4;
+    return this.widthOf(CREDIT.lead, size) + gap + mark + gap + this.widthOf(CREDIT.name, size, true) + size * 0.28 + this.widthOf(short ? CREDIT.short : CREDIT.rest, size);
+  }
+
+  /**
+   * Absenderzeile „Erstellt mit [Bildmarke] Spielstand – Der Turnierplaner · adresse“ auf der Grundlinie base.
+   * align 'r': x ist der rechte Rand, 'c': die Mitte. Gibt die Breite zurück.
+   */
+  credit(x: number, base: number, o: { size?: number; align?: 'l' | 'c' | 'r'; short?: boolean; color?: RGB } = {}): number {
+    const size = o.size ?? 6.2;
+    const w = this.creditWidth(size, o.short);
+    let cx = o.align === 'r' ? x - w : o.align === 'c' ? x - w / 2 : x;
+    const color = o.color ?? C.muted;
+    const gap = size * 0.4;
+    cx += this.text(CREDIT.lead, cx, base, { size, color }) + gap;
+    const mark = size * 1.3;
+    drawBrandMark(this.page, cx, base + mark * 0.8, mark);
+    cx += mark + gap;
+    cx += this.text(CREDIT.name, cx, base, { size, bold: true, color: o.color ?? C.ink }) + size * 0.28;
+    this.text(o.short ? CREDIT.short : CREDIT.rest, cx, base, { size, color });
+    return w;
+  }
+
+  /** Fußzeile einer Seite: links Veranstaltung und Wertungsgrundlage, rechts Absender und Seitenzahl. */
+  footer(left: string, i: number, n: number): void {
+    const fy = this.mb - 16;
+    this.hline(this.left, this.right, fy + 9, C.hair, 0.5);
+    const pageText = `Seite ${i + 1} von ${n}`;
+    const pw = this.widthOf(pageText, 6.5);
+    this.text(pageText, this.right, fy, { size: 6.5, color: C.muted, align: 'r' });
+    const right = this.right - pw - 14;
+    // Platz für den linken Text: mindestens 40 % der Breite, sonst die kurze Absenderzeile
+    const short = right - this.left - this.creditWidth() - 18 < this.width * 0.4;
+    const cw = this.credit(right, fy, { align: 'r', short });
+    this.text(left, this.left, fy, { size: 6.5, color: C.muted, maxW: right - cw - 18 - this.left });
+  }
+
   /** Kopf- und Fußzeilen nachtragen, sobald die Seitenzahl feststeht. */
   finish(runTitle: string, footLeft: string): void {
     const n = this.pages.length;
@@ -232,10 +273,7 @@ export class Sheet {
         this.text(this.pageSections[i] ?? '', this.right, top - 8, { size: 7.5, color: C.muted, align: 'r' });
         this.hline(this.left, this.right, top - 12, C.petrol, 0.75);
       }
-      const fy = this.mb - 16;
-      this.hline(this.left, this.right, fy + 9, C.hair, 0.5);
-      this.text(footLeft, this.left, fy, { size: 6.5, color: C.muted, maxW: this.width * 0.7 });
-      this.text(`Seite ${i + 1} von ${n}`, this.right, fy, { size: 6.5, color: C.muted, align: 'r' });
+      this.footer(footLeft, i, n);
     });
   }
 }
