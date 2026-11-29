@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ParamMeta } from '../engine/types';
+import { MARK_CARD, MARK_TILE } from '../brandMarkShape';
 
 /* ------------------------------------------------------------------ */
 /* Symbole                                                             */
@@ -53,27 +54,34 @@ const PATHS: Record<string, string> = {
 const CIRCLED = new Set(['info', 'alert', 'clock', 'error']);
 
 /**
- * Bildmarke "Die Tafel": eine Anzeigetafel mit zwei Feldern und dem Doppelpunkt dazwischen (hell Türkis, dunkel Orange).
- * Farben über --brand-tile/--brand-field/--brand-dot; hell und dunkel stellen die Tokens um.
+ * Bildmarke „Klappziffer“: ein S als Fallblatt-Ziffer, geteilt an der Klappkante, mit orangen Achsen.
+ * variant 'tile' = Kachel (App-Symbol, Live-Ansichten), 'card' = Fallblatt frei stehend (neben dem Namen).
+ * size ist die Höhe; die Kachel ist quadratisch, das Fallblatt schmaler. Farben über die Tokens
+ * --brand-tile (Karte), --brand-top (obere Blatthälfte), --brand-field (Ziffer), --brand-dot (Achsen).
+ * Geometrie aus src/brandMarkShape.ts, dieselbe wie im Druck.
  */
-export function BrandMark({ size = 30, className, title }: { size?: number; className?: string; title?: string }) {
+export function BrandMark({ size = 30, className, title, variant = 'tile' }: { size?: number; className?: string; title?: string; variant?: 'tile' | 'card' }) {
+  const id = useId().replace(/:/g, '');
+  const g = variant === 'card' ? MARK_CARD : MARK_TILE;
+  const [bx, by, bw, bh] = g.box;
+  const lo = g.mid - g.gap / 2;
+  const hi = g.mid + g.gap / 2;
   return (
-    <svg width={size} height={size} viewBox="0 0 512 512" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ flexShrink: 0 }}>
-      <rect width="512" height="512" rx="112" fill="var(--brand-tile, #0b1320)" />
-      <rect x="64" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
-      <rect x="316" y="112" width="132" height="288" rx="30" fill="var(--brand-field, #ffffff)" />
-      {/* unter 24 px kräftigere Punkte, wie im Favicon */}
-      {size < 24 ? (
-        <>
-          <rect x="216" y="154" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
-          <rect x="216" y="278" width="80" height="80" rx="18" fill="var(--brand-dot, #22ddbe)" />
-        </>
-      ) : (
-        <>
-          <rect x="222" y="164" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
-          <rect x="222" y="280" width="68" height="68" rx="16" fill="var(--brand-dot, #22ddbe)" />
-        </>
-      )}
+    <svg width={(size * bw) / bh} height={size} viewBox={`${bx} ${by} ${bw} ${bh}`} className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ flexShrink: 0 }}>
+      <defs>
+        <clipPath id={`bm${id}`}>
+          <rect x={g.x} y={g.y} width={g.w} height={lo - g.y} />
+          <rect x={g.x} y={hi} width={g.w} height={g.y + g.h - hi} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#bm${id})`}>
+        <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={g.r} fill="var(--brand-tile, #0b1320)" />
+        <path d={`M${g.x} ${g.y + g.r}A${g.r} ${g.r} 0 0 1 ${g.x + g.r} ${g.y}H${g.x + g.w - g.r}A${g.r} ${g.r} 0 0 1 ${g.x + g.w} ${g.y + g.r}V${g.mid}H${g.x}Z`} fill="var(--brand-top, #1a2840)" />
+        <path d={g.s} fill="var(--brand-field, #f1f4f6)" />
+      </g>
+      {g.axes.map(([x, y, w, h, r], i) => (
+        <rect key={i} x={x} y={y} width={w} height={h} rx={r} fill="var(--brand-dot, #f26a1b)" />
+      ))}
     </svg>
   );
 }

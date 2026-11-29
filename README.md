@@ -143,8 +143,9 @@ oder passt nicht. Vorschläge, die einen Regelwert ändern, sind gekennzeichnet.
 Marke und Farben stehen in `brand/README.md`: Nacht (#0B1320) als Grund, Türkis (#22DDBE) als
 Markenfarbe, Orange (#F26A1B) als Akzent für Live und die nächste Aktion. Die Turnierfarben
 (Ozean, Beere, Flieder, Graphit) kennzeichnen die bis zu vier Turniere und sind Datenfarben. Die
-Bildmarke „Die Tafel" wird gerade überarbeitet; Alternativen liegen zur Auswahl vor. Name, Adresse
-und Bildmarke für Dokumente stehen je an einer Stelle (`src/brand.ts`, `src/pdf/brandMark.ts`).
+Bildmarke ist die „Klappziffer": ein S als Fallblatt-Ziffer, geteilt an der Klappkante, mit orangen
+Achsen. Ihre Geometrie steht in `src/brandMarkShape.ts`; App (`src/ui/kit.tsx`) und Druck
+(`src/pdf/brandMark.ts`) zeichnen daraus dieselbe Marke, Name und Adresse stehen in `src/brand.ts`.
 
 - **Farbschema:** Hell, Dunkel oder Auto (nach System), umschaltbar.
 - **Schrift:** Big Shoulders Display für Überschriften und Zahlen (Anzeigetafel), Geist für Text.
