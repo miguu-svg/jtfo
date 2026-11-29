@@ -76,13 +76,13 @@ export function drawHeader(ctx: Ctx): void {
   const sports = Array.from(new Set(input.plans.map((p) => p.rules.sport.name)));
   const items: { l: string; v: string }[] = [
     { l: 'Datum', v: fmtDate(v.date) },
-    { l: 'Halle', v: v.hall || '–' },
+    { l: 'Spielort', v: v.hall || '–' },
   ];
   if (v.organizer && v.organizer.trim()) items.push({ l: 'Ausrichter', v: v.organizer });
   items.push(
     { l: sports.length > 1 ? 'Sportarten' : 'Sportart', v: sports.join(', ') || '–' },
     { l: 'Wettkampfklassen', v: input.plans.map((p) => p.short).join(', ') || '–' },
-    { l: 'Hallenzeit', v: `${v.start}–${v.end} Uhr` },
+    { l: 'Zeitrahmen', v: `${v.start}–${v.end} Uhr` },
   );
   if (v.openingMin > 0) items.push({ l: 'Eröffnung', v: `${fmtTime(prep.opening)} Uhr` });
   items.push({ l: 'Erstes Spiel', v: `${fmtTime(prep.firstStart)} Uhr` });

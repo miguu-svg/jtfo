@@ -183,6 +183,6 @@ describe('Fair-Play-Wertung im Abschlussprotokoll', () => {
     const text = await report(s, { fairness: { [m.id]: [2, 2] } });
     expect(text).toContain(name(m.a as number));
     expect(text).toContain(name(m.b as number));
-    expect(text).toContain('Gleicher Durchschnitt: Die Turnierleitung entscheidet.');
+    expect(text).toContain('Gleichstand: Die Turnierleitung entscheidet.');
   });
 });
