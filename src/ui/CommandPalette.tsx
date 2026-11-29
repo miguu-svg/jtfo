@@ -264,12 +264,23 @@ function useCommands(): Command[] {
       id: 'start',
       group: 'Über den Planer',
       title: 'Startseite ansehen',
-      sub: 'Film und Überblick, was der Turnierplaner kann',
+      sub: 'Trailer und Überblick, was der Turnierplaner kann',
       icon: icon('play'),
-      keywords: 'startseite website landing film video erklärung überblick',
+      keywords: 'startseite website landing film video trailer überblick',
       run: () => {
         window.location.hash = '#start';
         window.scrollTo({ top: 0 });
+      },
+    });
+    list.push({
+      id: 'howto',
+      group: 'Über den Planer',
+      title: 'So funktioniert Spielstand',
+      sub: 'Alle Schritte, wer am Turniertag was tut, Unterlagen und häufige Fragen',
+      icon: icon('info'),
+      keywords: 'hilfe faq fragen antworten anleitung erklärung so funktioniert datenschutz rollen unterlagen',
+      run: () => {
+        window.location.hash = '#so-funktionierts';
       },
     });
 

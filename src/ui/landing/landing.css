@@ -2,7 +2,7 @@
    Startseite im „Hallenlicht": dieselben Tokens wie der Planer (index.html),
    Big Shoulders Display für Überschriften, Geist für Text.
    Bewegung: nur transform und opacity, gesteuert über CSS-Variablen
-   (--in, --p, --out vom Scrollen; --s vom Film).
+   (--in, --p, --out vom Scrollen).
    ===================================================================== */
 /* ---------- Farben der Startseite ----------
    Marke Türkis (--lp-accent als Fläche, Schrift darauf --lp-on-accent; als Text --lp-accent-ink),
@@ -239,9 +239,7 @@
 .lpk-pop {
   transform: scale(calc(0.88 + 0.12 * var(--e)));
 }
-.lpk-slide {
-  transform: translateX(calc((1 - var(--e)) * 3em));
-}
+
 .lpk-out {
   opacity: calc(1 - var(--e));
 }
@@ -256,44 +254,7 @@
   min-width: 0;
 }
 
-/* ---------- Film ---------- */
-.lp-film {
-  min-width: 0;
-}
-.lp-film-frame {
-  container-type: inline-size;
-}
-.lp-film-stage {
-  position: relative;
-  aspect-ratio: 16 / 10.4;
-  font-size: clamp(8.5px, 2.5cqw, 19px);
-}
-.lp-scene {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.45s var(--ease),
-    visibility 0s 0.45s;
-}
-.lp-scene.is-on {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.45s var(--ease);
-}
-.lps {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.1em;
-  height: 100%;
-}
-.lps-kicker {
-  font-size: 1.15em;
-  font-weight: 600;
-  color: var(--ink-2);
-}
+/* ---------- Bausteine der Abschnitte: Urteil, Ticker, Tabellen ---------- */
 .lps-verdict {
   display: inline-flex;
   align-items: center;
@@ -316,67 +277,13 @@
 }
 
 /* Szene 1: Halle */
-.lps-floor {
-  display: flex;
-  gap: 1.2em;
-}
-.lps-court {
-  flex: 1;
-  display: grid;
-  gap: 0.35em;
-  min-width: 0;
-  text-align: center;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.lps-court svg,
+
 .lp-hall-floor svg {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 0.6em;
   box-shadow: var(--e1);
-}
-.lps-teams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8em;
-}
-.lps-teams li {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  padding: 0.5em 1em 0.5em 0.6em;
-  border: 1px solid var(--line);
-  border-radius: 1em;
-  background: var(--surface-1);
-  box-shadow: var(--e1);
-}
-.lps-teams b {
-  display: block;
-  font-size: 1.1em;
-  line-height: 1.2;
-}
-.lps-teams i {
-  display: block;
-  font-style: normal;
-  font-size: 0.95em;
-  color: var(--ink-2);
-}
-.lps-day {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  padding-top: 0.7em;
-  border-top: 2px solid var(--line-strong);
-  color: var(--ink-2);
-}
-.lps-day b {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.lps-day-play b {
-  color: var(--accent-ink);
 }
 
 /* Zeitplan im Kleinen */
@@ -469,151 +376,8 @@
   pointer-events: none;
 }
 
-/* Szene 3: Smart-Check */
-.lps-tip {
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0.7em 1.1em;
-  border: 1px solid var(--line);
-  border-radius: 1em;
-  background: var(--surface-1);
-  box-shadow: var(--e1);
-  color: var(--accent-ink);
-}
-.lps-tip span {
-  color: var(--ink);
-  font-size: 1.05em;
-  font-variant-numeric: tabular-nums;
-}
-.lps-tip b {
-  display: block;
-  font-size: 0.85em;
-  color: var(--ink-2);
-}
-
-/* Szene 4: Ergebnis und Tabelle */
-.lps-table {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: center;
-  gap: 1.4em;
-}
-.lps-match,
-.lps-rank {
-  border: 1px solid var(--line);
-  border-radius: 1.2em;
-  background: var(--surface-1);
-  box-shadow: var(--e1);
-  padding: 1.1em;
-  min-width: 0;
-}
-.lps-match {
-  display: grid;
-  justify-items: center;
-  gap: 0.25em;
-  text-align: center;
-}
-.lps-match-meta {
-  font-size: 0.9em;
-  color: var(--ink-2);
-}
-.lps-match-team {
-  font-size: 1.15em;
-  font-weight: 600;
-}
-.lps-score {
-  display: flex;
-  align-items: baseline;
-  gap: 0.12em;
-  font-size: 4.6em;
-}
-.lps-score span {
-  display: inline-block;
-  min-width: 1.05em;
-}
-.lps-score span:first-child {
-  text-align: right;
-}
-.lps-score span:last-child {
-  text-align: left;
-}
-.lps-score i {
-  font-style: normal;
-  color: var(--ink-3);
-}
-.lps-rank-head {
-  display: flex;
-  justify-content: space-between;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.95em;
-  color: var(--ink-2);
-}
-.lps-rank-head b {
-  color: var(--ink);
-}
-.lps-rank-rows {
-  --rh: 2.9em;
-  position: relative;
-  height: calc(var(--rows) * var(--rh));
-  opacity: 1;
-}
-.lps-rank-num,
-.lps-rank-row {
-  position: absolute;
-  top: 0;
-  height: var(--rh);
-  display: flex;
-  align-items: center;
-}
-.lps-rank-num {
-  left: 0;
-  width: 1.4em;
-  font-size: 1.5em;
-  --rh: 1.9333em;
-  transform: translateY(calc(var(--y1) * var(--rh)));
-}
-.lps-rank-row {
-  left: 2.4em;
-  right: 0;
-  gap: 0.6em;
-  border-bottom: 1px solid var(--line);
-  transform: translateY(calc((var(--y0) + (var(--y1) - var(--y0)) * var(--e)) * var(--rh)));
-}
-.lps-rank-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.lps-rank-pts {
-  display: grid;
-  font-size: 1.5em;
-}
-.lps-rank-pts i {
-  grid-area: 1 / 1;
-  font-style: normal;
-  text-align: right;
-}
-.lps-rank-pts .was {
-  opacity: calc(1 - var(--e));
-}
-.lps-rank-pts .now {
-  opacity: var(--e);
-}
-
 /* Szene 5: Live-Ticker */
-.lps-live {
-  display: grid;
-  grid-template-columns: 9em minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.2em;
-}
+
 .lps-tick,
 .lps-ltab {
   min-width: 0;
@@ -724,30 +488,7 @@
 .lps-ltab-row b {
   font-size: 1.3em;
 }
-.lps-qr {
-  display: grid;
-  gap: 0.5em;
-  text-align: center;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.lps-qr svg {
-  box-shadow: var(--e2);
-}
-.lps-screen {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  padding: 0.8em 1em;
-  border-radius: 1em;
-  background: var(--strong);
-  color: var(--on-strong);
-  font-size: 0.95em;
-}
-.lps-screen b {
-  display: block;
-  font-size: 1.15em;
-}
+
 .lp-phone {
   width: 100%;
   max-width: 17em;
@@ -806,12 +547,7 @@
 }
 
 /* Szene 6 und Abschnitt „Druck": Papierbögen als Fächer */
-.lps-print {
-  align-items: stretch;
-}
-.lps-print > .lpk {
-  height: 100%;
-}
+
 .lp-fan {
   --fx: 1;
   position: relative;
@@ -958,86 +694,7 @@
   color: #4b566b;
 }
 
-/* Filmsteuerung */
-.lp-film-caption {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-height: 3.3em;
-  margin-top: 14px;
-}
-.lp-film-count {
-  flex: none;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-.lp-film-title {
-  margin-right: 0.5em;
-  font-size: 1.4rem;
-}
-.lp-film-text {
-  color: var(--ink-2);
-}
-.lp-film-ctl {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 6px;
-}
-.lp-film-btn[aria-disabled='true'] {
-  opacity: 0.4;
-}
-.lp-film-bars {
-  display: flex;
-  flex: 1;
-  gap: 6px;
-  min-width: 0;
-}
-.lp-film-bars li {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.lp-film-bars button {
-  display: block;
-  width: 100%;
-  min-height: 46px;
-  padding-top: 20px;
-  text-align: left;
-}
-.lp-film-bar {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--line-strong);
-}
-.lp-film-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--ink);
-  transform: scaleX(var(--f, 0));
-  transform-origin: 0 50%;
-}
-.lp-film-bar-label {
-  display: block;
-  margin-top: 6px;
-  overflow: hidden;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--ink-3);
-}
-.lp-film-bars button[aria-current] .lp-film-bar-label {
-  color: var(--ink);
-}
-.lp-film-again {
-  flex: none;
-}
-
-/* ---------- Halle und Tag ---------- */
+/* ---------- Spielort und Tag ---------- */
 .lp-hall-floor {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1535,50 +1192,6 @@
 }
 
 /* ---------- Schmale Fenster ---------- */
-@container (max-width: 560px) {
-  .lps-live {
-    grid-template-columns: 7em minmax(0, 1fr);
-    gap: 0.8em;
-  }
-  .lps-live .lps-ltab {
-    grid-column: 1 / -1;
-  }
-  .lps-tick-pair b {
-    font-size: 2.6em;
-  }
-  .lp-film-stage {
-    aspect-ratio: 4 / 3.25;
-    font-size: 3cqw;
-  }
-  .lp-film-stage .lp-fan {
-    --fx: 0.9;
-  }
-  .lp-film-stage .lp-paper {
-    font-size: 0.74em;
-  }
-  .lps-table {
-    grid-template-columns: 1fr;
-    gap: 0.9em;
-  }
-  .lps-score {
-    font-size: 3.4em;
-  }
-  .lps-match {
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding: 0.7em 1em;
-  }
-  .lps-match-meta {
-    grid-column: 1 / -1;
-  }
-  .lps-live {
-    grid-template-columns: 9em minmax(0, 1fr);
-  }
-  .lps-screen {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-}
 @media (max-width: 900px) {
   .lp-hero {
     align-items: flex-start;
@@ -1643,24 +1256,6 @@
   }
 }
 @media (max-width: 640px) {
-  .lp-film-bar-label {
-    display: none;
-  }
-  .lp-film-bars {
-    gap: 4px;
-  }
-  .lp-film-bars li {
-    flex-grow: 1 !important;
-  }
-  .lp-film-bars button {
-    padding-top: 21px;
-  }
-  .lp-film-ctl {
-    align-items: center;
-  }
-  .lp-film-caption {
-    min-height: 5.2em;
-  }
   .lp-sports,
   .lp-live {
     grid-template-columns: minmax(0, 1fr);
@@ -1749,8 +1344,6 @@
   .lp-kt-ch {
     opacity: 1;
   }
-  .lp-scene,
-  .lp-scene.is-on,
   .lp-rank-row,
   .lp-results-bar span {
     transition: none;
@@ -1762,6 +1355,483 @@
     animation: none;
   }
   .lps-ltab-row {
+    transition: none;
+  }
+}
+
+/* ---------- Leiste: Seitenlink und Messpunkt fürs Glas ---------- */
+.lp-nav-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 24px;
+  pointer-events: none;
+}
+.lp-navlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease);
+}
+.lp-navlink:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+@media (max-width: 480px) {
+  /* schmal: nur die Bildmarke, damit Seitenlink und Planer-Knopf in eine Zeile passen */
+  .lp-nav .lp-wordmark {
+    display: none;
+  }
+  .lp-navlink {
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- Trailer: Video ohne Ton, dunkle Bühne in beiden Darstellungen ---------- */
+.lp-trailer {
+  min-width: 0;
+  margin: 0;
+}
+.lp-trailer-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-4);
+  background: #0b1320;
+  box-shadow: 0 0 0 1px var(--line), var(--e3);
+  isolation: isolate;
+}
+.lp-trailer-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+.lp-trailer-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px;
+  color: #f1f4f6;
+  text-align: center;
+  background: radial-gradient(60% 70% at 50% 50%, rgba(6, 11, 20, 0.82), rgba(6, 11, 20, 0.35));
+  cursor: pointer;
+}
+.lp-trailer-start-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 9vw, 88px);
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+  transition: transform 0.25s var(--ease);
+}
+.lp-trailer-start-icon svg {
+  margin-left: 4px;
+}
+.lp-trailer-start:hover .lp-trailer-start-icon {
+  transform: scale(1.06);
+}
+.lp-trailer-start-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  line-height: 1;
+}
+.lp-trailer-start-meta {
+  font-size: 0.875rem;
+  color: #c8d2de;
+}
+.lp-trailer-start:focus-visible,
+.lp-trailer-ctl:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.lp-trailer-ctl {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: #f1f4f6;
+  background: rgba(6, 11, 20, 0.62);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  opacity: 0.72;
+  transition: opacity 0.2s var(--ease);
+}
+.lp-trailer-frame:hover .lp-trailer-ctl,
+.lp-trailer-ctl:focus-visible,
+.lp-trailer:not([data-playing]) .lp-trailer-ctl {
+  opacity: 1;
+}
+
+/* ---------- Schluss: häufige Fragen als Abkürzung ---------- */
+.lp-faq {
+  margin-top: clamp(48px, 8vh, 88px);
+  max-width: 760px;
+}
+.lp-faq h3 {
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
+}
+.lp-faq ul {
+  margin-top: 12px;
+}
+.lp-faq li + li {
+  border-top: 1px solid var(--line);
+}
+.lp-faq li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding-block: 12px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lp-faq li a svg {
+  flex: none;
+  color: var(--accent-ink);
+  transition: transform 0.2s var(--ease);
+}
+.lp-faq li a:hover svg {
+  transform: translateX(4px);
+}
+.lp-faq-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* =====================================================================
+   So funktioniert Spielstand (#so-funktionierts): eine Seite zum Lesen.
+   Ruhiger als die Startseite: keine Scroll-Effekte, klare Abschnitte, Linien statt Kästen.
+   ===================================================================== */
+.hw .lp-wrap {
+  max-width: 1120px;
+}
+.hw-hero {
+  padding-top: calc(108px + env(safe-area-inset-top, 0px));
+}
+.hw-title {
+  font-size: clamp(3rem, 7.4vw, 6rem);
+  line-height: 0.92;
+  text-wrap: balance;
+}
+.hw-lede {
+  margin-top: 18px;
+  max-width: 56ch;
+  font-size: clamp(1.0625rem, 0.5vw + 0.95rem, 1.3125rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.hw-trailer {
+  margin-top: clamp(28px, 5vh, 48px);
+}
+.hw-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.hw-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line), var(--e1);
+  transition: box-shadow 0.2s var(--ease);
+}
+.hw-toc a:hover {
+  box-shadow: 0 0 0 1px var(--line-strong), var(--e2);
+}
+.hw-section {
+  padding-top: clamp(72px, 12vh, 128px);
+  outline: none;
+  scroll-margin-top: 72px;
+}
+.hw-h2 {
+  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
+  line-height: 0.96;
+  text-wrap: balance;
+}
+.hw-h3 {
+  font-size: clamp(1.45rem, 1.6vw, 1.75rem);
+  line-height: 1.05;
+}
+.hw-intro {
+  margin-top: 14px;
+  max-width: 62ch;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Sechs Schritte: große Ziffer, daneben was du tust und was dabei herauskommt */
+.hw-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(32px, 5vw, 72px);
+  margin-top: clamp(28px, 4vh, 44px);
+  counter-reset: none;
+}
+.hw-steps li {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  gap: 18px;
+  padding-block: 26px 30px;
+  border-top: 1px solid var(--line);
+}
+.hw-step-nr {
+  font-size: 4rem;
+  line-height: 0.8;
+  color: var(--accent-ink);
+}
+.hw-steps p {
+  margin-top: 10px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.hw-result {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-weight: 600;
+  color: var(--ink) !important;
+}
+.hw-result svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent-ink);
+}
+
+/* Rollen: Name, Zugang, Aufgabe – als Tabelle lesbar, ohne Kästen */
+.hw-roles {
+  margin-top: clamp(24px, 4vh, 40px);
+}
+.hw-role {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 13rem) minmax(0, 1fr);
+  gap: 8px 28px;
+  align-items: baseline;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+}
+.hw-role:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.hw-role dt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hw-role-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.hw-role-access {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hw-role-does {
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Unterlagen */
+.hw-docs {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px clamp(32px, 5vw, 72px);
+  margin-top: clamp(24px, 4vh, 40px);
+}
+.hw-doclist {
+  margin-top: 12px;
+}
+.hw-doclist li {
+  display: flex;
+  gap: 12px;
+  padding-block: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.hw-doclist li + li {
+  border-top: 1px solid var(--line);
+}
+.hw-doclist svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-ink);
+}
+.hw-doclist b {
+  display: block;
+  color: var(--ink);
+}
+
+/* Regeln und Daten nebeneinander */
+.hw-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(32px, 5vw, 72px);
+}
+.hw-pair .hw-section {
+  padding-inline: 0;
+}
+.hw-prose {
+  margin-top: 16px;
+  max-width: 62ch;
+}
+.hw-prose p {
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.hw-prose p + p {
+  margin-top: 12px;
+}
+
+/* Fragen und Antworten */
+.hw-faq {
+  margin-top: clamp(20px, 3vh, 32px);
+  border-bottom: 1px solid var(--line);
+}
+.hw-q {
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 80px;
+}
+.hw-q summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 64px;
+  padding-block: 14px;
+  font-size: clamp(1.0625rem, 0.4vw + 0.95rem, 1.25rem);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.hw-q summary::-webkit-details-marker {
+  display: none;
+}
+.hw-q summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.hw-q-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: transform 0.25s var(--ease);
+}
+.hw-q[open] .hw-q-icon {
+  transform: rotate(45deg);
+}
+.hw-a {
+  max-width: 68ch;
+  padding-bottom: 22px;
+}
+.hw-a p {
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.hw-anchor {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hw-end {
+  padding-top: clamp(80px, 14vh, 140px);
+  padding-bottom: 40px;
+}
+.hw-foot {
+  margin-top: clamp(48px, 8vh, 88px);
+}
+
+@media (max-width: 900px) {
+  .hw-steps,
+  .hw-docs,
+  .hw-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-role {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hw-role-access,
+  .hw-role-does {
+    padding-left: 52px;
+  }
+}
+@media (max-width: 640px) {
+  .hw-steps li {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hw-step-nr {
+    font-size: 3rem;
+  }
+  .hw-trailer .lp-trailer-frame {
+    border-radius: var(--r-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-trailer-start-icon,
+  .hw-q-icon,
+  .lp-faq li a svg {
     transition: none;
   }
 }

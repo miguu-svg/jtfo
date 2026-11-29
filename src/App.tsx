@@ -124,6 +124,11 @@ function Shell() {
             </h1>
             <div className="flex shrink-0 items-center gap-2">
               <StatusPill />
+              {/* Erklärseite mit allen Schritten und häufigen Fragen */}
+              <a href="#so-funktionierts" className="btn btn-ghost btn-sm" aria-label="Hilfe: So funktioniert Spielstand" title="So funktioniert Spielstand">
+                <Icon name="info" size={16} />
+                <span className="hidden md:inline">Hilfe</span>
+              </a>
               <button type="button" className="btn btn-ghost btn-sm" onClick={openPalette} aria-label="Suchen und springen" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
                 <Icon name="search" size={16} />
                 <span className="hidden md:inline">Suchen</span>
