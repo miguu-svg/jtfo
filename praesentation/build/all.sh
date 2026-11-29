@@ -16,6 +16,7 @@ export SKILL=${SKILL:-$(ls -d /root/.claude/skills/synced/*/pptx | head -1)}
 # eigene Module (pptxgenjs, sharp) zuerst, vorinstalliertes Playwright bleibt erreichbar
 export NODE_PATH="$HERE/node_modules:/opt/node-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
 cd "$HERE"
+mkdir -p out cache shots docs img
 
 echo "== Logos aus $REPO/brand"
 BRAND_DIR="$REPO/brand" node logos.cjs render
