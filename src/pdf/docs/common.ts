@@ -3,7 +3,7 @@
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { PDFFont, PDFImage } from 'pdf-lib';
-import type { ScheduleItem, Venue, Vote, Award, AwardCat } from '../../engine/types';
+import type { ScheduleItem, Venue, Vote, Award, AwardCat, TourNote } from '../../engine/types';
 import { fmtDate } from '../../engine/time';
 import { APP_NAME, basisOf } from '../../engine/rules';
 import { prepare } from '../model';
@@ -19,6 +19,10 @@ export interface DocInput extends PdfInput {
   awards?: Record<string, Partial<Record<AwardCat, Award>>>;
   /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft] */
   fairness?: Record<string, (number | null)[]>;
+  /** matchId -> Fair-Play-Mannschaft des Spiels (0 = erstgenannte, 1 = zweitgenannte) */
+  fairPick?: Record<string, 0 | 1>;
+  /** Hinweise der Turnierleitung */
+  notes?: TourNote[];
 }
 
 export interface DocOptions {

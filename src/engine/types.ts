@@ -294,6 +294,32 @@ export interface AppState {
   fairness?: Record<string, (number | null)[]>;
   /** matchId -> Bemerkung aus dem Spielbericht der Schiedsrichterkarte */
   cardNotes?: Record<string, string>;
+  /** matchId -> Fair-Play-Mannschaft des Spiels laut Schiedsrichter (0 = erstgenannte, 1 = zweitgenannte) */
+  fairPick?: Record<string, 0 | 1>;
+  /** Hinweise der Turnierleitung (Live-Ansicht, Vollbild, Aushänge) */
+  notes?: TourNote[];
+  /** matchId -> von Hand geändertes Feld bzw. geänderte Anfangszeit (geht vor dem errechneten Zeitplan) */
+  schedEdits?: Record<string, SchedEdit>;
+}
+
+/** Ein Hinweis der Turnierleitung, z. B. „Finale beginnt 15 Minuten später“. */
+export interface TourNote {
+  id: string;
+  text: string;
+  /** Nur für dieses Turnier; null oder fehlend = für alle */
+  tId?: string | null;
+  /** Oben anheften (wichtig) */
+  pinned?: boolean;
+  /** Erstellt (ms seit 1970) */
+  at: number;
+}
+
+/** Handänderung am Zeitplan während des Turniers. Fehlende Felder bleiben wie errechnet. */
+export interface SchedEdit {
+  /** Feldindex (erstes belegtes Feld) */
+  court?: number;
+  /** Anfangszeit in Minuten seit Mitternacht */
+  start?: number;
 }
 
 /* ------------------------------------------------------------------ */
