@@ -11,7 +11,8 @@
  *
  * Rückkanal für Helfer am Feld und für die Abstimmung (Eingangskorb):
  *   PUT    api/live/:code          Body zusätzlich { helperPin } setzt oder löscht (null) die Helfer-PIN
- *   POST   api/live/:code          -> { ok, seq }               Body { kind: 'hello' | 'score' | 'vote', … }
+ *   POST   api/live/:code          -> { ok, seq }               Body { kind: 'hello' | 'score' | 'vote' | 'report', … }
+ *                                                               'report' = Spielbericht von der Schiedsrichterkarte; den Kartenschlüssel prüft die App der Turnierleitung
  *                                                               'hello' und 'score' brauchen den Header x-helper-pin
  *   GET    api/live/:code?inbox=N  -> { seq, items }            Header x-live-key; Einträge nach Nummer N
  *
@@ -281,6 +282,29 @@ export function createLiveApi(options = {}) {
       if (typeof msg.matchId !== 'string' || msg.matchId.length < 3 || msg.matchId.length > 120) return null;
       if (!Array.isArray(msg.raw) || msg.raw.length > 12 || !msg.raw.every(isScore)) return null;
       return { kind: 'score', at: now(), matchId: msg.matchId, raw: msg.raw, final: msg.final === true };
+    }
+    if (msg.kind === 'report') {
+      const r = /** @type {Record<string, unknown>} */ (msg);
+      if (typeof r.matchId !== 'string' || r.matchId.length < 3 || r.matchId.length > 120) return null;
+      if (typeof r.token !== 'string' || !/^[0-9a-f]{12}$/.test(r.token)) return null;
+      if (!Number.isInteger(r.matchNr) || /** @type {number} */ (r.matchNr) < 1 || /** @type {number} */ (r.matchNr) > 400) return null;
+      if (r.raw !== null && !(Array.isArray(r.raw) && r.raw.length <= 12 && r.raw.every(isScore))) return null;
+      const note = (/** @type {unknown} */ v) => v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5);
+      if (!Array.isArray(r.fairness) || r.fairness.length !== 2 || !r.fairness.every(note)) return null;
+      /** @type {Record<string, unknown>} */
+      const best = {};
+      const picks = r.best && typeof r.best === 'object' ? /** @type {Record<string, unknown>} */ (r.best) : {};
+      for (const cat of ['player', 'keeper']) {
+        const p = /** @type {Record<string, unknown> | null} */ (picks[cat] ?? null);
+        if (p === null) continue;
+        if (typeof p !== 'object') return null;
+        if (typeof p.team !== 'number' || !Number.isInteger(p.team) || p.team < 0 || p.team > 11) return null;
+        if (typeof p.no !== 'number' || !Number.isInteger(p.no) || p.no < 0 || p.no > 99) return null;
+        const name = typeof p.name === 'string' ? p.name.slice(0, 60) : '';
+        best[cat] = { team: p.team, no: p.no, name };
+      }
+      const note2 = typeof r.note === 'string' ? r.note.slice(0, 400) : '';
+      return { kind: 'report', at: now(), matchId: r.matchId, matchNr: r.matchNr, token: r.token, raw: r.raw, fairness: r.fairness, best, note: note2 };
     }
     if (msg.kind === 'vote') {
       const v = /** @type {Record<string, unknown>} */ (msg.vote);

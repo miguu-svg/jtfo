@@ -10,14 +10,14 @@ import { shortTeam } from '../../engine/view';
 import type { MatchRow, PairSpec } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { footOf, programOf, courtLabel, mark, runTitle, sideNames } from './common';
+import { footOf, programOf, courtLabel, drawLogo, mark, runTitle, sideNames } from './common';
 import type { Doc, SideName } from './common';
 
-const MAX_FS = 10.5;
-const MIN_FS = 6.5;
-const COL_GAP = 14;
+export const MAX_FS = 10.5;
+export const MIN_FS = 6.5;
+export const COL_GAP = 14;
 
-interface Line {
+export interface Line {
   row: MatchRow;
   nr: string;
   time: string;
@@ -29,7 +29,7 @@ interface Line {
   short: { pairs: PairSpec[]; raw: (number | null)[] };
 }
 
-interface Layout {
+export interface Layout {
   cols: number;
   fs: number;
   stacked: boolean;
@@ -78,7 +78,7 @@ function resultWidth(sh: Sheet, pairs: PairSpec[], s: number): number {
   return pairs.reduce((w, p, i) => w + (p.cap ? sh.widthOf(p.cap, 5.5 * s) + 2.5 : 0) + 2 * p.w * s + 6 * s + (i > 0 ? 5 * s : 0), 0);
 }
 
-function measure(sh: Sheet, lines: Line[], availH: number, cols: number, fs: number, stacked: boolean, withRound: boolean, compact: boolean, oneCourt: boolean, oneTour: boolean): Layout | null {
+export function measure(sh: Sheet, lines: Line[], availH: number, cols: number, fs: number, stacked: boolean, withRound: boolean, compact: boolean, oneCourt: boolean, oneTour: boolean): Layout | null {
   const cw = (sh.width - (cols - 1) * COL_GAP) / cols;
   const scale = boxScale(fs);
   const boxH = Math.max(10, fs * 1.5);
@@ -144,7 +144,7 @@ function drawSide(sh: Sheet, s: SideName, x: number, base: number, w: number, fs
   return sh.text(s.name, x, base, { size: fs, maxW: w, minSize: Math.max(5, fs * 0.8) });
 }
 
-function drawColumnHead(sh: Sheet, x: number, top: number, L: Layout): void {
+export function drawColumnHead(sh: Sheet, x: number, top: number, L: Layout): void {
   const h = L.fs * 1.7;
   sh.rect(x, top, L.cw, h, { fill: C.shade });
   const base = top - h / 2 - L.fs * 0.28;
@@ -167,7 +167,7 @@ function drawColumnHead(sh: Sheet, x: number, top: number, L: Layout): void {
   sh.text('Ergebnis', x + L.cw - 2, base, { size, bold: true, color: C.petrol, align: 'r' });
 }
 
-function drawLine(sh: Sheet, l: Line, x: number, top: number, L: Layout): void {
+export function drawLine(sh: Sheet, l: Line, x: number, top: number, L: Layout): void {
   const { fs, rowH } = L;
   const mid = top - rowH / 2 - fs * 0.34;
   let cx = x;
@@ -208,14 +208,35 @@ function drawLine(sh: Sheet, l: Line, x: number, top: number, L: Layout): void {
   sh.hline(x, x + L.cw, top - rowH, C.hair, 0.5);
 }
 
+/** Zeilen des Spielplans aus den aufbereiteten Spielen (Namen gekürzt, Kurzfassung des Ergebnisses). */
+export function makeLines(doc: Doc, rows: MatchRow[]): Line[] {
+  const { input, prep } = doc;
+  return rows.map((row) => {
+    const [a, b] = sideNames(prep.tours[row.ti], row);
+    return {
+      row,
+      nr: String(row.nr),
+      time: row.item ? fmtTime(row.item.start) : 'offen',
+      court: courtLabel(input.venue, row.item),
+      round: shortRound(row.round),
+      a: { name: shortTeam(a.name), open: a.open },
+      b: { name: shortTeam(b.name), open: b.open },
+      short: shortResult(row),
+    };
+  });
+}
+
 function drawHead(doc: Doc, sh: Sheet, lines: Line[], cont: boolean): void {
   const v = doc.input.venue;
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
   sh.rect(sh.left, top, 54, 5, { fill: C.yellow });
-  sh.text(programOf(doc), sh.right, top - 15, { size: 7, color: C.muted, align: 'r' });
-  sh.text(cont ? 'Spielplan, Fortsetzung' : 'Spielplan', sh.right, top - 25, { size: 8, bold: true, color: C.petrol, align: 'r' });
-  sh.text(v.title || 'Spielplan', sh.left, top - 25, { size: 17, bold: true, maxW: sh.width - 190, minSize: 10 });
+  // Logo des Veranstalters rechts oben; die Beschriftung rückt dann davor
+  const lw = drawLogo(sh, doc.orgLogo, sh.right, top - 9, 120, 30);
+  const rx = sh.right - (lw ? lw + 10 : 0);
+  sh.text(programOf(doc), rx, top - 15, { size: 7, color: C.muted, align: 'r' });
+  sh.text(cont ? 'Spielplan, Fortsetzung' : 'Spielplan', rx, top - 25, { size: 8, bold: true, color: C.petrol, align: 'r' });
+  sh.text(v.title || 'Spielplan', sh.left, top - 25, { size: 17, bold: true, maxW: sh.width - 190 - (lw ? lw + 10 : 0), minSize: 10 });
   const info = [fmtDate(v.date), v.hall, `Hallenzeit ${v.start}–${v.end} Uhr`, `${lines.length} ${lines.length === 1 ? 'Spiel' : 'Spiele'}`];
   if (v.courts === 1) info.push(`alle auf ${winAnsi(v.courtNames[0] ?? '') || 'Feld 1'}`);
   sh.text(info.filter(Boolean).join('  ·  '), sh.left, top - 38, { size: 8, color: C.muted, maxW: sh.width });
@@ -247,19 +268,7 @@ export function drawSchedule(doc: Doc): void {
   sh.section = 'Spielplan';
   sh.newPage();
 
-  const lines: Line[] = prep.rows.map((row) => {
-    const [a, b] = sideNames(prep.tours[row.ti], row);
-    return {
-      row,
-      nr: String(row.nr),
-      time: row.item ? fmtTime(row.item.start) : 'offen',
-      court: courtLabel(input.venue, row.item),
-      round: shortRound(row.round),
-      a: { name: shortTeam(a.name), open: a.open },
-      b: { name: shortTeam(b.name), open: b.open },
-      short: shortResult(row),
-    };
-  });
+  const lines = makeLines(doc, prep.rows);
 
   drawHead(doc, sh, lines, false);
   if (lines.length === 0) {

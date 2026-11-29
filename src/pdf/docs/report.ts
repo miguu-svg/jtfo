@@ -3,15 +3,16 @@
  * besondere Vorkommnisse und Unterschriften. Was noch nicht feststeht, bleibt offen.
  */
 import { hasKeeper, tallyVotes } from '../../live/inbox';
-import { resultText } from '../../engine/plan';
+import { pairing, resultState, resultText } from '../../engine/plan';
+import { fairTableFor, fairest, fmtAvg } from '../../engine/fairness';
 import { fmtDate, fmtTime } from '../../engine/time';
 import { shortTeam } from '../../engine/view';
-import type { Vote } from '../../engine/types';
+import type { AppState, Award, Vote } from '../../engine/types';
 import type { TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
-import { footOf, programOf, mark, runTitle, sideNames, toursFor } from './common';
-import type { Doc } from './common';
+import { drawLogo, footOf, programOf, mark, runTitle, sideNames, toursFor } from './common';
+import type { Doc, DocInput } from './common';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -20,11 +21,14 @@ function head(doc: Doc, sh: Sheet): void {
   const top = sh.y;
   sh.rect(sh.left, top, sh.width, 5, { fill: C.petrol });
   sh.rect(sh.left, top, 54, 5, { fill: C.yellow });
-  sh.text(programOf(doc), sh.right, top - 16, { size: 7.5, color: C.muted, align: 'r' });
+  // Logo des Veranstalters rechts oben; die Angaben rücken davor
+  const lw = drawLogo(sh, doc.orgLogo, sh.right, top - 10, 130, 40);
+  const rx = sh.right - (lw ? lw + 12 : 0);
+  sh.text(programOf(doc), rx, top - 16, { size: 7.5, color: C.muted, align: 'r' });
   const now = new Date();
-  sh.text(`Erstellt am ${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}, ${pad2(now.getHours())}:${pad2(now.getMinutes())} Uhr`, sh.right, top - 26, { size: 7.5, color: C.muted, align: 'r' });
+  sh.text(`Erstellt am ${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}, ${pad2(now.getHours())}:${pad2(now.getMinutes())} Uhr`, rx, top - 26, { size: 7.5, color: C.muted, align: 'r' });
   sh.text('Abschlussprotokoll', sh.left, top - 17, { size: 9, bold: true, color: C.petrol });
-  sh.text(v.title || 'Turnier', sh.left, top - 38, { size: 20, bold: true, maxW: sh.width, minSize: 11 });
+  sh.text(v.title || 'Turnier', sh.left, top - 38, { size: 20, bold: true, maxW: sh.width - (lw ? lw + 12 : 0), minSize: 11 });
   const info = [fmtDate(v.date), v.hall, v.organizer && v.organizer.trim() ? `Ausrichter: ${v.organizer}` : ''].filter(Boolean).join('  ·  ');
   sh.text(info, sh.left, top - 52, { size: 9, color: C.muted, maxW: sh.width });
   sh.y = top - 64;
@@ -157,19 +161,43 @@ function results(doc: Doc, sh: Sheet, tm: TourModel): void {
   sh.y -= 9;
 }
 
-function awardLine(sh: Sheet, title: string, votes: Vote[] | undefined, tm: TourModel, cat: Vote['cat']): void {
+/** Eine eingetragene Auszeichnung zählt, sobald Mannschaft, Nummer oder Name dasteht. */
+const filled = (a: Award | undefined): a is Award => !!a && (a.team !== null || a.no !== null || a.name.trim() !== '');
+
+function awardLine(sh: Sheet, title: string, votes: Vote[] | undefined, tm: TourModel, cat: Vote['cat'], manual: Award | undefined): void {
   const tally = tallyVotes(votes, tm.tp.cfg.id, cat);
   const total = tally.reduce((s, t) => s + t.count, 0);
-  sh.ensure(30);
+  sh.ensure(34);
   sh.text(title, sh.left, sh.y - 9, { size: 8.5, bold: true });
   const x = sh.left + 170;
+
+  // von der Turnierleitung eingetragen: hat Vorrang vor der Abstimmung
+  if (filled(manual)) {
+    const team = manual.team !== null ? (tm.core.tn[manual.team] ?? `Team ${manual.team + 1}`) : '';
+    const name = winAnsi(manual.name.trim());
+    const main = [name, team].filter(Boolean).join(', ') + (manual.no !== null ? `${name || team ? ', ' : ''}Nr. ${manual.no}` : '');
+    sh.text(main, x, sh.y - 9, { size: 9, bold: true, maxW: sh.right - x - 90 });
+    sh.text('eingetragen', sh.right, sh.y - 9, { size: 8, color: C.muted, align: 'r' });
+    sh.y -= 13;
+    if (total > 0) {
+      const top = tally[0];
+      const topName = tm.core.tn[top.team] ?? `Team ${top.team + 1}`;
+      sh.text(`Abstimmung: ${total} ${total === 1 ? 'Stimme' : 'Stimmen'}, vorn ${topName}, Nr. ${top.no} (${top.count})`, x, sh.y - 7, { size: 7, color: C.muted, maxW: sh.right - x });
+      sh.y -= 10;
+    }
+    sh.y -= 4;
+    return;
+  }
+
   if (tally.length === 0) {
-    // keine Abstimmung: Platz zum Eintragen von Hand
-    sh.text('Schule', x, sh.y - 9, { size: 7.5, color: C.muted });
-    sh.hline(x + 30, sh.right - 70, sh.y - 11, C.ink, 0.6);
+    // weder eingetragen noch abgestimmt: Platz zum Ausfüllen von Hand
+    sh.text('Mannschaft', x, sh.y - 9, { size: 7.5, color: C.muted });
+    sh.hline(x + 44, sh.right - 70, sh.y - 11, C.ink, 0.6);
     sh.text('Nr.', sh.right - 62, sh.y - 9, { size: 7.5, color: C.muted });
     sh.hline(sh.right - 46, sh.right, sh.y - 11, C.ink, 0.6);
-    sh.y -= 18;
+    sh.text('Name', x, sh.y - 25, { size: 7.5, color: C.muted });
+    sh.hline(x + 44, sh.right, sh.y - 27, C.ink, 0.6);
+    sh.y -= 34;
     return;
   }
   const best = tally.filter((t) => t.count === tally[0].count);
@@ -184,6 +212,62 @@ function awardLine(sh: Sheet, title: string, votes: Vote[] | undefined, tm: Tour
     sh.y -= 10;
   }
   sh.y -= 4;
+}
+
+/** Fairness-Noten kommen (noch) ohne eigenes Feld in DocInput an. */
+const fairnessOf = (doc: Doc): AppState['fairness'] => (doc.input as DocInput & { fairness?: AppState['fairness'] }).fairness;
+
+/** Fair-Play-Wertung: fairste Mannschaft und Tabelle der bewerteten Mannschaften; ohne Noten eine Schreiblinie. */
+function fairPlay(doc: Doc, sh: Sheet, tm: TourModel): void {
+  const fairness = fairnessOf(doc);
+  const rows = fairTableFor(tm.tp, fairness, tm.res);
+  const rated = rows.filter((r) => r.avg !== null);
+  // vorläufig, solange nicht alle Spiele gewertet sind oder gewertete Spiele ohne beide Noten bleiben
+  const played = tm.tp.structure.matches.filter((m) => resultState(tm.tp, m, doc.input.results[m.id]) === 'valid');
+  const noted = played.filter((m) => {
+    const n = fairness?.[m.id];
+    const p = pairing(tm.tp, m, tm.res);
+    return !!n && p.ai >= 0 && p.bi >= 0 && typeof n[0] === 'number' && typeof n[1] === 'number';
+  });
+  const provisional = rated.length > 0 && (played.length < tm.res.total || noted.length < played.length);
+
+  sh.ensure(40);
+  sh.subheading('Fair-Play-Wertung', 30, rated.length ? `Noten 1 (sehr fair) bis 5 (unfair), Durchschnitt je Mannschaft${provisional ? ' – vorläufig, noch nicht alle Spiele bewertet' : ''}` : undefined);
+  const x = sh.left + 170;
+  sh.text('Fairste Mannschaft', sh.left, sh.y - 9, { size: 8.5, bold: true });
+  if (!rated.length) {
+    sh.hline(x, sh.right, sh.y - 11, C.ink, 0.6);
+    sh.y -= 20;
+    return;
+  }
+  const best = fairest(rows);
+  best.forEach((r, i) => {
+    const name = tm.core.tn[r.team] ?? `Team ${r.team + 1}`;
+    sh.text(name, x, sh.y - 9 - i * 12, { size: 9, bold: true, maxW: sh.right - x - 130 });
+    sh.text(`Ø ${fmtAvg(r.avg)} aus ${r.rated} ${r.rated === 1 ? 'Spiel' : 'Spielen'}`, sh.right, sh.y - 9 - i * 12, { size: 8, color: C.muted, align: 'r' });
+  });
+  sh.y -= best.length * 12 + 2;
+  if (best.length > 1) {
+    sh.text('Gleicher Durchschnitt: Die Turnierleitung entscheidet.', x, sh.y - 7, { size: 7, color: C.muted });
+    sh.y -= 10;
+  }
+  // kompakte Tabelle: Platz, Mannschaft, Spiele, Ø
+  const rowH = 11;
+  sh.ensure(rated.length * rowH + 16);
+  const top = sh.y - 4;
+  sh.text('Pl.', x, top - 8, { size: 7, color: C.muted });
+  sh.text('Mannschaft', x + 22, top - 8, { size: 7, color: C.muted });
+  sh.text('Spiele', sh.right - 50, top - 8, { size: 7, color: C.muted, align: 'r' });
+  sh.text('Ø', sh.right, top - 8, { size: 7, color: C.muted, align: 'r' });
+  sh.hline(x, sh.right, top - 11, C.line, 0.5);
+  rated.forEach((r, i) => {
+    const base = top - 11 - (i + 1) * rowH + 3;
+    sh.text(`${r.rank}.`, x, base, { size: 8, bold: r.rank === 1 });
+    sh.text(tm.core.tn[r.team] ?? `Team ${r.team + 1}`, x + 22, base, { size: 8, bold: r.rank === 1, maxW: sh.right - x - 22 - 80 });
+    sh.text(String(r.rated), sh.right - 50, base, { size: 8, align: 'r' });
+    sh.text(fmtAvg(r.avg), sh.right, base, { size: 8, bold: r.rank === 1, align: 'r' });
+  });
+  sh.y = top - 11 - rated.length * rowH - 8;
 }
 
 function tournament(doc: Doc, sh: Sheet, tm: TourModel): void {
@@ -204,9 +288,18 @@ function tournament(doc: Doc, sh: Sheet, tm: TourModel): void {
   results(doc, sh, tm);
 
   sh.ensure(60);
-  sh.subheading('Auszeichnungen', 30, (doc.input.votes ?? []).some((v) => v.tId === tm.tp.cfg.id) ? 'nach der Abstimmung per QR-Code' : undefined);
-  awardLine(sh, 'Beste Spielerin / bester Spieler', doc.input.votes, tm, 'player');
-  if (hasKeeper(tm.tp.cfg.sport)) awardLine(sh, 'Beste Torhüterin / bester Torwart', doc.input.votes, tm, 'keeper');
+  const awards = doc.input.awards?.[tm.tp.cfg.id] ?? {};
+  const keeper = hasKeeper(tm.tp.cfg.sport);
+  const votedIn = (cat: Vote['cat']) => (doc.input.votes ?? []).some((v) => v.tId === tm.tp.cfg.id && v.cat === cat);
+  const cats: Vote['cat'][] = keeper ? ['player', 'keeper'] : ['player'];
+  const manual = cats.some((c) => filled(awards[c]));
+  // Abstimmung zählt nur dort, wo nichts eingetragen ist
+  const voted = cats.some((c) => !filled(awards[c]) && votedIn(c));
+  const note = manual && voted ? 'eingetragen und nach der Abstimmung per QR-Code' : manual ? 'eingetragen von der Turnierleitung' : voted ? 'nach der Abstimmung per QR-Code' : undefined;
+  sh.subheading('Auszeichnungen', 30, note);
+  awardLine(sh, 'Beste Spielerin / bester Spieler', doc.input.votes, tm, 'player', awards.player);
+  if (keeper) awardLine(sh, 'Beste Torhüterin / bester Torwart', doc.input.votes, tm, 'keeper', awards.keeper);
+  fairPlay(doc, sh, tm);
   sh.y -= 10;
 }
 

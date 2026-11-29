@@ -1,5 +1,6 @@
-import { DocsPanel, VotesPanel } from './DocsPanel';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { DocsPanel } from './DocsPanel';
+import { AwardsPanel } from './AwardsPanel';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore } from '../state/store';
 import { Bib, Icon, Panel, Segmented, StepHead, Switch, tColor } from './kit';
 import { OriginChip } from './OriginChip';
@@ -160,6 +161,49 @@ function ScoreInputs({ row, describedBy, invalid }: { row: PlanRow } & Described
   );
 }
 
+/** Fairness-Note einer Mannschaft: 1 (sehr fair) bis 5 (unfair), wie auf der Schiedsrichterkarte. Erneuter Klick löscht. */
+function FairNote({ matchId, side, team }: { matchId: string; side: 0 | 1; team: string }) {
+  const { state, dispatch } = useStore();
+  const value = state.fairness?.[matchId]?.[side] ?? null;
+  const set = (v: number | null) => dispatch({ type: 'fairness', matchId, side, value: v });
+  const move = (e: ReactKeyboardEvent<HTMLButtonElement>, n: number) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const next = Math.max(1, Math.min(5, n + d));
+    set(next);
+    (e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[next - 1])?.focus();
+  };
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="min-w-0 flex-1 truncate text-sm text-ink-2" title={team}>
+        {team}
+      </span>
+      <span className="inline-flex shrink-0 gap-1" role="radiogroup" aria-label={`Fairness ${team}, 1 sehr fair bis 5 unfair`}>
+        {[1, 2, 3, 4, 5].map((n) => {
+          const on = value === n;
+          return (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              tabIndex={on || (value === null && n === 1) ? 0 : -1}
+              className="fair-note num"
+              data-on={on || undefined}
+              title={n === 1 ? '1: sehr fair' : n === 5 ? '5: unfair' : String(n)}
+              onClick={() => set(on ? null : n)}
+              onKeyDown={(e) => move(e, value ?? 0)}
+            >
+              {n}
+            </button>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
 function ResultRow({ row }: { row: PlanRow }) {
   const { state } = useStore();
   const raw = state.results[row.m.id];
@@ -249,6 +293,25 @@ function ResultRow({ row }: { row: PlanRow }) {
         </span>
         {st === 'valid' && !wide && <span className="sr-only">Ergebnis gewertet</span>}
       </span>
+      {/* Fairness wie auf der Schiedsrichterkarte: sobald das Spiel eingetragen ist oder schon Noten vorliegen */}
+      {!open && (st !== 'empty' || state.fairness?.[row.m.id]) && (
+        <span className="col-span-full grid gap-y-1.5 rounded-[12px] px-3 py-2" style={{ background: 'var(--surface-2)' }}>
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">Fairness</span>
+          <FairNote matchId={row.m.id} side={0} team={row.pair.a} />
+          <FairNote matchId={row.m.id} side={1} team={row.pair.b} />
+        </span>
+      )}
+      {state.cardNotes?.[row.m.id] && (
+        <span className="col-span-full flex items-start gap-2 rounded-[12px] px-3 py-2 text-sm" style={{ background: 'var(--hot-soft, var(--surface-2))' }}>
+          <span className="mt-px shrink-0" style={{ color: 'var(--hot-ink, var(--ink-2))' }}>
+            <Icon name="file" size={16} />
+          </span>
+          <span className="min-w-0">
+            <span className="font-semibold">Bemerkung aus dem Spielbericht: </span>
+            <span className="break-words">{state.cardNotes[row.m.id]}</span>
+          </span>
+        </span>
+      )}
     </li>
   );
 }
@@ -877,7 +940,7 @@ export function StepExport({ notify }: { notify: (msg: string, undo?: boolean) =
           {plans.map((tp, k) => (
             <TournamentResult key={tp.cfg.id} tp={tp} res={resolved[tp.index]} rows={rows} i={3 + k} reveal={k > 0} />
           ))}
-          <VotesPanel />
+          <AwardsPanel />
           <Panel reveal title="Wertung auf einen Blick">
             <p className="mb-2 text-sm text-ink-2">
               {basisOf(plans.map((tp) => tp.rules))

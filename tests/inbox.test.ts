@@ -175,3 +175,46 @@ describe('Eingangskorb anwenden', () => {
     expect(hasKeeper('volleyball')).toBe(false);
   });
 });
+
+describe('Spielbericht von der Schiedsrichterkarte', () => {
+  const KEY2 = '0123456789abcdef0123456789abcdef';
+  it('übernimmt nur Berichte mit passendem Kartenschlüssel', async () => {
+    const { cardToken } = await import('../src/live/cardToken');
+    const s = PRESETS.find((p) => p.id === 'verein8')!.build();
+    const tp = planTournaments(s)[0];
+    const m = tp.structure.matches[0];
+    const base = { seq: 1, at: 5, kind: 'report' as const, matchId: m.id, matchNr: 1, raw: [2, 1], fairness: [1, 3], best: { player: { team: m.a as number, no: 10, name: 'Lea' }, keeper: { team: m.b as number, no: 1, name: '' } }, note: 'Verletzung Nr. 7' };
+    // ohne Schlüssel, mit falschem Schlüssel: nichts
+    expect(applyInbox(s, [{ ...base, token: cardToken(KEY2, m.id) }])).toBe(s);
+    expect(applyInbox(s, [{ ...base, token: 'aaaaaaaaaaaa' }], KEY2)).toBe(s);
+    // Schlüssel einer anderen Karte: nichts
+    expect(applyInbox(s, [{ ...base, token: cardToken(KEY2, tp.structure.matches[1].id) }], KEY2)).toBe(s);
+    const out = applyInbox(s, [{ ...base, token: cardToken(KEY2, m.id) }], KEY2);
+    expect(out.results[m.id]).toEqual([2, 1]);
+    expect(out.fairness?.[m.id]).toEqual([1, 3]);
+    expect(out.cardNotes?.[m.id]).toBe('Verletzung Nr. 7');
+    expect(out.votes?.map((v) => `${v.id}:${v.team}:${v.no}`).sort()).toEqual([`karte-m1-keeper:${m.b}:1`, `karte-m1-player:${m.a}:10`]);
+    // ein zweiter Bericht ersetzt den ersten
+    const again = applyInbox(out, [{ ...base, seq: 2, raw: [3, 1], fairness: [2, null], best: {}, note: '', token: cardToken(KEY2, m.id) }], KEY2);
+    expect(again.results[m.id]).toEqual([3, 1]);
+    expect(again.fairness?.[m.id]).toEqual([2, null]);
+    expect(again.cardNotes?.[m.id]).toBeUndefined();
+    // der zweite Bericht nennt keine Besten mehr: die Stimmen dieser Karte entfallen
+    expect(again.votes).toHaveLength(0);
+  });
+
+  it('nimmt Berichte am Server ohne PIN an und prüft nur die Form', async () => {
+    const api = createLiveApi();
+    const state = base();
+    const id = planTournaments(state)[0].structure.matches[0].id;
+    await put(api, state);
+    const rep = (r: Record<string, unknown>) => post(api, { kind: 'report', matchId: id, matchNr: 1, token: 'abcdef012345', raw: [1, 0], fairness: [1, 2], best: {}, note: '', ...r });
+    expect((await rep({})).status).toBe(200);
+    expect((await rep({ token: 'kurz' })).status).toBe(422);
+    expect((await rep({ fairness: [0, 2] })).status).toBe(422);
+    expect((await rep({ best: { player: { team: 3, no: 100 } } })).status).toBe(422);
+    expect((await rep({ raw: null })).status).toBe(200);
+    const box = json(await api.handle('GET', '/api/live/ABC234?inbox=0', { 'x-live-key': KEY }));
+    expect(box.items.filter((i: any) => i.kind === 'report')).toHaveLength(2);
+  });
+});

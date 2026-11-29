@@ -7,6 +7,7 @@ import { LiveApp } from './live/LiveView';
 import { ScreenApp } from './live/ScreenView';
 import { HelperApp } from './live/HelperView';
 import { VoteApp } from './live/VoteView';
+import { ReportApp } from './live/ReportView';
 import { Landing } from './ui/Landing';
 import { routeFromLocation } from './live/sync';
 
@@ -55,6 +56,7 @@ else if (route.kind === 'live') page = <LiveApp code={route.code} />;
 else if (route.kind === 'screen') page = <ScreenApp code={route.code} />;
 else if (route.kind === 'screen-local') page = <ScreenApp code={null} />;
 else if (route.kind === 'helper') page = <HelperApp code={route.code} />;
+else if (route.kind === 'report') page = <ReportApp code={route.code} match={route.match} token={route.token} />;
 else page = <VoteApp code={route.code} match={route.match} />;
 
 createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{page}</StrictMode>);

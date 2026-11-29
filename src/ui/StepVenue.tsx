@@ -5,6 +5,7 @@ import { Intro, fieldsLabel, presetFacts } from './Intro';
 import { Court, CourtGlyph, courtSpec } from './Courts';
 import { rulesetChangeNote, rulesetOptions, sportChangeNote, sportOptionsFor } from './StepTeams';
 import { selectTournament, withTransition } from './uiState';
+import { removeOrgLogo, setOrgLogoFromFile, useOrgLogo } from './logos';
 import { dayFrame } from '../engine/scheduler';
 import { fmtDate, fmtDur, fmtTime } from '../engine/time';
 import { GENDER_CHOICE, GENDER_LABEL, gendersFor, sportName } from '../engine/rules';
@@ -301,6 +302,64 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
 
 /* ------------------------------------------------------------------ */
 
+/** Logo des Veranstalters: erscheint auf Klemmbrett, Spielplan, Protokoll und Aushang. Bleibt im Browser. */
+function OrgLogoField() {
+  const logo = useOrgLogo();
+  const input = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState('');
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    const out = await setOrgLogoFromFile(file);
+    setMsg(out === 'ok' ? 'Logo gespeichert.' : out === 'no_space' ? 'Der Speicher dieses Browsers ist voll. Nimm ein kleineres Bild.' : 'Diese Datei ist kein lesbares Bild. Möglich sind PNG, JPEG, WebP und SVG.');
+  };
+  return (
+    <div className="sm:col-span-2">
+      <span className="field-label" id="v-logo-label">
+        Logo des Veranstalters
+      </span>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-line p-1.5" style={{ background: '#ffffff' }}>
+          {logo ? <img src={logo} alt="Logo des Veranstalters" className="max-h-full max-w-full object-contain" /> : <Icon name="flag" size={20} className="text-ink-3" />}
+        </span>
+        <input
+          ref={input}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            void pick(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 44 }} aria-describedby="v-logo-hint" onClick={() => input.current?.click()}>
+          {logo ? 'Ersetzen' : 'Logo wählen'}
+        </button>
+        {logo && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Logo des Veranstalters entfernen"
+            onClick={() => {
+              removeOrgLogo();
+              setMsg('Logo entfernt.');
+            }}
+          >
+            <Icon name="trash" size={17} />
+          </button>
+        )}
+      </div>
+      <p id="v-logo-hint" className="mt-1.5 text-sm text-ink-3">
+        Bleibt in diesem Browser und erscheint auf Klemmbrett, Spielplan, Protokoll und QR-Aushang.
+      </p>
+      <p className="min-h-5 text-sm text-ink-2" role="status">
+        {msg}
+      </p>
+    </div>
+  );
+}
+
 export function StepVenue({ notify }: { notify: (msg: string) => void }) {
   const { state, dispatch, plans } = useStore();
   const v = state.venue;
@@ -362,6 +421,7 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
             <TextInput id="v-date" label="Datum" type="date" value={v.date} onChange={(date) => setV({ date })} hint={fmtDate(v.date)} />
             <TextInput id="v-hall" label="Halle" value={v.hall} onChange={(hall) => setV({ hall })} />
             <TextInput id="v-org" label="Ausrichter oder Turnierleitung" value={v.organizer} onChange={(organizer) => setV({ organizer })} placeholder="freiwillig, z. B. Frau Lindner …" className="sm:col-span-2" />
+            <OrgLogoField />
           </div>
         </Panel>
 

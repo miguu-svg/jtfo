@@ -8,8 +8,11 @@ import { fmtDate } from '../engine/time';
 import { drawBrandMark, drawQr } from './qrDraw';
 import { A4, C } from './sheet';
 import { slug, winAnsi } from './winansi';
+import { embedImage } from './docs/common';
+import { getOrgLogo } from '../ui/logos';
 
-export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Array> {
+/** orgLogo: Logo des Veranstalters (data:-URL); Standard ist das im Browser gespeicherte. */
+export async function buildQrPoster(venue: Venue, url: string, orgLogo: string = getOrgLogo()): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(winAnsi(`${venue.title} – Live-Stand`));
   pdf.setLanguage('de-DE');
@@ -24,6 +27,13 @@ export async function buildQrPoster(venue: Venue, url: string): Promise<Uint8Arr
     while (font.widthOfTextAtSize(t, s) > A4.w - 96 && t.length > 8) t = `${t.slice(0, -2).trimEnd()}…`;
     page.drawText(t, { x: (A4.w - font.widthOfTextAtSize(t, s)) / 2, y, size: s, font, color });
   };
+
+  // Logo des Veranstalters oben rechts über der Linie
+  const logo = await embedImage(pdf, orgLogo);
+  if (logo && logo.width > 0 && logo.height > 0) {
+    const k = Math.min(140 / logo.width, 34 / logo.height);
+    page.drawImage(logo, { x: A4.w - 48 - logo.width * k, y: A4.h - 20 - logo.height * k, width: logo.width * k, height: logo.height * k });
+  }
 
   // Kopf: Marke in Türkis und dunkle Linie wie im Turnierplan
   page.drawRectangle({ x: 48, y: A4.h - 60, width: 70, height: 6, color: C.yellow });

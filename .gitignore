@@ -4,3 +4,4 @@ dist-artifact
 *.zip
 .vercel
 .env*
+tests/_tmp/

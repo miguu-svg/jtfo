@@ -2,8 +2,8 @@
  * Gemeinsames der Druckdokumente: Dokument anlegen, aufbereitete Spiele, Namen der Seiten, Feldnamen.
  */
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import type { PDFFont } from 'pdf-lib';
-import type { ScheduleItem, Venue, Vote } from '../../engine/types';
+import type { PDFFont, PDFImage } from 'pdf-lib';
+import type { ScheduleItem, Venue, Vote, Award, AwardCat } from '../../engine/types';
 import { fmtDate } from '../../engine/time';
 import { APP_NAME, basisOf } from '../../engine/rules';
 import { prepare } from '../model';
@@ -11,10 +11,14 @@ import type { MatchRow, PdfInput, Prepared, TourModel } from '../model';
 import { C, Sheet } from '../sheet';
 import { winAnsi } from '../winansi';
 
-export type DocKind = 'schedule' | 'refcards' | 'doorsigns' | 'report';
+export type DocKind = 'schedule' | 'clipboard' | 'refcards' | 'doorsigns' | 'report';
 
 export interface DocInput extends PdfInput {
   votes?: Vote[];
+  /** Von der Turnierleitung eingetragene Auszeichnungen (gehen vor der Abstimmung). */
+  awards?: Record<string, Partial<Record<AwardCat, Award>>>;
+  /** matchId -> Fairness-Noten [erstgenannte, zweitgenannte Mannschaft] */
+  fairness?: Record<string, (number | null)[]>;
 }
 
 export interface DocOptions {
@@ -22,10 +26,16 @@ export interface DocOptions {
   orientation?: 'portrait' | 'landscape';
   /** Schiedsrichterkarten: Adresse der Abstimmung je Spielnummer. Fehlt sie, gibt es keinen QR-Code. */
   voteUrl?: (matchNr: number) => string;
+  /** Schiedsrichterkarten: Adresse des Spielberichts je Spiel (geht vor voteUrl). */
+  reportUrl?: (matchId: string, matchNr: number) => string;
   /** Kabinenschilder: logoKey(Schulname) -> data:-URL (PNG oder JPEG). */
   logos?: Record<string, string>;
-  /** Nur dieses Turnier (Karten, Schilder, Protokoll); null oder fehlend = alle. */
+  /** Nur dieses Turnier (Karten, Schilder, Protokoll, Klemmbrett); null oder fehlend = alle. */
   tId?: string | null;
+  /** Logo des Veranstalters als data:-URL (PNG oder JPEG); erscheint im Kopf der Dokumente. */
+  orgLogo?: string;
+  /** Klemmbrett: Adresse der Handy-Ansicht für den QR-Code. Fehlt sie, gibt es keinen QR-Code. */
+  liveUrl?: string;
 }
 
 export interface Doc {
@@ -35,6 +45,47 @@ export interface Doc {
   prep: Prepared;
   input: DocInput;
   opts: DocOptions;
+  /** Logo des Veranstalters, einmal eingebettet; null, wenn keins da oder die Datei unlesbar ist. */
+  orgLogo: PDFImage | null;
+}
+
+/** data:-URL -> Bytes; null, wenn es keine eingebettete PNG- oder JPEG-Datei ist. */
+export function decodeDataUrl(url: string): { mime: string; bytes: Uint8Array } | null {
+  const m = /^data:(image\/(?:png|jpe?g));base64,([A-Za-z0-9+/=\s]+)$/i.exec(url);
+  if (!m) return null;
+  try {
+    const bin = atob(m[2].replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { mime: m[1].toLowerCase(), bytes };
+  } catch {
+    return null;
+  }
+}
+
+/** Bettet ein Bild aus einer data:-URL ein; fehlt es oder ist es beschädigt, kommt null (dann ohne Bild). */
+export async function embedImage(pdf: PDFDocument, url: string | undefined | null): Promise<PDFImage | null> {
+  if (!url) return null;
+  const d = decodeDataUrl(url);
+  if (!d) return null;
+  try {
+    return d.mime === 'image/png' ? await pdf.embedPng(d.bytes) : await pdf.embedJpg(d.bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Zeichnet ein Logo rechtsbündig in ein Feld (maxW x maxH), Seitenverhältnis bleibt.
+ * (right, top) ist die rechte obere Ecke; gibt die gezeichnete Breite zurück (0 ohne Logo).
+ */
+export function drawLogo(sh: Sheet, img: PDFImage | null, right: number, top: number, maxW: number, maxH: number): number {
+  if (!img || img.width <= 0 || img.height <= 0) return 0;
+  const k = Math.min(maxW / img.width, maxH / img.height);
+  const w = img.width * k;
+  const h = img.height * k;
+  sh.page.drawImage(img, { x: right - w, y: top - h, width: w, height: h });
+  return w;
 }
 
 /** Fußzeile: Wertungsgrundlage der enthaltenen Turniere. */
@@ -55,7 +106,8 @@ export async function openDoc(input: DocInput, opts: DocOptions, subject: string
   pdf.setProducer(winAnsi(`${APP_NAME} (pdf-lib)`));
   pdf.setLanguage('de-DE');
   const prep = prepare(input, { mode: 'print', orientation: opts.orientation ?? 'portrait', includeResults: true, includeRules: false });
-  return { pdf, regular, bold, prep, input, opts };
+  const orgLogo = await embedImage(pdf, opts.orgLogo);
+  return { pdf, regular, bold, prep, input, opts, orgLogo };
 }
 
 /** Kopfzeile "Titel, Datum" für Fußzeilen und kleine Kennzeichnungen. */

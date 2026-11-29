@@ -4,13 +4,11 @@
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
-import { Bib, Icon, Panel, Segmented, Select } from './kit';
-import { notify } from './uiState';
+import { Icon, Panel, Segmented, Select } from './kit';
 import { saveFile } from './download';
 import { buildDoc, docFileName, type DocKind } from '../pdf/docs';
-import { logoKey, removeLogo, setLogoFromFile, useLogos } from './logos';
-import { hasKeeper, tallyVotes } from '../live/inbox';
-import { liveVoteLink, useLive } from '../live/liveStore';
+import { logoKey, removeLogo, setLogoFromFile, useLogos, useOrgLogo } from './logos';
+import { liveLink, liveReportLink, useLive } from '../live/liveStore';
 import { teamName } from '../engine/plan';
 
 const OFF: CSSProperties = { opacity: 0.42, cursor: 'not-allowed' };
@@ -94,6 +92,7 @@ export function DocsPanel() {
   const { state, plans, schedule, resolved } = useStore();
   const live = useLive();
   const logos = useLogos();
+  const orgLogo = useOrgLogo();
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [only, setOnly] = useState<string>('all');
   const [busy, setBusy] = useState<DocKind | null>(null);
@@ -117,8 +116,14 @@ export function DocsPanel() {
   const liveOn = !!live.session;
 
   const rows: DocRow[] = [
+    {
+      kind: 'clipboard',
+      icon: 'list',
+      title: 'Klemmbrett: Spielplan, Tabelle und QR-Code',
+      hint: `Je Turnier ein A4-Blatt mit Spielplan, Tabelle zum Mitschreiben und Endplatzierung. ${liveOn ? 'Mit QR-Code zur Handy-Ansicht.' : 'Mit QR-Code, solange Live läuft.'}${orgLogo ? ' Mit deinem Logo.' : ''}`,
+    },
     { kind: 'schedule', icon: 'rows', title: 'Spielplan auf einer Seite', hint: 'Alle Spiele mit Zeit, Feld und Kästchen für das Ergebnis, eingepasst auf ein A4-Blatt.' },
-    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code zur Wahl der besten Spielerin, des besten Spielers und Torwarts.' : 'Vier Karten je Blatt, eine je Spiel, mit Feldern für Schule und Rückennummer der Besten. Für den Abstimm-QR-Code vorher „Live schalten“.' },
+    { kind: 'refcards', icon: 'file', title: 'Schiedsrichterkarten', hint: liveOn ? 'Vier Karten je Blatt, eine je Spiel. Mit QR-Code: Der Schiedsrichter meldet Ergebnis, Fairness und die Besten per Handy, ohne PIN; jede Karte gilt nur für ihr Spiel.' : 'Vier Karten je Blatt, eine je Spiel: Ergebnis, Fairness und die Besten zum Ausfüllen. Mit „Live schalten“ kommt ein QR-Code für den Spielbericht per Handy dazu.' },
     { kind: 'doorsigns', icon: 'flag', title: 'Kabinenschilder', hint: withLogo ? `Ein Blatt je Mannschaft, ${withLogo} von ${schools.length} mit Logo.` : 'Ein Blatt je Mannschaft. Mit Logo, sobald du eines hochgeladen hast.' },
     { kind: 'report', icon: 'trophy', title: 'Abschlussprotokoll', hint: `Endplatzierung, Tabellen, alle Ergebnisse, Auszeichnungen und Unterschriften. ${played} von ${total} Spielen gewertet.` },
   ];
@@ -131,8 +136,8 @@ export function DocsPanel() {
     try {
       const bytes = await buildDoc(
         kind,
-        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [] },
-        { orientation, tId, logos, voteUrl: liveOn ? (nr) => liveVoteLink(nr) : undefined },
+        { venue: state.venue, plans, schedule, results: state.results, manual: state.manual, votes: state.votes ?? [], awards: state.awards ?? {}, fairness: state.fairness },
+        { orientation, tId, logos, orgLogo: orgLogo || undefined, reportUrl: liveOn ? (matchId: string, nr: number) => liveReportLink(matchId, nr) : undefined, liveUrl: liveOn ? liveLink() || undefined : undefined },
       );
       const name = docFileName(kind, state.venue);
       const out = await saveFile(name, bytes);
@@ -203,78 +208,9 @@ export function DocsPanel() {
             <span className="min-w-0 break-words">{status.text}</span>
           </>
         ) : (
-          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
+          <span className="font-normal">Alle Dokumente entstehen auf diesem Gerät. {tId ? 'Klemmbrett, Karten, Schilder und Protokoll enthalten nur das gewählte Turnier.' : ''}</span>
         )}
       </p>
-    </Panel>
-  );
-}
-
-/** Auszählung der Abstimmung: erscheint, sobald Stimmen eingegangen sind. */
-export function VotesPanel() {
-  const { state, dispatch, plans } = useStore();
-  const votes = state.votes ?? [];
-  if (!votes.length) return null;
-  return (
-    <Panel
-      reveal
-      title="Abstimmung"
-      action={
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={() => {
-            dispatch({ type: 'clearVotes' });
-            notify('Alle Stimmen gelöscht.');
-          }}
-        >
-          Stimmen löschen
-        </button>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-2">
-        {votes.length} {votes.length === 1 ? 'Stimme' : 'Stimmen'} über den QR-Code der Schiedsrichterkarten. Die Auszählung steht auch im Abschlussprotokoll.
-      </p>
-      <div className="flex flex-col gap-5">
-        {plans.map((tp) => {
-          const cats: { cat: 'player' | 'keeper'; title: string }[] = [{ cat: 'player', title: 'Beste Spielerin / bester Spieler' }];
-          if (hasKeeper(tp.cfg.sport)) cats.push({ cat: 'keeper', title: 'Beste Torhüterin / bester Torwart' });
-          const lists = cats.map((c) => ({ ...c, list: tallyVotes(votes, tp.cfg.id, c.cat).slice(0, 3) }));
-          if (lists.every((l) => !l.list.length)) return null;
-          return (
-            <section key={tp.cfg.id} aria-label={tp.label}>
-              <h4 className="mb-2 flex items-center gap-2 font-semibold">
-                <Bib index={tp.index} size={24} label={tp.label} />
-                {tp.label}
-              </h4>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {lists.map((l) => (
-                  <div key={l.cat} className="inset p-3">
-                    <p className="text-sm font-semibold text-ink-2">{l.title}</p>
-                    {l.list.length ? (
-                      <ol className="mt-1.5 flex flex-col gap-1">
-                        {l.list.map((v, i) => (
-                          <li key={`${v.team}-${v.no}`} className="flex items-baseline gap-2">
-                            <span className="display num w-10 shrink-0 text-[1.35rem]" style={{ color: i === 0 ? 'var(--accent-ink)' : 'var(--ink-2)' }}>
-                              {v.no}
-                            </span>
-                            <span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-semibold' : ''}`}>{teamName(tp, v.team)}</span>
-                            <span className="num shrink-0 text-sm text-ink-2">
-                              {v.count} {v.count === 1 ? 'Stimme' : 'Stimmen'}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="mt-1.5 text-sm text-ink-3">Noch keine Stimme.</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
     </Panel>
   );
 }

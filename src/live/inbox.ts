@@ -5,6 +5,7 @@
 import type { AppState, RawResult, Vote } from '../engine/types';
 import { planTournaments } from '../engine/plan';
 import type { InboxItem } from './sync';
+import { cardToken, sameToken } from './cardToken';
 
 const MAX_VOTES = 3000;
 
@@ -16,7 +17,11 @@ export const hasKeeper = (sport: string): boolean => sport === 'handball' || spo
  * Spielstand mit final = true wird zum Ergebnis; sonst ist es der Zwischenstand eines laufenden
  * Spiels und ein früheres Ergebnis dieses Spiels wird zurückgenommen (der Helfer hat es wieder geöffnet).
  */
-export function applyInbox(state: AppState, items: InboxItem[]): AppState {
+/**
+ * `key`: Schreibschlüssel der Übertragung. Spielberichte von der Schiedsrichterkarte werden nur mit
+ * passendem Kartenschlüssel übernommen; ohne `key` werden sie verworfen.
+ */
+export function applyInbox(state: AppState, items: InboxItem[], key?: string): AppState {
   if (!items.length) return state;
   const matchIds = new Set<string>();
   planTournaments(state).forEach((tp) => tp.structure.matches.forEach((m) => matchIds.add(m.id)));
@@ -25,12 +30,48 @@ export function applyInbox(state: AppState, items: InboxItem[]): AppState {
   let results = state.results;
   let running = state.running ?? {};
   let votes = state.votes ?? [];
+  let fairness = state.fairness ?? {};
+  let cardNotes = state.cardNotes ?? {};
   let changed = false;
 
   items
     .slice()
     .sort((a, b) => a.seq - b.seq)
     .forEach((item) => {
+      if (item.kind === 'report') {
+        if (!key || !matchIds.has(item.matchId) || !sameToken(item.token, cardToken(key, item.matchId))) return;
+        if (item.raw && item.raw.some((v) => v !== null)) {
+          results = { ...results, [item.matchId]: item.raw.slice() };
+          if (item.matchId in running) {
+            running = { ...running };
+            delete running[item.matchId];
+          }
+        }
+        const notes = item.fairness.slice(0, 2).map((v) => (typeof v === 'number' && v >= 1 && v <= 5 ? Math.round(v) : null));
+        if (notes.some((v) => v !== null)) fairness = { ...fairness, [item.matchId]: notes };
+        const note = item.note.trim().slice(0, 400);
+        if (note) cardNotes = { ...cardNotes, [item.matchId]: note };
+        else if (item.matchId in cardNotes) {
+          cardNotes = { ...cardNotes };
+          delete cardNotes[item.matchId];
+        }
+        // Beste Spielerin / bester Spieler und Torwart zählen als Stimme der Schiedsrichterin oder des Schiedsrichters dieses Spiels
+        const tId = item.matchId.slice(0, item.matchId.indexOf(':'));
+        const n = teams.get(tId);
+        (['player', 'keeper'] as const).forEach((cat) => {
+          const p = item.best[cat];
+          const id = `karte-m${item.matchNr}-${cat}`;
+          // fehlt die Angabe im neuen Bericht, gilt die frühere Stimme dieser Karte nicht mehr
+          if (!p || n === undefined || p.team < 0 || p.team >= n) {
+            votes = votes.filter((x) => x.id !== id);
+            return;
+          }
+          const vote: Vote = { id: `karte-m${item.matchNr}-${cat}`, tId, cat, team: p.team, no: p.no, matchNr: item.matchNr, at: item.at };
+          votes = [...votes.filter((x) => x.id !== vote.id), vote].slice(-MAX_VOTES);
+        });
+        changed = true;
+        return;
+      }
       if (item.kind === 'score') {
         if (!matchIds.has(item.matchId)) return;
         const raw: RawResult = item.raw.slice();
@@ -54,7 +95,7 @@ export function applyInbox(state: AppState, items: InboxItem[]): AppState {
       }
     });
 
-  return changed ? { ...state, results, running, votes } : state;
+  return changed ? { ...state, results, running, votes, fairness, cardNotes } : state;
 }
 
 export interface VoteCount {

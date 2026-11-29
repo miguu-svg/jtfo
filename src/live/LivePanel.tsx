@@ -14,6 +14,8 @@ import { LiveBoard } from './LiveView';
 import { checkLive, endLive, liveHelperLink, liveLink, liveScreenLink, liveVoteLink, pollInbox, renewPin, sendLive, setPublicBase, startLive, useLive } from './liveStore';
 import { localScreenUrl } from './sync';
 import { applyInbox } from './inbox';
+import { cardToken, sameToken } from './cardToken';
+import { loadSession } from './sync';
 
 const stamp = (ms: number) => {
   const d = new Date(ms);
@@ -49,7 +51,14 @@ export function LiveSync() {
     if (!code) return;
     const tick = () => {
       if (document.visibilityState === 'hidden' && !navigator.onLine) return;
-      void pollInbox((items) => dispatch({ type: 'sync', fn: (s) => applyInbox(s, items) }));
+      void pollInbox((items) => {
+        const key = loadSession()?.key;
+        dispatch({ type: 'sync', fn: (s) => applyInbox(s, items, key) });
+        // Spielberichte von der Schiedsrichterkarte kurz melden (nur mit passendem Kartenschlüssel)
+        const reports = items.filter((i) => i.kind === 'report' && key && sameToken(i.token, cardToken(key, i.matchId)));
+        if (reports.length === 1 && reports[0].kind === 'report') notify(`Spielbericht zu Spiel ${reports[0].matchNr} eingegangen.`, false);
+        else if (reports.length > 1) notify(`${reports.length} Spielberichte eingegangen.`, false);
+      });
     };
     tick();
     const id = window.setInterval(tick, 3000);

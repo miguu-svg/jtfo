@@ -1,0 +1,55 @@
+/* Spielbericht von der Schiedsrichterkarte: große Tippflächen fürs Handy in der Halle. */
+/* Bewusst ohne @layer (siehe helper.css): Diese Datei wird vor styles.css geladen. */
+
+/* Fairness-Note 1 bis 5: dieselbe Form wie in der Ergebnisliste, aber fingerbreit */
+.rp-notes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.rp-notes .fair-note {
+  width: 100%;
+  height: 48px;
+  font-size: 1.15rem;
+  border-radius: var(--r-1);
+}
+.rp-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+/* Zusammenfassung nach dem Senden */
+.rp-sum {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  font-size: 0.9375rem;
+}
+.rp-sum dt {
+  color: var(--ink-3);
+}
+.rp-sum dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rp-note {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--control);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+.rp-note:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
