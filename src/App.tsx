@@ -257,7 +257,7 @@ function Shell() {
                 }}
               >
                 <Icon name="download" size={18} />
-                <span>Zum Druck</span>
+                <span>Zum Download</span>
               </button>
             )}
           </div>

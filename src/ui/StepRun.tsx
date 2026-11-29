@@ -7,6 +7,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
 import { Icon, Panel, Segmented, StepHead } from './kit';
 import { AwardsPanel } from './AwardsPanel';
+import { DocsPanel } from './DocsPanel';
 import { FocusEntry } from './FocusEntry';
 import { LivePanel } from '../live/LivePanel';
 import { LiveRegion, ResultRow, TournamentResult } from './Results';
@@ -180,7 +181,7 @@ export function StepRun({ notify }: { notify: (msg: string, undo?: boolean) => v
             <TournamentResult key={tp.cfg.id} tp={tp} res={resolved[tp.index]} rows={rows} i={3 + k} reveal={k > 0} />
           ))}
           <AwardsPanel />
-          {/* TURNIERVERLAUF-PDF */}
+          <DocsPanel kinds={['report']} title="Turnierverlauf als PDF" i={4} />
         </div>
       </div>
 

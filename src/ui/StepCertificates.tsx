@@ -379,7 +379,7 @@ export function StepCertificates({ notify }: { notify: (msg: string) => void }) 
           ) : (
             <p className="py-6 text-center text-ink-2">Keine Urkunde ausgewählt. Schalte links mindestens eine Art ein.</p>
           )}
-          <button type="button" className="btn btn-primary mt-4 w-full" style={{ minHeight: 48, ...(list.length === 0 ? { opacity: 0.42, cursor: 'not-allowed' } : busy ? { cursor: 'progress' } : {}) }} aria-disabled={list.length === 0 || busy} aria-busy={busy} onClick={make}>
+          <button id="step-export" type="button" className="btn btn-primary mt-4 w-full" style={{ minHeight: 48, ...(list.length === 0 ? { opacity: 0.42, cursor: 'not-allowed' } : busy ? { cursor: 'progress' } : {}) }} aria-disabled={list.length === 0 || busy} aria-busy={busy} onClick={make}>
             <Icon name="download" size={18} />
             {busy ? 'Wird erzeugt …' : `Urkunden als PDF${list.length ? ` (${list.length} ${list.length === 1 ? 'Seite' : 'Seiten'})` : ''}`}
           </button>
