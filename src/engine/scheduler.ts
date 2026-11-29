@@ -472,7 +472,7 @@ export function validateSchedule(venue: Venue, plans: TournamentPlan[], s: Sched
       if (it.span !== span) out.push(`${tp.short}: ${m.label} belegt ${it.span} statt ${span} Felder.`);
       for (let k = 0; k < it.span; k++) {
         const c = it.court + k;
-        if (c < 0 || c >= nCourts) out.push(`${tp.short}: ${m.label} liegt außerhalb der Halle.`);
+        if (c < 0 || c >= nCourts) out.push(`${tp.short}: ${m.label} liegt auf einem Feld, das es nicht gibt.`);
         else if (!allowed.has(c)) out.push(`${tp.short}: ${m.label} liegt auf ${courtName(c)}, das für dieses Turnier nicht freigegeben ist.`);
       }
       if (it.start < start) out.push(`${tp.short}: ${m.label} beginnt vor dem frühesten Spielbeginn.`);

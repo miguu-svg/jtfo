@@ -1,0 +1,177 @@
+/*
+ * Schritt 5 „Turnierverlauf“: Sprungmarken, Zeitplan anpassen, Hinweise, Fair-Play-Wahl.
+ * Ohne @layer wie report.css: eigene Klassen, die nichts aus styles.css überschreiben.
+ */
+
+/* ---------------------------------------------------- Sprungmarken */
+.run-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-2) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+.run-jump:hover {
+  background: var(--surface-2);
+}
+.run-jump:active {
+  transform: scale(0.97);
+}
+.run-jump:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+.run-jump-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.run-jump-badge[data-tone='bad'] {
+  background: var(--bad);
+  color: #fff;
+}
+@media (pointer: coarse) {
+  .run-jump {
+    min-height: 44px;
+  }
+}
+
+/* ------------------------------------------------ Zeitplan anpassen */
+.se-list > .se-row + .se-row {
+  border-top: 1px solid var(--line);
+}
+.se-row {
+  padding: 12px 4px;
+  scroll-margin-top: 9rem;
+}
+.se-row[data-open] {
+  margin: 6px -10px;
+  padding: 12px 14px 16px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.se-row[data-open] + .se-row,
+.se-row + .se-row[data-open] {
+  border-top-color: transparent;
+}
+.se-row[data-tone='bad']:not([data-open]) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 8%, transparent), transparent 70%);
+}
+.se-editor {
+  margin-top: 14px;
+  animation: se-open var(--dur-3) var(--ease) both;
+}
+@keyframes se-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .se-editor {
+    animation: none;
+  }
+}
+
+/* -------------------------------------------- Fair-Play-Mannschaft */
+.fair-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 12rem;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--control);
+  background: var(--surface-1);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: transform var(--dur-1) var(--ease);
+}
+.fair-pick:active {
+  transform: scale(0.95);
+}
+.fair-pick[data-on] {
+  background: var(--accent);
+  border-color: var(--accent-edge, var(--accent));
+  color: var(--on-accent);
+}
+.fair-pick:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .fair-pick {
+    min-height: 40px;
+  }
+}
+
+/* ------------------------------------------------------- Hinweise */
+.note-text {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--control);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+.note-text::placeholder {
+  color: var(--ink-3);
+}
+.note-text:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+.note-template {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+}
+.note-template:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.note-template:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+.note-card {
+  padding: 12px 14px 8px;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.note-card[data-pinned] {
+  background: color-mix(in srgb, var(--hot-soft) 55%, var(--surface-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hot) 30%, transparent);
+}

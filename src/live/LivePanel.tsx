@@ -203,7 +203,7 @@ function LiveExtras({ onQr }: { onQr: (q: { link: string; title: string; sub: st
           <Icon name="monitor" size={18} />
           Vollbild für Beamer oder Fernseher
         </h4>
-        <p className="text-sm text-ink-2">Spielstände, Spieltag und Tabellen groß für die Halle. Auf diesem Rechner als eigenes Fenster für den zweiten Bildschirm, auf einem anderen Gerät über den Link.</p>
+        <p className="text-sm text-ink-2">Spielstände, Spieltag, Tabellen und Hinweise groß für alle am Spielort. Auf diesem Rechner als eigenes Fenster für den zweiten Bildschirm, auf einem anderen Gerät über den Link.</p>
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={openLocalScreen}>
             Hier öffnen
@@ -353,7 +353,7 @@ export function LivePanel() {
       ) : !live.available ? (
         <div>
           <p className="max-w-[64ch] text-ink-2">
-            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über einen Live-Server laufen: online (zum Beispiel auf Vercel) oder mit dem mitgelieferten Server im WLAN der Halle. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
+            Zuschauerinnen, Zuschauer und Mannschaften scannen einen QR-Code und sehen Ergebnisse, Tabellen und die nächsten Spiele auf dem eigenen Handy. Dafür muss der Planer über einen Live-Server laufen: online (zum Beispiel auf Vercel) oder mit dem mitgelieferten Server im WLAN vor Ort. In dieser Ansicht ist keiner erreichbar; die Vorschau zeigt, wie es aussehen wird.
           </p>
           <details className="inset mt-4 px-4 py-3">
             <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold">
@@ -401,7 +401,7 @@ export function LivePanel() {
             )}
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" role="status" style={{ color: live.phase === 'error' ? 'var(--bad)' : 'var(--ink-2)' }}>
               <Icon name={live.phase === 'error' ? 'error' : live.phase === 'sending' ? 'clock' : 'check'} size={16} />
-              {live.phase === 'error' ? `${live.error ?? 'Der Stand konnte nicht übertragen werden.'} Die App versucht es gleich noch einmal.` : live.lastPush ? `Zuletzt übertragen um ${stamp(live.lastPush)} Uhr. Übertragen werden Titel, Halle, Mannschaften, Spielplan und Ergebnisse.` : 'Stand wird übertragen …'}
+              {live.phase === 'error' ? `${live.error ?? 'Der Stand konnte nicht übertragen werden.'} Die App versucht es gleich noch einmal.` : live.lastPush ? `Zuletzt übertragen um ${stamp(live.lastPush)} Uhr. Übertragen werden Titel, Spielort, Mannschaften, Spielplan, Ergebnisse und Hinweise.` : 'Stand wird übertragen …'}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="btn btn-strong btn-sm" onClick={() => setSheet('qr')}>

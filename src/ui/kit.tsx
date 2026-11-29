@@ -41,6 +41,13 @@ const PATHS: Record<string, string> = {
   print: 'M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z',
   hall: 'M3 6h18v12H3zM12 6v12M12 9.5a2.5 2.5 0 010 5 2.5 2.5 0 010-5z',
   error: 'M9 9l6 6M15 9l-6 6',
+  // Turniertag: QR-Code, verlegen/tauschen, Hinweis, anheften, Urkunde
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2h2M18 18h2v2h-2',
+  move: 'M7 4L3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8',
+  note: 'M4 10v4h3l8 4.5v-13L7 10zM18 9.5a3.5 3.5 0 010 5M8 14l1.2 5h2.3',
+  pin: 'M9 3.5h6M10 3.5l-.5 6.5L6.5 13h11l-3-3-.5-6.5M12 13v7.5',
+  award: 'M12 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM8.6 12.8L7 21l5-2.6 5 2.6-1.6-8.2',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
 };
 
 const CIRCLED = new Set(['info', 'alert', 'clock', 'error']);

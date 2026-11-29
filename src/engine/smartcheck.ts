@@ -433,7 +433,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
     findings.push({ id: 'none', severity: 'error', title: 'Noch kein Turnier angelegt', detail: 'Mindestens ein Turnier mit zwei Mannschaften wird gebraucht.' });
   }
   if (nCourts < 1) {
-    findings.push({ id: 'courts', severity: 'error', title: 'Kein Feld vorhanden', detail: 'Die Halle braucht mindestens ein Feld.' });
+    findings.push({ id: 'courts', severity: 'error', title: 'Kein Feld vorhanden', detail: 'Der Spielort braucht mindestens ein Feld.' });
   }
   if (frame.latestEnd <= frame.firstStart) {
     findings.push({
@@ -489,7 +489,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         title: `${name}: kein passendes Feld`,
         detail:
           span > 1
-            ? `Ein Spiel braucht ${span} nebeneinanderliegende freigegebene Felder. Die gibt es in dieser Halle nicht.`
+            ? `Ein Spiel braucht ${span} nebeneinanderliegende freigegebene Felder. Die gibt es an diesem Spielort nicht.`
             : 'Für dieses Turnier ist kein Feld freigegeben.',
       });
     }
@@ -509,8 +509,8 @@ export function smartCheck(state: AppState): SmartCheckReport {
       findings.push({
         id: 'fit',
         severity: 'ok',
-        title: `Alle ${totalMatches} Spiele passen in die Hallenzeit`,
-        detail: `Erstes Spiel ${fmtTime(schedule.items[0].start)}, letztes Spielende ${fmtTime(schedule.endOfPlay)}. ${spare > 0 ? `Bis zum spätesten Spielende um ${fmtTime(frame.latestEnd)} bleiben ${fmtDur(spare)} Luft.` : 'Damit ist die Hallenzeit genau ausgeschöpft.'}`,
+        title: `Alle ${totalMatches} Spiele passen in die verfügbare Zeit`,
+        detail: `Erstes Spiel ${fmtTime(schedule.items[0].start)}, letztes Spielende ${fmtTime(schedule.endOfPlay)}. ${spare > 0 ? `Bis zum spätesten Spielende um ${fmtTime(frame.latestEnd)} bleiben ${fmtDur(spare)} Luft.` : 'Damit ist die verfügbare Zeit genau ausgeschöpft.'}`,
       });
     }
   }
@@ -711,7 +711,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
               {
                 id: 'start',
                 title: `Beginn um ${need} min vorziehen`,
-                detail: `Hallenzeit ab ${fmtTime(hallStart - need)} statt ${venue.start}. Das erste Spiel beginnt um ${fmtTime(frame.firstStart - need)}.`,
+                detail: `Spielort ab ${fmtTime(hallStart - need)} statt ${venue.start} nutzen. Das erste Spiel beginnt um ${fmtTime(frame.firstStart - need)}.`,
                 mild: 9,
                 deviates: false,
                 frame: true,
@@ -732,7 +732,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
               {
                 id: 'end',
                 title: `Ende um ${need} min verlängern`,
-                detail: `Hallenzeit bis ${fmtTime(hallEnd + need)} statt ${venue.end}. Die Spiele bleiben, wie sie sind.`,
+                detail: `Spielort bis ${fmtTime(hallEnd + need)} statt ${venue.end} nutzen. Die Spiele bleiben, wie sie sind.`,
                 mild: 9,
                 deviates: false,
                 frame: true,
