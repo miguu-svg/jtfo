@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
 import { Bib, Icon, Panel, Segmented, Select, SeverityIcon, StepHead, tColor, type Option } from './kit';
+import { ScheduleEditor } from './ScheduleEditor';
 import { CheckDraw, CountUp } from './fx';
 import { reducedMotion } from './uiState';
 import { HallLive } from './HallLive';
@@ -72,7 +73,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
             <h3 className="panel-h">Noch kein Spiel im Plan</h3>
             <p className="max-w-[52ch] text-ink-2">Lege im ersten Schritt ein Turnier an oder lade ein Beispiel. Der Plan rechnet dann bei jeder Änderung neu.</p>
             <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'step', step: 0 })}>
-              Zu Halle und Tag
+              Zu Spielort und Tag
             </button>
           </div>
         </Panel>
@@ -160,7 +161,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
         {/* Vorschläge */}
         <Panel className="lg:col-span-7 lg:self-start" i={3} title={report.suggestions.length ? (fits ? 'Verbesserungen' : 'So passt der Tag') : 'Vorschläge'}>
           {report.suggestions.length === 0 ? (
-            <p className="text-ink-2">{fits ? 'Der Smart-Check hat nichts zu verbessern gefunden. „Reihenfolge optimieren“ sucht gezielt nach kürzeren Wartezeiten.' : 'Für diese Angaben gibt es keinen einzelnen Schritt, der den Tag passend macht. Mehr Hallenzeit oder ein weiteres Feld helfen am meisten.'}</p>
+            <p className="text-ink-2">{fits ? 'Der Smart-Check hat nichts zu verbessern gefunden. „Reihenfolge optimieren“ sucht gezielt nach kürzeren Wartezeiten.' : 'Für diese Angaben gibt es keinen einzelnen Schritt, der den Tag passend macht. Mehr Zeit am Spielort oder ein weiteres Feld helfen am meisten.'}</p>
           ) : (
             <ul className="flex flex-col">
               {report.suggestions.map((s, i) => (
@@ -220,9 +221,9 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
           </ul>
         </Panel>
 
-        {/* Halle live */}
-        <Panel className="lg:col-span-12" reveal title="Halle live">
-          <p className="-mt-3 mb-4 max-w-[62ch] text-ink-2">Zieh den Regler durch den Tag oder lass ihn laufen: So sieht die Halle zu jeder Minute aus.</p>
+        {/* Felder live */}
+        <Panel className="lg:col-span-12" reveal title="Felder live">
+          <p className="-mt-3 mb-4 max-w-[62ch] text-ink-2">Zieh den Regler durch den Tag oder lass ihn laufen: So sieht es auf den Feldern zu jeder Minute aus.</p>
           <HallLive venue={state.venue} plans={plans} schedule={schedule} rows={rows} />
         </Panel>
 
@@ -277,6 +278,11 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
             <MatchList rows={rows} focus={focus} latestEnd={f.latestEnd} />
           )}
         </Panel>
+
+        {/* Von Hand verlegen */}
+        <div className="min-w-0 lg:col-span-12">
+          <ScheduleEditor notify={notify} mode="plan" />
+        </div>
 
         {/* Pausen */}
         <Panel className="lg:col-span-12" reveal title="Pausen und Wartezeiten je Mannschaft">

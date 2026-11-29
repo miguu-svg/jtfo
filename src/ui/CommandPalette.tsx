@@ -26,9 +26,16 @@ interface Command {
   run: () => void;
 }
 
-const STEP_NAMES = ['Halle und Tag', 'Sportarten und Teams', 'Planung und Prüfung', 'Vorschau und PDF'];
-const STEP_ICONS = ['hall', 'users', 'rows', 'file'];
-const STEP_WORDS = ['halle tagesrahmen felder zeiten veranstaltung datum', 'mannschaften teams regeln wertung spielmodus klassen', 'plan zeitstrahl smart-check konflikt reihenfolge pausen', 'ergebnisse tabellen pdf export druck vorschau'];
+const STEP_NAMES = ['Spielort und Tag', 'Sportarten und Teams', 'Planung und Prüfung', 'Vorschau und Druck', 'Turnierverlauf', 'Urkunden'];
+const STEP_ICONS = ['hall', 'users', 'rows', 'print', 'flag', 'award'];
+const STEP_WORDS = [
+  'spielort halle platz tagesrahmen felder zeiten veranstaltung datum',
+  'mannschaften teams regeln wertung spielmodus klassen',
+  'plan zeitstrahl smart-check konflikt reihenfolge pausen',
+  'pdf export druck drucken vorschau unterlagen klemmbrett karten',
+  'ergebnisse tabellen live fairness auszeichnungen zeitplan hinweise turniertag',
+  'urkunden siegerurkunde platzierung ehrung fair-play',
+];
 const CLOSE_MS = 140;
 
 /** Suchtext ohne Akzente, Umlaute und Großschreibung. */
@@ -87,7 +94,7 @@ function useCommands(): Command[] {
     const list: Command[] = [];
 
     STEP_NAMES.forEach((name, i) =>
-      list.push({ id: `step-${i}`, group: 'Schritte', title: name, sub: `Schritt ${i + 1} von 4`, icon: icon(STEP_ICONS[i]), keywords: `gehe zu seite ${i + 1} ${STEP_WORDS[i]}`, current: state.step === i, run: () => goStep(i) }),
+      list.push({ id: `step-${i}`, group: 'Schritte', title: name, sub: `Schritt ${i + 1} von ${STEP_NAMES.length}`, icon: icon(STEP_ICONS[i]), keywords: `gehe zu seite ${i + 1} ${STEP_WORDS[i]}`, current: state.step === i, run: () => goStep(i) }),
     );
 
     plans.forEach((tp) =>
@@ -258,7 +265,29 @@ function useCommands(): Command[] {
       sub: 'QR-Code für Zuschauer, PIN für Helfer, Wahl der besten Spielerin und des besten Spielers',
       icon: icon('users'),
       keywords: 'live qr code handy helfer pin spielstand melden abstimmung voten bester spieler torwart',
-      run: () => goStep(3, () => document.getElementById('live')?.scrollIntoView({ block: 'start' })),
+      run: () => goStep(4, () => document.getElementById('live')?.scrollIntoView({ block: 'start' })),
+    });
+    list.push({
+      id: 'sched-edit',
+      group: 'Turniertag',
+      title: 'Zeitplan anpassen',
+      sub: 'Spiel verlegen, tauschen oder gleichzeitig legen, Verzug nachtragen',
+      icon: icon('move'),
+      keywords: 'verlegen verschieben tauschen parallel gleichzeitig feld frei verspätung verzug uhrzeit reihenfolge finale platz 3',
+      run: () => goStep(4, () => document.getElementById('zeitplan-anpassen')?.scrollIntoView({ block: 'start' })),
+    });
+    list.push({
+      id: 'note-new',
+      group: 'Turniertag',
+      title: 'Hinweis an alle schreiben',
+      sub: 'Erscheint auf den Handys und im Vollbild',
+      icon: icon('note'),
+      keywords: 'hinweis mitteilung durchsage ansage nachricht info verspätung siegerehrung',
+      run: () =>
+        goStep(4, () => {
+          document.getElementById('hinweise')?.scrollIntoView({ block: 'start' });
+          document.getElementById('note-new-text')?.focus({ preventScroll: true });
+        }),
     });
     list.push({
       id: 'start',

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AppState, TournamentPlan } from '../engine/types';
 import { planTournaments, resolvePlan, resultText, runningText, teamName, type Resolved, type TableRow } from '../engine/plan';
-import { buildSchedule } from '../engine/scheduler';
+import { scheduleWithEdits } from '../engine/schedEdits';
 import { planRows, type PlanRow } from '../engine/view';
 import { jtNorm } from '../engine/core/standings-core.js';
 import { basisOf, coreScoring } from '../engine/rules';
@@ -31,6 +31,57 @@ const stamp = (ms: number) => {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
+
+/** Ein Hinweis gilt als neu, solange er jünger ist als diese Spanne. */
+const FRESH_MS = 15 * 60 * 1000;
+
+/** Hinweise der Turnierleitung: angeheftete zuerst, sonst die neuesten oben; zwei sichtbar, der Rest auf Tipp. */
+function LiveNotes({ state, plans }: { state: AppState; plans: TournamentPlan[] }) {
+  const [all, setAll] = useState(false);
+  const notes = (state.notes ?? []).slice().sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.at - a.at);
+  if (!notes.length) return null;
+  const shown = all ? notes : notes.slice(0, 2);
+  const now = Date.now();
+  return (
+    <section aria-labelledby="lv-notes-h" className="mb-4">
+      <h2 id="lv-notes-h" className="sr-only">
+        Hinweise der Turnierleitung
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {shown.map((n) => {
+          const tp = n.tId ? plans.find((t) => t.cfg.id === n.tId) : undefined;
+          const fresh = now - n.at < FRESH_MS && now >= n.at;
+          return (
+            <li key={n.id} className="lv-note" data-pinned={n.pinned || undefined} data-fresh={fresh || undefined}>
+              <span className="lv-note-icon" aria-hidden="true">
+                <Icon name={n.pinned ? 'pin' : 'note'} size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="whitespace-pre-line break-words font-medium leading-snug">{n.text}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
+                  {fresh && <span className="lv-note-new">neu</span>}
+                  {tp && (
+                    <span className="inline-flex items-center gap-1">
+                      <Bib index={tp.index} size={16} label={tp.label} />
+                      {tp.label}
+                    </span>
+                  )}
+                  <span className="num">Turnierleitung, {stamp(n.at)} Uhr</span>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {notes.length > 2 && (
+        <button type="button" className="btn btn-ghost btn-sm mt-2 w-full" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? 'Weniger Hinweise' : `Alle ${notes.length} Hinweise`}
+          <Icon name={all ? 'up' : 'down'} size={16} />
+        </button>
+      )}
+    </section>
+  );
+}
 
 /** Sieger eines Spiels: 1 = erstgenannt, -1 = zweitgenannt, 0 = unentschieden, null = offen. */
 function outcome(row: PlanRow, state: AppState): number | null {
@@ -290,7 +341,7 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
 
   const view = useMemo(() => {
     const plans = planTournaments(state);
-    const schedule = buildSchedule(state.venue, plans, state.plan);
+    const schedule = scheduleWithEdits(state.venue, plans, state);
     const resolved = plans.map((tp) => resolvePlan(tp, state.results, state.manual[tp.cfg.id]));
     // Live-Tabelle: Zwischenstände laufender Gruppenspiele zählen vorläufig mit; Finalrunde und Endplatzierung nicht.
     const live = liveResults(state, plans);
@@ -321,6 +372,8 @@ export function LiveBoard({ state, mode, updatedAt, embedded }: { state: AppStat
             {state.venue.hall ? `, ${state.venue.hall}` : ''}
           </p>
         </header>
+
+        <LiveNotes state={state} plans={view.plans} />
 
         <div className="sticky z-20 -mx-1 mb-4 px-1 py-2" style={{ top: embedded ? 0 : 'env(safe-area-inset-top, 0px)' }}>
           <div className="glass glass-bar rounded-[18px] p-1.5" style={{ boxShadow: '0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), var(--e2)' }}>
@@ -457,7 +510,7 @@ export function LiveApp({ code }: { code: string }) {
     if (state) document.title = `${state.venue.title || 'Turnier'} live`;
   }, [state]);
 
-  if (phase === 'missing') return <Notice title="Dieser Live-Code ist nicht aktiv." text="Die Turnierleitung hat die Übertragung beendet oder noch nicht gestartet. Scanne den aktuellen QR-Code in der Halle erneut." action={{ label: 'Noch einmal versuchen', run: () => window.location.reload() }} />;
+  if (phase === 'missing') return <Notice title="Dieser Live-Code ist nicht aktiv." text="Die Turnierleitung hat die Übertragung beendet oder noch nicht gestartet. Scanne den aktuellen QR-Code vor Ort erneut." action={{ label: 'Noch einmal versuchen', run: () => window.location.reload() }} />;
   if (!state || !env) {
     if (phase === 'offline') return <Notice title="Keine Verbindung zum Live-Server." text="Prüfe die Internetverbindung oder das WLAN deines Handys. Die Seite versucht es von selbst weiter." action={{ label: 'Jetzt neu laden', run: () => window.location.reload() }} />;
     return <Skeleton />;

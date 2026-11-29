@@ -304,7 +304,10 @@ export function createLiveApi(options = {}) {
         best[cat] = { team: p.team, no: p.no, name };
       }
       const note2 = typeof r.note === 'string' ? r.note.slice(0, 400) : '';
-      return { kind: 'report', at: now(), matchId: r.matchId, matchNr: r.matchNr, token: r.token, raw: r.raw, fairness: r.fairness, best, note: note2 };
+      // Fair-Play-Mannschaft des Spiels: 0, 1 oder keine (fehlt bei älteren Seiten)
+      if (r.fairPick !== undefined && r.fairPick !== null && r.fairPick !== 0 && r.fairPick !== 1) return null;
+      const fairPick = r.fairPick === 0 || r.fairPick === 1 ? r.fairPick : null;
+      return { kind: 'report', at: now(), matchId: r.matchId, matchNr: r.matchNr, token: r.token, raw: r.raw, fairness: r.fairness, best, note: note2, fairPick };
     }
     if (msg.kind === 'draw') {
       // Auslosung per Handy: nur, solange sie offen ist und die Mannschaft noch nicht gezogen hat.
