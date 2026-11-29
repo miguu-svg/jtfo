@@ -26,7 +26,7 @@ const STEPS: Step[] = [
   {
     title: 'Sportarten und Teams',
     text: 'Für jedes Turnier wählst du Sportart, Klasse und Spielmodus und trägst die Mannschaften ein. Spielzeit, Punkte und die Regeln bei Gleichstand sind vorbelegt. Du kannst jeden Wert ändern.',
-    result: '2 bis 12 Mannschaften je Turnier. Die Gruppen lost du auf Wunsch per Handy aus.',
+    result: '2 bis 12 Mannschaften je Turnier. Die Staffeln, also die Gruppen der Vorrunde, lost du auf Wunsch per Handy aus.',
   },
   {
     title: 'Planung und Prüfung',
@@ -105,7 +105,7 @@ const FAQ: Faq[] = [
   {
     id: 'faq-auslosung',
     q: 'Wie funktioniert die Auslosung?',
-    a: 'Die Auslosung ist freiwillig. Die Turnierleitung öffnet sie im Live-Modus und zeigt den QR-Code. Jede Mannschaft wählt sich aus und drückt einmal auf den Losknopf. Spielstand teilt sie zufällig einer freien Gruppe zu. Das Ergebnis sehen alle sofort.',
+    a: 'Die Auslosung ist freiwillig und geht bei Turnieren mit zwei Staffeln (Gruppen der Vorrunde). Die Turnierleitung öffnet sie in Schritt 2, der Live-Modus startet dabei mit. Jede Mannschaft scannt den QR-Code, wählt sich aus und drückt einmal auf den Losknopf. Spielstand teilt sie zufällig einer Staffel mit freiem Platz zu, die Staffeln bleiben gleich groß. Das Ergebnis sehen alle sofort, auf dem Beamer füllt sich die Auslosungstafel.',
   },
   {
     id: 'faq-fairplay',
@@ -297,7 +297,7 @@ export function HowItWorks({ onOpen, returning = false }: { onOpen: () => void; 
             </h2>
             <div className="hw-prose">
               <p>Sechs Sportarten: Badminton, Basketball, Fußball, Handball, Volleyball und Zweifelderball. Jede bringt ihre Spielfelder, ihre Zählweise und ihre Regeln bei Gleichstand mit.</p>
-              <p>Als Spielmodus wählst du „Jeder gegen jeden“, auf Wunsch mit Rückrunde, oder zwei Gruppen mit Halbfinale und Finale oder mit Platzierungsspielen.</p>
+              <p>Als Spielmodus wählst du „Jeder gegen jeden“, auf Wunsch mit Rückrunde, oder zwei Staffeln (Gruppen) mit Halbfinale und Finale oder mit Platzierungsspielen.</p>
               <p>Die allgemeine Vorlage ist ein Startpunkt. Spielzeit, Punkte für Sieg und Unentschieden und die Reihenfolge bei Gleichstand stellst du je Turnier ein.</p>
               <p>
                 Die Vorlage „Jugend trainiert für Olympia (Brandenburg 2026/27)“ übernimmt die Werte der Schulsportbroschüre. Wo die Broschüre nichts festlegt, steht im Planer „vor Ort prüfen“.
