@@ -366,9 +366,9 @@ function EditRow({
 
           <div className="hairline mt-4 flex flex-col gap-2 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-ink-2">
-              Verzug auf {courtName(it.court)}: dieses {later > 0 ? `und ${later === 1 ? 'das folgende Spiel' : `die ${later} folgenden Spiele`}` : 'Spiel'}
+              Später oder früher auf {courtName(it.court)}: dieses {later > 0 ? `und ${later === 1 ? 'das folgende Spiel' : `die ${later} folgenden Spiele`}` : 'Spiel'}
             </p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={`Verzug auf ${courtName(it.court)} ab Spiel ${row.nr}`}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={`Spiele auf ${courtName(it.court)} ab Spiel ${row.nr} verschieben`}>
               {[-5, 5, 10, 15].map((d) => (
                 <button key={d} type="button" className="btn btn-ghost btn-sm num" onClick={() => shiftFrom(d)}>
                   {d > 0 ? `+${d}` : `−${-d}`} min

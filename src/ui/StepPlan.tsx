@@ -64,7 +64,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
   if (rows.length === 0) {
     return (
       <>
-        <StepHead title="Planung und Konfliktprüfung" lead="Sobald ein Turnier mit mindestens zwei Mannschaften angelegt ist, entsteht hier der Plan." />
+        <StepHead title="Planung und Prüfung" lead="Sobald ein Turnier mindestens zwei Mannschaften hat, entsteht hier der Plan." />
         <Panel>
           <div className="flex flex-col items-start gap-3 py-6">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-ink-2">
@@ -83,7 +83,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
 
   return (
     <>
-      <StepHead title="Planung und Konfliktprüfung" lead="Der Plan rechnet bei jeder Änderung neu. Der Smart-Check prüft Zeitfenster, Felder und Pausen und rechnet jeden Ausweg durch, bevor er ihn vorschlägt." />
+      <StepHead title="Planung und Prüfung" lead="Der Planer verteilt alle Spiele auf Felder und Uhrzeiten und rechnet bei jeder Änderung neu. Der Smart-Check sucht nach Problemen, etwa zu wenig Zeit oder zu kurzen Pausen, und schlägt nur Lösungen vor, die er vorher durchgerechnet hat." />
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Urteil und Anzeigetafel: das größte Feld */}
@@ -99,7 +99,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
               <p className="mt-2 max-w-[58ch] text-[1.0625rem] text-ink-2">
                 {fits
                   ? `Alle ${rows.length} Spiele liegen zwischen ${fmtTime(f.firstStart)} und ${fmtTime(f.latestEnd)} Uhr. Nach dem letzten Abpfiff ${slack > 0 ? `bleiben ${fmtDur(slack)} Luft` : 'bleibt keine Luft'} bis zur Siegerehrung.`
-                  : `Das letzte Spiel endet um ${fmtTime(schedule.endOfPlay)} Uhr, spätestens um ${fmtTime(f.latestEnd)} Uhr muss Schluss sein. Die Vorschläge zeigen, wie der Tag wieder aufgeht.`}
+                  : `Das letzte Spiel endet um ${fmtTime(schedule.endOfPlay)} Uhr, Schluss muss spätestens um ${fmtTime(f.latestEnd)} Uhr sein. Die Vorschläge zeigen, wie alles in den Tag passt.`}
               </p>
             </div>
           </div>
@@ -161,7 +161,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
         {/* Vorschläge */}
         <Panel className="lg:col-span-7 lg:self-start" i={3} title={report.suggestions.length ? (fits ? 'Verbesserungen' : 'So passt der Tag') : 'Vorschläge'}>
           {report.suggestions.length === 0 ? (
-            <p className="text-ink-2">{fits ? 'Der Smart-Check hat nichts zu verbessern gefunden. „Reihenfolge optimieren“ sucht gezielt nach kürzeren Wartezeiten.' : 'Für diese Angaben gibt es keinen einzelnen Schritt, der den Tag passend macht. Mehr Zeit am Spielort oder ein weiteres Feld helfen am meisten.'}</p>
+            <p className="text-ink-2">{fits ? 'Der Smart-Check hat nichts zu verbessern gefunden. Mit „Reihenfolge optimieren“ suchst du gezielt nach kürzeren Wartezeiten.' : 'Für diese Angaben gibt es keinen einzelnen Schritt, der den Tag passend macht. Mehr Zeit am Spielort oder ein weiteres Feld helfen am meisten.'}</p>
           ) : (
             <ul className="flex flex-col">
               {report.suggestions.map((s, i) => (
@@ -217,12 +217,12 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
                 </li>
               );
             })}
-            {findings.length === 0 && <li className="text-ink-2">Keine Auffälligkeiten.</li>}
+            {findings.length === 0 && <li className="text-ink-2">Keine Probleme gefunden.</li>}
           </ul>
         </Panel>
 
-        {/* Felder live */}
-        <Panel className="lg:col-span-12" reveal title="Felder live">
+        {/* Felder im Tagesverlauf */}
+        <Panel className="lg:col-span-12" reveal title="Felder im Tagesverlauf">
           <p className="-mt-3 mb-4 max-w-[62ch] text-ink-2">Zieh den Regler durch den Tag oder lass ihn laufen: So sieht es auf den Feldern zu jeder Minute aus.</p>
           <HallLive venue={state.venue} plans={plans} schedule={schedule} rows={rows} />
         </Panel>
@@ -270,7 +270,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
           {view === 'timeline' ? (
             <>
               <Timeline venue={state.venue} schedule={schedule} rows={rows} focus={focus} onFocus={setFocus} />
-              <p className="mt-2.5 text-sm text-ink-3">Tippe auf ein Spiel, um alle Spiele dieser Mannschaft hervorzuheben. Der gelb schraffierte Bereich beginnt mit dem spätesten Spielende.</p>
+              <p className="mt-2.5 text-sm text-ink-3">Tippe auf ein Spiel, um alle Spiele dieser Mannschaft hervorzuheben. Der schraffierte Bereich liegt nach dem spätesten erlaubten Spielende.</p>
             </>
           ) : view === 'matrix' ? (
             <Matrix venue={state.venue} rows={rows} focus={focus} />
@@ -339,7 +339,7 @@ export function StepPlan({ notify }: { notify: (msg: string, undo?: boolean) => 
               );
             })}
           </div>
-          <p className="mt-3 text-sm text-ink-3">Gezählt werden die Vorrundenspiele; in der Finalrunde stehen die Gegner erst nach den Tabellen fest.</p>
+          <p className="mt-3 text-sm text-ink-3">Gezählt werden die Vorrundenspiele. Die Gegner der Finalrunde stehen erst fest, wenn die Tabellen fertig sind.</p>
         </Panel>
       </div>
     </>

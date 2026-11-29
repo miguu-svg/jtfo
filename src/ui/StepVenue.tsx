@@ -64,7 +64,7 @@ function IntroBar({ onOpen, notify }: { onOpen: () => void; notify: (msg: string
 }
 
 /* ------------------------------------------------------------------ */
-/* Die Halle von oben                                                  */
+/* Der Spielort von oben                                              */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -139,7 +139,7 @@ function DayBar({ venue }: { venue: Venue }) {
   if (playLen <= 0) {
     return (
       <p role="alert" className="rounded-[14px] px-4 py-3 text-sm font-medium" style={{ color: 'var(--bad)', background: 'color-mix(in srgb, var(--bad) 9%, transparent)' }}>
-        Zwischen Eröffnung und Siegerehrung bleibt keine Spielzeit. Verlängere die Hallenzeit oder kürze Aufbau, Eröffnung und Siegerehrung.
+        Zwischen Eröffnung und Siegerehrung bleibt keine Zeit für Spiele. Verlängere die Zeit am Spielort oder kürze Aufbau, Eröffnung und Siegerehrung.
       </p>
     );
   }
@@ -176,7 +176,7 @@ function DayBar({ venue }: { venue: Venue }) {
         ))}
       </ul>
       <p className="mt-3 text-sm text-ink-3">
-        <span className="num font-semibold text-ink">{fmtDur(playLen)}</span> Spielzeit je Feld, {fmtDur(total)} Hallenzeit insgesamt.
+        <span className="num font-semibold text-ink">{fmtDur(playLen)}</span> Spielzeit je Feld, {fmtDur(total)} am Spielort insgesamt.
       </p>
     </div>
   );
@@ -207,7 +207,7 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
         <div className="min-w-0 flex-1">
           <h4 className="panel-h truncate">{mod.name}</h4>
           <p className="truncate text-sm text-ink-2">
-            {subline}, {t.teams.length} Teams
+            {subline}, {t.teams.length} Mannschaften
           </p>
         </div>
         <button
@@ -271,7 +271,7 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
       </div>
 
       <div className="mt-3 flex items-end justify-between gap-3">
-        <Stepper id={`t-teams-${t.id}`} label="Teams" value={t.teams.length} min={MIN_TEAMS} max={MAX_TEAMS} onChange={(n) => dispatch({ type: 'teamCount', id: t.id, n })} />
+        <Stepper id={`t-teams-${t.id}`} label="Mannschaften" value={t.teams.length} min={MIN_TEAMS} max={MAX_TEAMS} onChange={(n) => dispatch({ type: 'teamCount', id: t.id, n })} />
         <div className="num pb-1 text-right">
           <span className="display block text-[2rem]" style={{ color: tColor(tp.index) }}>
             {tp.structure.matches.length}
@@ -293,7 +293,7 @@ function TournamentCard({ tp, notify, i }: { tp: TournamentPlan; notify: (msg: s
           withTransition('fwd', () => dispatch({ type: 'step', step: 1 }));
         }}
       >
-        Teams und Regeln
+        Mannschaften und Regeln
         <Icon name="right" size={16} />
       </button>
     </li>
@@ -351,7 +351,7 @@ function OrgLogoField() {
         )}
       </div>
       <p id="v-logo-hint" className="mt-1.5 text-sm text-ink-3">
-        Bleibt in diesem Browser und erscheint auf Klemmbrett, Spielplan, Protokoll und QR-Aushang.
+        Erscheint auf Spielplan, Klemmbrett, Feldkarten, Protokoll und Urkunden. Das Bild bleibt in diesem Browser.
       </p>
       <p className="min-h-5 text-sm text-ink-2" role="status">
         {msg}
@@ -397,8 +397,8 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
   return (
     <>
       <StepHead
-        title="Halle und Tagesrahmen"
-        lead="Wann steht die Halle zur Verfügung, wie viele Felder liegen nebeneinander, welche Turniere finden statt? Alles Weitere rechnet der Planer daraus."
+        title="Spielort und Tag"
+        lead="Wo und wann wird gespielt, wie viele Felder gibt es, welche Turniere finden statt? Den Rest rechnet der Planer aus. Das klappt in der Halle genauso wie draußen auf dem Sportplatz."
         aside={intro ? undefined : <IntroBar onOpen={openIntro} notify={notify} />}
       />
 
@@ -408,18 +408,18 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
         <Panel
           className="lg:col-span-7"
           i={2}
-          title="Die Halle von oben"
+          title="Die Felder von oben"
           action={<Stepper id="v-courts" label="Felder nebeneinander" compact value={v.courts} min={1} max={8} onChange={(n) => dispatch({ type: 'courts', n })} />}
         >
           <HallView venue={v} plans={plans} />
-          <p className="mt-4 text-sm text-ink-3">Ein Feld ist alles, worauf gleichzeitig ein Spiel laufen kann: Hauptfeld, Querfeld oder Netz. Spielen mehrere Turniere auf einem Feld, liegen ihre Linien in der Leibchenfarbe übereinander.</p>
+          <p className="mt-4 text-sm text-ink-3">Ein Feld ist jede Fläche, auf der ein Spiel laufen kann: ein Hallendrittel, ein Rasenplatz, ein Netz. Spielen mehrere Turniere auf einem Feld, liegen ihre Linien in der Farbe des Turniers übereinander.</p>
         </Panel>
 
         <Panel className="lg:col-span-5" i={3} title="Veranstaltung">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextInput id="v-title" label="Titel" value={v.title} onChange={(title) => setV({ title })} className="sm:col-span-2" />
             <TextInput id="v-date" label="Datum" type="date" value={v.date} onChange={(date) => setV({ date })} hint={fmtDate(v.date)} />
-            <TextInput id="v-hall" label="Halle" value={v.hall} onChange={(hall) => setV({ hall })} />
+            <TextInput id="v-hall" label="Spielort" value={v.hall} onChange={(hall) => setV({ hall })} placeholder="z. B. Sporthalle Nord, Sportplatz am See" />
             <TextInput id="v-org" label="Ausrichter oder Turnierleitung" value={v.organizer} onChange={(organizer) => setV({ organizer })} placeholder="freiwillig, z. B. Frau Lindner …" className="sm:col-span-2" />
             <OrgLogoField />
           </div>
@@ -440,8 +440,8 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
         >
           <DayBar venue={v} />
           <div className="hairline mt-5 grid gap-x-8 gap-y-4 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-            <TextInput id="v-start" label="Halle ab" type="time" value={v.start} onChange={(start) => setV({ start })} />
-            <TextInput id="v-end" label="Halle bis" type="time" value={v.end} onChange={(end) => setV({ end })} />
+            <TextInput id="v-start" label="Spielort frei ab" type="time" value={v.start} onChange={(start) => setV({ start })} />
+            <TextInput id="v-end" label="Spielort frei bis" type="time" value={v.end} onChange={(end) => setV({ end })} />
             <Slider id="v-setup" label="Aufbau und Besprechung" value={v.setupMin} min={0} max={120} step={5} onChange={(setupMin) => setV({ setupMin })} />
             <Slider id="v-open" label="Eröffnung" value={v.openingMin} min={0} max={45} step={5} onChange={(openingMin) => setV({ openingMin })} />
             <Slider id="v-cer" label="Siegerehrung" value={v.ceremonyMin} min={0} max={60} step={5} onChange={(ceremonyMin) => setV({ ceremonyMin })} />
@@ -452,7 +452,7 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
           <p className="mt-3 text-sm text-ink-3">
             {frame
               ? `Rahmen der Vorlage „${frameOf?.name}“: Anreise bis ${frame.arrival} Uhr, Eröffnung ${frame.opening} Uhr, Wettkampf von ${frame.firstMatch} bis ${frame.end} Uhr einschließlich Siegerehrung.`
-              : 'Aufbau, Eröffnung und Siegerehrung gehen von der Hallenzeit ab; der Rest gehört den Spielen.'}
+              : 'Aufbau, Eröffnung, Siegerehrung und Abbau gehen von dieser Zeit ab. Der Rest gehört den Spielen.'}
           </p>
         </Panel>
       </div>
@@ -464,7 +464,7 @@ export function StepVenue({ notify }: { notify: (msg: string) => void }) {
               Turniere an diesem Tag
             </h3>
             <p className="text-ink-2">
-              {state.tournaments.length} von {MAX_TOURNAMENTS}. Jedes Turnier trägt eine Leibchenfarbe.
+              {state.tournaments.length} von {MAX_TOURNAMENTS}. Jedes Turnier hat eine eigene Farbe, die es im Plan, auf den Feldern und in den Dokumenten kennzeichnet.
             </p>
           </div>
         </div>

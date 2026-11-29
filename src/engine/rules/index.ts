@@ -48,7 +48,7 @@ export const PARAM_LABELS: Record<ParamKey, string> = {
   breakMin: 'Halbzeitpause',
   estMatchMin: 'Geschätzte Spieldauer (Vorrunde)',
   estKoMatchMin: 'Geschätzte Spieldauer (Finalrunde)',
-  changeoverMin: 'Wechselzeit nach dem Spiel',
+  changeoverMin: 'Wechselzeit zwischen zwei Spielen',
   minRestMin: 'Mindestpause je Mannschaft',
   setsToWin: 'Gewinnsätze',
   setPoints: 'Punkte je Satz',
@@ -57,8 +57,8 @@ export const PARAM_LABELS: Record<ParamKey, string> = {
   ptsDraw: 'Punkte für ein Unentschieden',
   ptsLoss: 'Punkte für eine Niederlage',
   allowDraw: 'Unentschieden in der Vorrunde',
-  tiebreakers: 'Wertungsreihenfolge',
-  courtSpan: 'Felder je Spiel',
+  tiebreakers: 'Reihenfolge bei Punktgleichheit',
+  courtSpan: 'Felder, die ein Spiel belegt',
 };
 
 /** Allgemeine Bezeichnungen; das Regelmodul einer Vorlage kann sie mit dem Wortlaut der Ausschreibung überschreiben. */

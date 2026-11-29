@@ -350,11 +350,11 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
             style={{ minHeight: 44 }}
             onClick={() => {
               setTeams(shuffle(t.teams));
-              notify(hasResults ? 'Setzliste neu ausgelost. Eingetragene Ergebnisse bleiben an ihrem Platz in der Setzliste.' : 'Setzliste neu ausgelost.');
+              notify(hasResults ? 'Reihenfolge neu gemischt. Eingetragene Ergebnisse bleiben an ihrem Listenplatz.' : 'Reihenfolge neu gemischt.');
             }}
           >
             <Icon name="shuffle" size={16} />
-            Auslosen
+            Reihenfolge mischen
           </button>
           <button
             type="button"
@@ -367,7 +367,7 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
                 return;
               }
               setTeams(next);
-              notify('Alle Namen durch Platzhalter ersetzt.');
+              notify('Alle Namen durch „Team 1“, „Team 2“ … ersetzt.');
             }}
           >
             Platzhalter einsetzen
@@ -375,7 +375,10 @@ function TeamsPanel({ tp }: { tp: TournamentPlan }) {
         </div>
       )}
       <p className="mt-3 text-sm text-ink-3">
-        Die Reihenfolge ist die Setzliste{twoGroups ? ': Die Mannschaften werden abwechselnd auf Staffel A und B verteilt. Sollen die Mannschaften ihre Staffel selbst ziehen, nutze die Auslosung per Handy darunter' : ''}. Eine ganze Liste lässt sich aus einer Tabelle einfügen, eine Mannschaft je Zeile.
+        {twoGroups
+          ? 'Die Reihenfolge der Liste verteilt die Mannschaften abwechselnd auf Staffel A und B. Eine Staffel ist eine Gruppe der Vorrunde. Sollen die Mannschaften ihre Staffel selbst ziehen, nutze darunter die Auslosung per Handy.'
+          : 'Die Reihenfolge der Liste bestimmt, wann wer gegen wen spielt.'}{' '}
+        Eine ganze Liste fügst du aus einer Tabelle ein: eine Mannschaft je Zeile.
       </p>
     </Panel>
   );
@@ -428,7 +431,7 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
               ? n >= rs.groupsFrom
                 ? rs.document
                   ? 'Ab sechs Mannschaften sieht die Broschüre zwei Staffeln mit Halbfinals vor.'
-                  : 'Ab sechs Mannschaften: zwei Staffeln, danach Halbfinals. So kommt jede Mannschaft auf genug Spiele, ohne dass der Tag zu lang wird.'
+                  : 'Ab sechs Mannschaften: zwei Staffeln (Gruppen der Vorrunde), danach Halbfinals. So hat jede Mannschaft genug Spiele, und der Tag wird nicht zu lang.'
                 : 'Bis fünf Mannschaften spielt jeder gegen jeden.'
               : FORMAT_HINTS[f];
           return (
@@ -461,7 +464,7 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
               <span className="block text-sm leading-snug text-ink-2">{hint}</span>
               <span className="num mt-auto flex w-full items-baseline gap-2 pt-1">
                 <span className="display text-[2rem]">{x.games}</span>
-                <span className={`text-sm ${on ? 'text-ink-2' : 'text-ink-3'}`}>Spiele, rund {fmtDur(x.total)} Feldzeit</span>
+                <span className={`text-sm ${on ? 'text-ink-2' : 'text-ink-3'}`}>Spiele, zusammen rund {fmtDur(x.total)} auf den Feldern</span>
               </span>
             </SpotCard>
           );
@@ -470,11 +473,11 @@ function FormatPanel({ tp }: { tp: TournamentPlan }) {
       {groups && (
         <div className="hairline mt-5 grid gap-x-6 pt-3 sm:grid-cols-2">
           <Switch label="Spiel um Platz 3" checked={t.place3} onChange={(place3) => patch({ place3 })} hint="Ohne dieses Spiel teilen sich die unterlegenen Mannschaften den dritten Platz." />
-          {minGroup >= 3 && <Switch label="Platzierungsspiele ab Platz 5" checked={t.placement} onChange={(placement) => patch({ placement })} hint="Die Gleichplatzierten beider Staffeln spielen um die weiteren Plätze." />}
+          {minGroup >= 3 && <Switch label="Platzierungsspiele ab Platz 5" checked={t.placement} onChange={(placement) => patch({ placement })} hint="Die Dritten beider Staffeln spielen um Platz 5, die Vierten um Platz 7 und so weiter." />}
         </div>
       )}
       <p className="mt-4 text-sm text-ink-3">
-        Aktuell <span className="num font-semibold text-ink">{tp.structure.matches.length} Spiele</span>, rund <span className="num font-semibold text-ink">{fmtDur(current.total)}</span> Feldzeit, höchstens {current.perTeam} Vorrundenspiele je Mannschaft.
+        Gewählt: <span className="num font-semibold text-ink">{tp.structure.matches.length} Spiele</span>, zusammen rund <span className="num font-semibold text-ink">{fmtDur(current.total)}</span> auf den Feldern, höchstens {current.perTeam} Vorrundenspiele je Mannschaft.
       </p>
     </Panel>
   );
@@ -510,7 +513,7 @@ function CourtsPanel({ tp }: { tp: TournamentPlan }) {
       </div>
       <p className="mt-2 text-sm text-ink-3">{tp.rules.sport.courtHint}</p>
       <div className="hairline mt-5 pt-4">
-        <Field label="Frühester Spielbeginn" htmlFor={`nb-${t.id}`} hint="Leer lassen, wenn das Turnier mit dem ersten Spiel des Tages beginnen darf.">
+        <Field label="Frühester Spielbeginn" htmlFor={`nb-${t.id}`} hint="Zum Beispiel, wenn die Mannschaften später anreisen. Leer lassen: Das Turnier beginnt mit dem ersten Spiel des Tages.">
           <div className="flex max-w-[16rem] gap-2">
             <div className="ctl min-w-0 flex-1">
               <input id={`nb-${t.id}`} name={`nb-${t.id}`} autoComplete="off" className="input" type="time" value={t.notBefore ?? ''} onChange={(e) => dispatch({ type: 'tournament', id: t.id, patch: { notBefore: e.target.value || null } })} />
@@ -822,13 +825,13 @@ function RulesPanel({ tp }: { tp: TournamentPlan }) {
             </li>
             <li className="flex items-start gap-2">
               <span className="chip chip-check shrink-0">vor Ort prüfen</span>
-              <span>legt die Broschüre nicht fest. Hier steht ein üblicher Standard.</span>
+              <span>steht nicht in der Broschüre. Hier steht ein üblicher Wert; kläre ihn mit dem Veranstalter.</span>
             </li>
           </>
         ) : (
           <li className="flex items-start gap-2 sm:col-span-2">
             <span className="chip chip-src shrink-0">Standard</span>
-            <span>üblicher Wert der Sportart. Stell ihn auf deine Ausschreibung ein.</span>
+            <span>üblicher Wert der Sportart. Passe ihn an deine Ausschreibung an.</span>
           </li>
         )}
         <li className="flex items-start gap-2">
@@ -862,7 +865,7 @@ function RulesPanel({ tp }: { tp: TournamentPlan }) {
               ))}
             </ul>
           </Group>
-          <Group tp={tp} title="Wertungsreihenfolge bei Gleichstand" keys={['tiebreakers']}>
+          <Group tp={tp} title="Bei Punktgleichheit entscheidet" keys={['tiebreakers']}>
             <TiebreakEditor tp={tp} />
           </Group>
           <Group tp={tp} title={r.ruleset.document ? 'Hinweise aus der Broschüre' : 'Hinweise zur Sportart'} keys={[]} defaultOpen={false} summary={`${notes.length} Hinweise`}>
@@ -890,14 +893,14 @@ export function StepTeams() {
   if (!tp) {
     return (
       <>
-        <StepHead title="Sportarten, Klassen und Teams" lead="Noch gibt es kein Turnier. Lege im ersten Schritt eines an, dann trägst du hier die Mannschaften ein." />
+        <StepHead title="Sportarten, Klassen und Mannschaften" lead="Noch gibt es kein Turnier. Lege im ersten Schritt eines an, dann trägst du hier die Mannschaften ein." />
       </>
     );
   }
 
   return (
     <>
-      <StepHead title="Sportarten, Klassen und Teams" lead="Trage die Mannschaften ein, wähle Regeln und Spielmodus und prüfe die Werte. Alles lässt sich an deine Ausschreibung anpassen; Vorlagen wie Jugend trainiert für Olympia bringen ihre Werte mit." />
+      <StepHead title="Sportarten, Klassen und Mannschaften" lead="Trage die Mannschaften ein und wähle Regeln und Spielmodus. Jeder Wert lässt sich an deine Ausschreibung anpassen. Vorlagen wie Jugend trainiert für Olympia bringen ihre Werte schon mit." />
 
       <Tabs plans={plans} active={tp} />
 

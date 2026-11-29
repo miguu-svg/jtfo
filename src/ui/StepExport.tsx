@@ -56,7 +56,7 @@ function Legend({ tp, open }: { tp: TournamentPlan; open: boolean }) {
         {r.deviations.length > 0 && (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="chip chip-changed">geändert</span>
-            <span className="text-ink-2">{r.deviations.map((d) => (d.key === 'tiebreakers' ? 'Wertungsreihenfolge' : `${d.label}: ${d.from} auf ${d.to}`)).join('; ')}</span>
+            <span className="text-ink-2">{r.deviations.map((d) => (d.key === 'tiebreakers' ? 'Reihenfolge bei Punktgleichheit' : `${d.label}: ${d.from} auf ${d.to}`)).join('; ')}</span>
           </p>
         )}
         {check.length > 0 && (
@@ -191,7 +191,7 @@ function ExportPanel() {
           />
         </div>
         <Switch label="Eingetragene Ergebnisse übernehmen" checked={o.includeResults} onChange={(includeResults) => set({ includeResults })} hint={hasResults ? 'Die Ergebnisse aus der Vorschau stehen bereits im PDF.' : 'Noch sind keine Ergebnisse eingetragen; das PDF bleibt leer.'} />
-        <Switch label="Regel- und Wertungshinweise anhängen" checked={o.includeRules} onChange={(includeRules) => set({ includeRules })} hint="Spielzeit, Punkte und Wertungsreihenfolge je Turnier, mit Herkunft jedes Werts." />
+        <Switch label="Regel- und Wertungshinweise anhängen" checked={o.includeRules} onChange={(includeRules) => set({ includeRules })} hint="Spielzeit, Punkte und die Reihenfolge bei Punktgleichheit je Turnier, mit der Quelle jedes Werts." />
       </div>
 
       <div className="hairline mt-5 flex flex-col items-stretch gap-x-5 gap-y-3 pt-5 sm:flex-row sm:items-center">

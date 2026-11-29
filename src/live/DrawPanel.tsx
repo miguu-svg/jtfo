@@ -146,7 +146,7 @@ export function DrawPanel({ tp }: { tp: TournamentPlan }) {
     return (
       <Panel i={3} title="Auslosung per Handy">
         <p className="text-ink-2">
-          Die Mannschaften losen ihre Staffel selbst aus. Die Verantwortlichen scannen einen QR-Code, wählen ihre Mannschaft und drücken einmal auf „Los ziehen“. Das Los verteilt gleichmäßig auf {listGroups(tp.structure.groups.length)}; das Vollbild in der Halle zeigt die Auslosung live.
+          Die Mannschaften losen ihre Staffel selbst aus. Eine Staffel ist eine Gruppe der Vorrunde. Die Verantwortlichen scannen einen QR-Code, wählen ihre Mannschaft und drücken einmal auf „Los ziehen“. Das Los verteilt gleichmäßig auf {listGroups(tp.structure.groups.length)}. Das Vollbild am Spielort zeigt die Auslosung live.
         </p>
         {hasResults ? (
           <p className="inset mt-4 flex gap-2.5 px-3.5 py-3 text-sm font-medium">
@@ -160,7 +160,7 @@ export function DrawPanel({ tp }: { tp: TournamentPlan }) {
             <span className="mt-px shrink-0 text-ink-3">
               <Icon name="info" size={18} />
             </span>
-            Die Auslosung per Handy braucht den Live-Modus, und hier ist kein Live-Server erreichbar. Online unter der Adresse des Planers klappt es.
+            Die Auslosung per Handy braucht den Live-Modus. Hier ist aber kein Live-Server erreichbar. Öffne den Planer über seine Internetadresse, dann klappt es.
           </p>
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -250,12 +250,12 @@ function LiveExtras({ onQr }: { onQr: (q: { link: string; title: string; sub: st
           <Icon name="trophy" size={18} />
           Abstimmung
         </h4>
-        <p className="text-sm text-ink-2">Beste Spielerin, bester Spieler und Torwart mit Schule und Rückennummer. Der QR-Code steht auf jeder Schiedsrichterkarte; hier gibt es ihn auch für alle.</p>
+        <p className="text-sm text-ink-2">Wer den QR-Code scannt, stimmt für die beste Spielerin oder den besten Spieler und den besten Torwart: Mannschaft wählen, Rückennummer eintragen.</p>
         <p className="text-sm font-semibold" role="status">
           {votes === 0 ? 'Noch keine Stimme eingegangen.' : `${votes} ${votes === 1 ? 'Stimme' : 'Stimmen'} eingegangen. Die Auszählung steht weiter unten.`}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
-          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveVoteLink(), title: 'Abstimmung', sub: 'Beste Spielerin, bester Spieler, bester Torwart', hint: 'Scannen, Schule und Rückennummer wählen.' })}>
+          <button type="button" className="btn btn-strong btn-sm" style={{ minHeight: 44 }} onClick={() => onQr({ link: liveVoteLink(), title: 'Abstimmung', sub: 'Beste Spielerin, bester Spieler, bester Torwart', hint: 'Scannen, Mannschaft und Rückennummer wählen.' })}>
             QR-Code
           </button>
           <CopyButton text={liveVoteLink()} label="Link kopieren" />
@@ -303,7 +303,7 @@ export function LivePanel() {
     notify('Übertragung beendet. Alle QR-Codes dieser Übertragung führen jetzt ins Leere, auch gedruckte.', false);
   };
 
-  // Aushang mit großem QR-Code: zum Ausdrucken und Aufhängen in der Halle
+  // Aushang mit großem QR-Code: zum Ausdrucken und Aufhängen am Spielort
   const poster = async () => {
     try {
       const out = await saveFile(qrPosterFileName(state.venue), await buildQrPoster(state.venue, link));
@@ -372,7 +372,7 @@ export function LivePanel() {
               <li>Der Server nennt die Adresse im WLAN. Öffne sie am Laptop statt dieser Seite; dein Plan liegt im Browser und muss dort neu geladen oder eingegeben werden.</li>
               <li>Schalte hier „Live“ ein. Handys im selben WLAN oder Hotspot scannen den QR-Code.</li>
             </ol>
-            <p className="mt-2 text-sm text-ink-3">Für den Betrieb über das Internet braucht der Server eine feste Adresse, zum Beispiel auf einem Schulserver.</p>
+            <p className="mt-2 text-sm text-ink-3">Für den Betrieb über das Internet braucht der Server eine feste Adresse, zum Beispiel auf einem Server des Vereins oder der Schule.</p>
           </details>
         </div>
       ) : !on ? (

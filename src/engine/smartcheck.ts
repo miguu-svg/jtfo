@@ -289,7 +289,7 @@ function candidates(state: AppState, plans: TournamentPlan[]): Candidate[] {
       out.push({
         id: `placement:${id}`,
         title: `${name}: Platzierungsspiele ab Platz 5 streichen`,
-        detail: 'Gleichplatzierte der beiden Staffeln teilen sich den Platz.',
+        detail: 'Die Dritten beider Staffeln teilen sich Platz 5, die Vierten Platz 7 und so weiter.',
         mild: 4,
         deviates: false,
         apply: (st) => patchTournament(st, id, (c) => ({ ...c, placement: false })),
@@ -467,7 +467,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         id: `dup:${id}`,
         severity: 'error',
         tId: id,
-        title: `${name}: Teamname doppelt`,
+        title: `${name}: Mannschaftsname doppelt`,
         detail: `${Array.from(dup).join(', ')} kommt mehrfach vor. Jede Mannschaft braucht einen eigenen Namen, sonst lassen sich Plan und Tabelle nicht lesen.`,
       });
     }
@@ -476,7 +476,7 @@ export function smartCheck(state: AppState): SmartCheckReport {
         id: `empty:${id}`,
         severity: 'warn',
         tId: id,
-        title: `${name}: ${plural(empty.length, 'Teamname fehlt', 'Teamnamen fehlen')}`,
+        title: `${name}: ${plural(empty.length, 'Mannschaftsname fehlt', 'Mannschaftsnamen fehlen')}`,
         detail: `Im Plan ${empty.length === 1 ? 'steht dafür' : 'stehen dafür'} ${empty.map((i) => teamName(tp, i)).join(', ')}.`,
       });
     }
@@ -527,8 +527,8 @@ export function smartCheck(state: AppState): SmartCheckReport {
       findings.push({
         id: 'capacity',
         severity: 'warn',
-        title: 'Mehr Spielzeit als Feldzeit',
-        detail: `Alle Spiele brauchen zusammen ${fmtDur(need)} Feldzeit einschließlich Wechselzeiten. Vorhanden sind ${fmtDur(have)} (${plural(nCourts, 'Feld', 'Felder')}, ${fmtTime(frame.firstStart)} bis ${fmtTime(frame.latestEnd)}). Mit einer anderen Reihenfolge allein ist das nicht zu lösen.`,
+        title: 'Die Spiele brauchen mehr Zeit, als die Felder haben',
+        detail: `Alle Spiele brauchen zusammen ${fmtDur(need)} auf den Feldern, Wechselzeiten eingerechnet. Vorhanden sind ${fmtDur(have)} (${plural(nCourts, 'Feld', 'Felder')}, ${fmtTime(frame.firstStart)} bis ${fmtTime(frame.latestEnd)}). Eine andere Reihenfolge allein löst das nicht.`,
       });
     }
   }

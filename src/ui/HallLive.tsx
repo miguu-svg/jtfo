@@ -1,5 +1,5 @@
 /**
- * Halle live: die Halle von oben mit Zeitregler.
+ * Felder im Tagesverlauf: die Felder von oben mit Zeitregler.
  * Zeigt für jede Uhrzeit, wer auf welchem Feld spielt, wie lange das Spiel noch läuft und was danach kommt.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';

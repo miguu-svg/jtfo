@@ -21,8 +21,8 @@ export const FORMAT_LABELS: Record<ResolvedFormatId, string> = {
 export const FORMAT_HINTS: Record<ResolvedFormatId, string> = {
   rr: 'Eine Tabelle. Jede Mannschaft spielt einmal gegen jede andere.',
   rr2: 'Eine Tabelle mit Hin- und Rückspiel. Sinnvoll bei 2 bis 4 Mannschaften.',
-  groups_sf: 'Vorrunde in zwei Staffeln. Die Staffelersten und -zweiten spielen über Kreuz die Finalgegner aus.',
-  groups_cross: 'Vorrunde in zwei Staffeln. Danach spielen die Gleichplatzierten direkt um die Plätze.',
+  groups_sf: 'Vorrunde in zwei Staffeln. Im Halbfinale spielt der Erste der einen gegen den Zweiten der anderen Staffel, die Sieger im Finale.',
+  groups_cross: 'Vorrunde in zwei Staffeln. Danach spielen die Ersten beider Staffeln um Platz 1, die Zweiten um Platz 3 und so weiter.',
 };
 
 export function availableFormats(n: number): ResolvedFormatId[] {

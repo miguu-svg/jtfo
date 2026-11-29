@@ -26,7 +26,7 @@ interface Command {
   run: () => void;
 }
 
-const STEP_NAMES = ['Spielort und Tag', 'Sportarten und Teams', 'Planung und Prüfung', 'Vorschau und Druck', 'Turnierverlauf', 'Urkunden'];
+const STEP_NAMES = ['Spielort und Tag', 'Sportarten und Mannschaften', 'Planung und Prüfung', 'Vorschau und Druck', 'Turnierverlauf', 'Urkunden'];
 const STEP_ICONS = ['hall', 'users', 'rows', 'print', 'flag', 'award'];
 const STEP_WORDS = [
   'spielort halle platz tagesrahmen felder zeiten veranstaltung datum',
@@ -242,9 +242,9 @@ function useCommands(): Command[] {
       id: 'docs',
       group: 'PDF',
       title: 'Dokumente zum Drucken',
-      sub: 'Spielplan auf einer Seite, Schiedsrichterkarten, Kabinenschilder, Abschlussprotokoll',
+      sub: 'Spielplan, Klemmbrett, Schiedsrichterkarten, Feldkarten, Kabinenschilder, Turnierverlauf',
       icon: icon('print'),
-      keywords: 'drucken ausdrucken a4 schiedsrichter karten kabine schilder logo protokoll abschluss',
+      keywords: 'drucken ausdrucken a4 schiedsrichter karten feldkarten kabine schilder logo protokoll abschluss turnierverlauf klemmbrett kreuztabelle',
       run: () => goStep(3, () => document.getElementById('dokumente')?.scrollIntoView({ block: 'start' })),
     });
     list.push({
@@ -271,7 +271,7 @@ function useCommands(): Command[] {
       id: 'sched-edit',
       group: 'Turniertag',
       title: 'Zeitplan anpassen',
-      sub: 'Spiel verlegen, tauschen oder gleichzeitig legen, Verzug nachtragen',
+      sub: 'Spiel verlegen, tauschen oder gleichzeitig legen, Verspätung nachtragen',
       icon: icon('move'),
       keywords: 'verlegen verschieben tauschen parallel gleichzeitig feld frei verspätung verzug uhrzeit reihenfolge finale platz 3',
       run: () => goStep(4, () => document.getElementById('zeitplan-anpassen')?.scrollIntoView({ block: 'start' })),

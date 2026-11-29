@@ -350,7 +350,7 @@ export function StepCertificates({ notify }: { notify: (msg: string) => void }) 
                 </button>
                 <p className="min-w-0 text-center text-sm text-ink-2" aria-live="polite">
                   <span className="tabular-nums">{Math.min(pick, list.length - 1) + 1} von {list.length}</span>
-                  <span className="block truncate font-medium text-ink">{describe(cur)}</span>
+                  <span className="block break-words font-medium text-ink">{describe(cur)}</span>
                 </p>
                 <button type="button" className="icon-btn" aria-label="Nächste Urkunde" disabled={pick >= list.length - 1} onClick={() => setPick((p) => Math.min(list.length - 1, p + 1))}>
                   <Icon name="right" size={20} />
@@ -368,7 +368,7 @@ export function StepCertificates({ notify }: { notify: (msg: string) => void }) 
                         onClick={() => setPick(k)}
                       >
                         <span className="w-6 shrink-0 text-right tabular-nums text-ink-3">{k + 1}</span>
-                        <span className="min-w-0 flex-1 truncate">{describe(e)}</span>
+                        <span className="min-w-0 flex-1 break-words">{describe(e)}</span>
                         {plans.length > 1 && !tId && <span className="shrink-0 text-xs text-ink-3">{e.tour}</span>}
                       </button>
                     </li>
